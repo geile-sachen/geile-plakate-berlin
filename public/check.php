@@ -215,7 +215,11 @@ if (is_array($db) && ($db['name'] ?? '') !== '') {
             row('Database', 'Schema migrations applied', 'none yet (open the start page once)', 'warn');
         }
     } catch (Throwable $e) {
-        row('Database', 'Connection', 'failed: ' . get_class($e), 'fail');
+        // Show the database's own reason (e.g. access denied, unknown host); never the password.
+        $msg = str_replace((string)($db['pass'] ?? '') !== '' ? (string)$db['pass'] : "\0", '***', $e->getMessage());
+        row('Database', 'Connection', 'failed: ' . mb_substr($msg, 0, 200), 'fail');
+        row('Database', 'Settings used', 'host ' . ($db['host'] ?? '') . ', database ' . ($db['name'] ?? '') . ', user '
+            . ($db['user'] ?? '') . ', password ' . ((string)($db['pass'] ?? '') === '' ? 'EMPTY' : 'set'), 'info');
     }
 } else {
     row('Database', 'Connection', 'not configured', 'info');
