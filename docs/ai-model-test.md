@@ -15,6 +15,13 @@ side by side, and lets you rate each one.
 4. Rate each answer **good**, **ok** or **poor**. The table at the top sums up time, cost and
    average rating per model.
 
+## Changing the prompt and vocabulary
+
+The built-in prompt holds a first, rough tag vocabulary. To test a refined taxonomy, put the
+complete prompt text in `var/bakeoff/prompt.txt` (start from the built-in one in `bakeoff.php`).
+Each prompt version gets its own results, so earlier runs stay available: removing `prompt.txt`
+brings the built-in prompt and its results back.
+
 ## Models
 
 Default models (checked on 21 December 2026): `google/gemma-4-31b-it`, `qwen/qwen3.8-27b`,
