@@ -28,6 +28,25 @@ Default models (checked on 21 December 2026): `google/gemma-4-31b-it`, `qwen/qwe
 `mistralai/mistral-large-4-0` (open-weight) and `anthropic/claude-sonnet-5.5` (closed baseline).
 To test others, put one OpenRouter model id per line in `var/bakeoff/models.txt`.
 
+## Corpus discovery
+
+To find out which tags the real posters need, the page has a second mode with its own photos,
+so the model test photos stay unchanged for later comparisons.
+
+1. Upload photos by FTP to `var/discovery/photos/`.
+2. Open `https://<your domain>/bakeoff.php?token=<CHECK_TOKEN>&set=discovery`
+   (or follow the link at the top of the model test).
+3. Click **Describe all missing**. One model describes each poster in its own words, sorted into
+   the taxonomy families (occasion, typography, layout, colour, imagery, technique, style,
+   street, mood, other), without a fixed list of words.
+4. Click **Make summary**. All descriptions go to the model in one text-only request, which
+   merges synonyms and counts how many photos use each term. The page also shows plain counts
+   of the exact words, made without AI.
+5. Click **Download results** for a JSON file with all descriptions, counts and the summary.
+
+The discovery prompt can be replaced with `var/discovery/prompt.txt`; its model with
+`var/discovery/models.txt` (only the first line is used for the summary).
+
 ## Privacy and cost
 
 - Photos are scaled down to 1,600 px and stripped of all metadata (including GPS) before they
