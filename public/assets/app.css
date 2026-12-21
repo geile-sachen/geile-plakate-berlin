@@ -21,3 +21,22 @@ button.link { background: none; color: inherit; padding: 0; font-weight: 400; te
 code.key { font-size: 1.1rem; letter-spacing: .05em; word-break: break-all; }
 .codes code { font-size: 1.1rem; }
 footer { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: var(--muted); font-size: .9rem; }
+.bar nav a { text-decoration: none; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.drop { border: 2px dashed var(--muted); border-radius: 10px; padding: 2rem 1rem; text-align: center; cursor: pointer; }
+.drop.over { border-color: var(--fg); }
+.drop input { margin-top: 1rem; }
+.queue { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.queue li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem; border-bottom: 1px solid var(--muted); word-break: break-all; }
+.queue li.ok .status { color: green; } .queue li.failed .status { color: var(--err); }
+.grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .6rem; }
+.grid a { display: block; text-decoration: none; }
+.grid img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 4px; background: #8883; }
+.grid span { display: block; font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+img.poster { width: 100%; height: auto; display: block; border-radius: 4px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1rem; }
+.facts dt { color: var(--muted); } .facts dd { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+form.danger { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--muted); display: flex; flex-direction: column; gap: .6rem; }
+label.check { flex-direction: row; align-items: center; font-weight: 400; gap: .5rem; }
+button.danger { background: var(--err); color: #fff; }
