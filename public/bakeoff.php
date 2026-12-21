@@ -156,7 +156,21 @@ if (!is_dir($resultDir)) {
  * block, or the // notes copied from the template. Try strict first, then
  * progressively more forgiving clean-ups.
  */
-function parseLenient(string $text): ?array
+function parseLenient(string $text, int $depth = 0): ?array
+{
+    $d = parseLenientOnce($text);
+    // Unwrap answers mangled into {"{": "...rest of the JSON..."}.
+    if ($d !== null && $depth < 2 && count($d) === 1 && is_string(reset($d)) && str_starts_with(trim((string)key($d)), '{')) {
+        $inner = rtrim((string)key($d) . reset($d));
+        if (!str_ends_with($inner, '}')) {
+            $inner .= "\n}";
+        }
+        return parseLenient($inner, $depth + 1) ?? $d;
+    }
+    return $d;
+}
+
+function parseLenientOnce(string $text): ?array
 {
     $t = trim((string)preg_replace('~<think>.*?</think>~s', '', $text));
     $t = trim((string)preg_replace('~^```(?:json)?\s*|\s*```$~', '', $t));
@@ -217,8 +231,11 @@ function callModel(string $key, string $model, string $jpeg, string $prompt): ar
             ],
         ]],
         'temperature' => 0.2,
-        'max_tokens' => 3000,
-        'response_format' => ['type' => 'json_object'],
+        'max_tokens' => 4000,
+        // No response_format: some providers mangle the answer in JSON mode
+        // (e.g. {"{": "...the real JSON as a string..."}). The prompt asks for JSON.
+        // Thinking models spend output tokens on reasoning; keep that short.
+        'reasoning' => ['effort' => 'low', 'exclude' => true],
         'provider' => ['data_collection' => 'deny'],
         'usage' => ['include' => true],
     ];
@@ -252,11 +269,16 @@ function callModel(string $key, string $model, string $jpeg, string $prompt): ar
     }
     $text = (string)($data['choices'][0]['message']['content'] ?? '');
     $res['raw'] = $text;
+    $res['finish'] = (string)($data['choices'][0]['finish_reason'] ?? '');
     $res['cost'] = $data['usage']['cost'] ?? null;
     $res['tokens'] = $data['usage']['total_tokens'] ?? null;
     $parsed = parseLenient($text);
     if ($parsed !== null) {
         $res['parsed'] = $parsed;
+    } elseif (trim($text) === '') {
+        $res['error'] = 'Model returned no text' . ($res['finish'] === 'length' ? ' (ran out of output tokens, probably while thinking)' : '');
+    } elseif ($res['finish'] === 'length') {
+        $res['error'] = 'Answer was cut off (too long)';
     } else {
         $res['error'] = 'Answer was not valid JSON';
     }
@@ -333,7 +355,9 @@ foreach ($list as $p) {
         if (is_file($f)) {
             $r = json_decode((string)file_get_contents($f), true) ?: [];
             // Answers stored before the parser became more forgiving: try again, no new call.
-            if (($r['error'] ?? '') === 'Answer was not valid JSON' && !empty($r['raw'])) {
+            $mangled = isset($r['parsed']) && is_array($r['parsed']) && count($r['parsed']) === 1
+                && str_starts_with(trim((string)array_key_first($r['parsed'])), '{');
+            if ((($r['error'] ?? '') === 'Answer was not valid JSON' || $mangled) && !empty($r['raw'])) {
                 $again = parseLenient((string)$r['raw']);
                 if ($again !== null) {
                     unset($r['error']);
