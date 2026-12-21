@@ -180,6 +180,8 @@ if (is_file($hb)) {
     row('Cron', 'Last run', 'never (cron job not set up yet?)', 'warn');
 }
 
+$hbPath = realpath($root . '/cron/heartbeat.php');
+row('Cron', 'Script path for the cron job', $hbPath === false ? 'cron/heartbeat.php not found' : $hbPath, $hbPath === false ? 'fail' : 'info');
 row('Server', 'Time zone (PHP)', date_default_timezone_get(), 'info');
 row('Server', 'Server time', date('c'), 'info');
 row('Deploy', 'Deployed revision', is_file($root . '/REVISION') ? trim((string)file_get_contents($root . '/REVISION')) : 'unknown', 'info');
