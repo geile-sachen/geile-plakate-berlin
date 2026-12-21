@@ -1,0 +1,33 @@
+# 0007. Publishing queue with fixed slots, run by cron
+
+- Status: Accepted
+- Date: 2026-12-21
+- Decided by: etarak-36
+
+## Context
+
+The project posts one or two posters a week from a backlog, automatically, and the owner wants to
+be told when the backlog runs empty.
+
+## Decision
+
+- Each poster moves through the states Inbox, Ready for review, Queued, Published, Archived.
+- Publishing uses fixed weekly slots, starting with Tuesday and Thursday at 18:30 Europe/Berlin.
+  Slots are a setting.
+- A cron job runs every 15 minutes. When a slot is due it publishes the next queued poster to the
+  website and to the social networks and records the resulting links.
+- Queue order is first in, first out, with manual reordering.
+- Email notifications go out when two posters are left, when the queue is empty (the slot is then
+  skipped), and when posting fails (retried at the next run).
+- Two days after each post the app fetches likes, boosts and replies, to compare slots.
+
+## Options considered
+
+- **Own queue (chosen)**: the app already knows what to publish and when.
+- **Buffer, Fedica or similar**: monthly fee and another account.
+- **ntfy, Signal or Telegram notifications**: possible later; email is simplest.
+
+## Consequences
+
+- Publishing must be safe to retry: a poster must never be posted twice if a run fails halfway.
+- Slots are reviewed after two to three months of data.

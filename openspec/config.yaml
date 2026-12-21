@@ -1,0 +1,42 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Write proposals in plain language a non-programmer can follow; put technical detail in design.md.
+  Architecture decisions live in docs/adr/. Reference the ADRs a change relies on, and add or
+  update an ADR when a change alters one of those decisions.
+  Hosting is shared webhosting without SSH: PHP on request plus cron jobs only, no long-running
+  processes or workers, 180 s and 256 MB per script, deployment by FTPS from GitHub Actions.
+  User-facing website text is German and English; social posts are English only.
+  Exact GPS is private; never publish location finer than Kiez (LOR planning area).
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
