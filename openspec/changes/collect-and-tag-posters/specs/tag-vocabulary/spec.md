@@ -1,0 +1,46 @@
+# Spec Delta
+
+## Purpose
+
+Holds the controlled, bilingual vocabulary of tag families and tags that posters are described with.
+
+## ADDED Requirements
+
+### Requirement: Families and tags
+Tags SHALL belong to one family. Families and tags SHALL each have a stable id, a German and an English name, and a short definition. A family SHALL have a rule for how many tags a poster gets (for example "exactly one" or "0 to 2").
+
+#### Scenario: Viewing the vocabulary
+- **WHEN** the owner opens the vocabulary page
+- **THEN** all families are listed with their tags, both names, definitions and how many posters use each tag
+
+### Requirement: First vocabulary from taxonomy draft 2
+The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. Loading SHALL not overwrite tags the owner already edited.
+
+#### Scenario: First start
+- **WHEN** the app is set up with an empty database
+- **THEN** the 15 families and their tags of draft 2 are available
+
+### Requirement: Edit the vocabulary
+The owner SHALL be able to add tags, rename them in either language, change definitions, and retire tags. A retired tag SHALL stay on posters that have it but SHALL no longer be suggested or offered.
+
+#### Scenario: Rename
+- **WHEN** the owner renames a tag
+- **THEN** every poster with that tag shows the new name
+
+#### Scenario: Retire
+- **WHEN** the owner retires a tag
+- **THEN** the AI no longer gets it, and it is hidden from tag pickers
+
+### Requirement: Merge tags
+The owner SHALL be able to merge one tag into another. Every poster with the merged tag SHALL then carry the target tag once, and the merge SHALL be recorded.
+
+#### Scenario: Two tags for the same idea
+- **WHEN** the owner merges tag A into tag B
+- **THEN** posters that had A now have B, A disappears from the vocabulary, and the merge is listed in the history
+
+### Requirement: Proposed new tags
+Ideas for new tags from the AI SHALL be collected as proposals with the posters they came from. The owner SHALL be able to accept a proposal as a new tag (with names and family), map it to an existing tag, or reject it.
+
+#### Scenario: Accept a proposal
+- **WHEN** the owner accepts a proposal into a family
+- **THEN** a new tag exists, and the posters it came from get it as a suggestion to confirm
