@@ -11,10 +11,15 @@ The check consists of three parts:
 
 1. In the hosting control panel, create a dedicated FTP user limited to one folder for this
    project, for example `/geileplakate/`.
+   Log in once with this user in an FTP client and create a text file named
+   `.geileplakate-deploy-target` in the target folder, containing only `geile-plakate-berlin`.
+   The deploy refuses to upload anywhere this file is missing, so a wrong login or folder
+   cannot write files into the wrong place.
 2. Point a (sub)domain at the `public/` folder inside it, for example `/geileplakate/public/`.
    Only `public/` may be reachable from the web; `config/`, `cron/` and `var/` sit next to it.
 3. In GitHub, under Settings > Secrets and variables > Actions, add the secrets
-   `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_SERVER_DIR` (for example `/geileplakate/`)
+   `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_SERVER_DIR` (the target folder as the FTP user sees it, ending in `/`;
+   `./` when the user is locked to the project folder)
    and `CHECK_TOKEN` (a long random string, at least 24 characters). Optional:
    `OPENROUTER_API_KEY` and `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`.
 4. Start the Deploy workflow under Actions > Deploy > Run workflow.
