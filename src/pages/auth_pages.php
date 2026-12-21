@@ -108,9 +108,3 @@ function page_lang(): void
     $back = (string)parse_url((string)($_SERVER['HTTP_REFERER'] ?? '/'), PHP_URL_PATH);
     redirect($back !== '' ? $back : '/');
 }
-
-function page_inbox(): void
-{
-    require_login();
-    page(t('inbox'), '<h1>' . e(t('inbox')) . '</h1><p>' . e(t('inbox_empty')) . '</p>');
-}

@@ -31,6 +31,8 @@ $routes = [
     '/setup' => 'page_setup',
     '/lang' => 'page_lang',
     '/inbox' => 'page_inbox',
+    '/tagged' => 'page_tagged',
+    '/upload' => static fn() => page_upload(),
     '/' => static function (): void {
         header('Content-Type: text/html; charset=utf-8');
         header('X-Robots-Tag: noindex');
@@ -50,5 +52,20 @@ if ($path !== '/' && !db_configured()) {
 if (isset($routes[$path])) {
     $routes[$path]();
     exit;
+}
+
+/** @var array<string, callable> regex => handler(matches) */
+$patterns = [
+    '~^/poster/(\d+)$~' => static fn($m) => page_poster((int)$m[1]),
+    '~^/poster/(\d+)/replace$~' => static fn($m) => page_upload((int)$m[1]),
+    '~^/poster/(\d+)/delete$~' => static fn($m) => page_poster_delete((int)$m[1]),
+    '~^/poster/(\d+)/original$~' => static fn($m) => page_original((int)$m[1]),
+    '~^/file/([a-f0-9]{2}/[a-f0-9]{32}\.jpg)$~' => static fn($m) => page_file($m[1]),
+];
+foreach ($patterns as $re => $handler) {
+    if (preg_match($re, $path, $m)) {
+        $handler($m);
+        exit;
+    }
 }
 error_page(404, 'Not found');

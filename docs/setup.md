@@ -51,3 +51,14 @@ applies the missing ones and records them, so no manual step is needed.
 
 After 5 failed sign-in attempts within 15 minutes, sign-in is blocked for 15 minutes and you get
 an email.
+
+## 5. Upload photos
+
+- Open `/upload` (or **Upload** in the menu), pick several photos at once on the phone, or drag
+  them onto the page on a computer. Each photo shows its progress; failed ones have a
+  **Retry** button. A photo that was uploaded before is reported, not added again.
+- On the phone, add the page to the home screen (Share > Add to Home Screen) to use it like an app.
+- The original file is stored privately and unchanged. Only cleaned copies (at most 2,500 px,
+  no metadata) are shown in the app or sent to the AI.
+- Date and GPS are read from the photo when present. Whether the iPhone keeps GPS when photos
+  are picked in the browser still has to be checked (task 3.5).

@@ -16,9 +16,9 @@
 ## 3. Upload and Inbox
 
 - [ ] 3.1 Upload page: multi-select, browser-made 2,500 px copy and thumbnail, exifr metadata, per-photo progress, retry; verify on an iPhone with HEIC and JPEG photos and on a computer by drag and drop
-- [ ] 3.2 Server side: validate, re-encode with GD, store original privately, duplicate check by SHA-256; verify copies have no metadata (`exif_read_data` on a copy returns nothing) and a repeated upload is reported
+- [x] 3.2 Server side: validate, re-encode with GD, store original privately, duplicate check by SHA-256; verify copies have no metadata (`exif_read_data` on a copy returns nothing) and a repeated upload is reported
 - [ ] 3.3 Inbox and Tagged lists with thumbnails, protected file delivery; verify files are not reachable without a session
-- [ ] 3.4 Replace image and delete poster; verify tags remain after replace and files are gone after delete
+- [x] 3.4 Replace image and delete poster; verify tags remain after replace and files are gone after delete
 - [ ] 3.5 Check on the owner's phone whether GPS survives the browser upload and record the result in `docs/setup.md`
 
 ## 4. Vocabulary

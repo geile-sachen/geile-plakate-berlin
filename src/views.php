@@ -16,10 +16,14 @@ function page(string $title, string $body, bool $nav = true): void
     echo '<!DOCTYPE html><html lang="' . e(lang()) . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex"><title>' . e($title) . ' · geileplakate</title>'
-        . '<link rel="stylesheet" href="/assets/app.css"></head><body>';
+        . '<link rel="stylesheet" href="/assets/app.css"><link rel="manifest" href="/manifest.webmanifest">'
+        . '<meta name="theme-color" content="#111111"><link rel="apple-touch-icon" href="/assets/icon-192.png">'
+        . '<meta name="apple-mobile-web-app-capable" content="yes"></head><body>';
     if ($user !== null) {
         echo '<header class="bar"><a href="/inbox" class="brand">geileplakate</a><nav>'
             . '<a href="/inbox">' . e(t('inbox')) . '</a>'
+            . '<a href="/tagged">' . e(t('tagged')) . '</a>'
+            . '<a href="/upload">' . e(t('upload')) . '</a>'
             . '<form method="post" action="/logout">' . csrf_field()
             . '<button class="link">' . e(t('sign_out')) . '</button></form></nav></header>';
     }
