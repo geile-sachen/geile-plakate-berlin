@@ -11,6 +11,10 @@ declare(strict_types=1);
 
 const LOR_WFS = 'https://gdi.berlin.de/services/wfs/lor_2021';
 const ORTSTEILE_WFS = 'https://gdi.berlin.de/services/wfs/alkis_ortsteile';
+// The 12 Bezirke; the first two digits of every LOR code name the Bezirk.
+const BEZIRKE = ['01' => 'Mitte', '02' => 'Friedrichshain-Kreuzberg', '03' => 'Pankow', '04' => 'Charlottenburg-Wilmersdorf',
+    '05' => 'Spandau', '06' => 'Steglitz-Zehlendorf', '07' => 'Tempelhof-Schöneberg', '08' => 'Neukölln',
+    '09' => 'Treptow-Köpenick', '10' => 'Marzahn-Hellersdorf', '11' => 'Lichtenberg', '12' => 'Reinickendorf'];
 const TOLERANCE = 0.00003; // degrees, about 2-3 m in Berlin
 
 function http_get(string $url): string
@@ -191,17 +195,19 @@ foreach (features(LOR_WFS, $plrType) as $f) {
             break;
         }
     }
+    $code = prop($p, ['~^plr_id$~i', '~^(schluessel|plr)$~i', '~id$~i']);
     $places[] = [
-        'code' => prop($p, ['~^plr_id$~i', '~^(schluessel|plr)$~i', '~id$~i']),
+        'code' => $code,
         'name' => prop($p, ['~^plr_name$~i', '~^(name|plrname)$~i', '~name~i']),
         'ortsteil' => $ot['name'],
-        'bezirk' => $ot['bezirk'],
+        'bezirk' => $ot['bezirk'] ?: (BEZIRKE[substr($code, 0, 2)] ?? ''),
         'polygons' => $simple,
     ];
 }
 fwrite(STDERR, count($places) . " Planungsräume, properties: " . json_encode(array_keys($f['properties'] ?? [])) . "\n");
-if (count($places) < 500 || in_array('', array_column($places, 'code'), true) || in_array('', array_column($places, 'name'), true)) {
-    fwrite(STDERR, "Unexpected data (count, codes or names missing); not writing.\n");
+if (count($places) < 500 || in_array('', array_column($places, 'code'), true) || in_array('', array_column($places, 'name'), true)
+    || in_array('', array_column($places, 'bezirk'), true) || in_array('', array_column($places, 'ortsteil'), true)) {
+    fwrite(STDERR, "Unexpected data (count, codes, names, Ortsteile or Bezirke missing); not writing.\n");
     exit(1);
 }
 usort($places, fn($a, $b) => strcmp($a['code'], $b['code']));
