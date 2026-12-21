@@ -19,6 +19,12 @@ open-weight models and uses OpenRouter. pixelfed.social does not allow "AI agent
   by a person.
 - The model is a setting, not code. Open-weight models are tested first; a closed model serves as a
   baseline. The choice is made in a bake-off of about 20 posters in phase 1.
+- **Chosen model (updated 2026-12-21): `anthropic/claude-sonnet-5.5`.** In the bake-off on 20 posters with
+  taxonomy draft 2 it gave valid answers for every poster and the best rated tags (average 2.9 of 3,
+  against 2.5 for Gemma 4 31B and 2.0 for Qwen 3.8 27B; Mistral Large 4 failed most answers). It costs
+  about 2 cents per poster and answers in about 5 seconds. Gemma 4 31B stays the fallback: much
+  cheaper, somewhat weaker. This departs from "open models first" because quality decides at this
+  stage; the setting makes switching back easy.
 - The AI step can be switched off; tagging works without it.
 
 ## Options considered
