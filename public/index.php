@@ -16,6 +16,7 @@ if (db_configured()) {
     try {
         migrate();
         seed_vocabulary();
+        seed_places();
     } catch (Throwable $e) {
         app_log('Migration failed: ' . $e->getMessage());
         error_page(503, 'Maintenance', 'The app is being updated. Please try again in a minute.');

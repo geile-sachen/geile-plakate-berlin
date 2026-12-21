@@ -31,6 +31,12 @@ function page_poster(int $id): void
     if (is_post()) {
         require_csrf();
         $done = isset($_POST['done']);
+        if (isset($_POST['place']) && places_loaded()) {
+            $newPlace = (int)$_POST['place'] ?: null;
+            if ($newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
+                set_poster_place($id, $newPlace);
+            }
+        }
         save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done);
         if ($done) {
             $next = next_inbox_poster($id);
@@ -97,6 +103,8 @@ function page_poster(int $id): void
         . '<dl class="facts"><dt>' . e(t('spotted_on')) . '</dt><dd>' . e($p['spotted_on'] ?? '–')
         . ($p['spotted_source'] === 'upload' ? ' <small>(' . e(t('date_from_upload')) . ')</small>' : '') . '</dd>'
         . '<dt>' . e(t('place')) . '</dt><dd>' . e(poster_place_label($p)) . '</dd></dl>'
+        . (places_loaded() ? '<label>' . e(t('place_set')) . '<select name="place">' . place_options($p['place_id'] !== null ? (int)$p['place_id'] : null)
+            . '</select><small>' . e(t('place_private')) . '</small></label>' : '')
         . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
         . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></form>'
         . '<p class="actions"><a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '

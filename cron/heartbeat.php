@@ -21,6 +21,8 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 if (db_configured()) {
     migrate();
     seed_vocabulary();
+    seed_places();
+    update_missing_places();
     @set_time_limit(170);
     ai_process_queue();
 }
