@@ -1,0 +1,37 @@
+# 0006. AI tag suggestions through OpenRouter, open models first
+
+- Status: Accepted
+- Date: 2026-12-21
+- Decided by: etarak-36
+
+## Context
+
+Tagging by hand is slow. Vision models can suggest tags and read poster text. The project prefers
+open-weight models and uses OpenRouter. pixelfed.social does not allow "AI agents or LLMs" posting.
+
+## Decision
+
+- The app sends each photo to a vision model through OpenRouter, in one request per photo.
+- The model returns, in a fixed structured format: tag suggestions from the vocabulary with a
+  confidence, proposals for new tags, the poster text, any visible designer credit, and a draft
+  image description (alt text).
+- **The AI only suggests.** Nothing is published with a tag a person has not confirmed. Captions are written
+  by a person.
+- The model is a setting, not code. Open-weight models are tested first; a closed model serves as a
+  baseline. The choice is made in a bake-off of about 20 posters in phase 1.
+- The AI step can be switched off; tagging works without it.
+
+## Options considered
+
+- **OpenRouter (chosen)**: one account and interface for many models; switching models is a setting.
+- **One provider directly** (Google, Mistral, Anthropic): slightly cheaper per request, but locks in.
+- **Self-hosted model**: impossible on shared hosting, a GPU server costs far more.
+
+## Consequences
+
+- Needs outbound HTTPS from the hosting (ADR-0003).
+- The OpenRouter key has a monthly spending limit; OpenRouter privacy settings exclude providers that
+  store or train on data.
+- Poster text may try to manipulate the model. The model cannot act; its output is parsed strictly
+  and reviewed (ADR-0012).
+- Models disappear from OpenRouter, so the app must cope with a model being withdrawn.
