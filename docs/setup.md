@@ -36,3 +36,18 @@ Without `STORAGE_DIR` the app uses `var/storage` inside the app folder, which is
 
 New database changes are numbered files in `migrations/`. After a deploy, the first page request
 applies the missing ones and records them, so no manual step is needed.
+
+## 4. Create your account
+
+1. Install an authenticator app on your phone if you have none (for example the one built into
+   your password manager, or any app that supports "TOTP").
+2. On the phone, open `https://<your domain>/setup?token=<SETUP_TOKEN>`.
+3. Enter your email and a password of at least 12 characters.
+4. Tap **Open in authenticator app** (or type the key into the app by hand) and enter the
+   six-digit code the app shows.
+5. Save the ten recovery codes in your password manager. Each works once instead of an app code,
+   for example when the phone is lost. They are shown only once.
+6. Sign in at `/login`. The setup page now answers "Not found".
+
+After 5 failed sign-in attempts within 15 minutes, sign-in is blocked for 15 minutes and you get
+an email.

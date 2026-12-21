@@ -1,0 +1,39 @@
+<?php
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Page layout for the private area: plain HTML, works on a phone.
+
+declare(strict_types=1);
+
+/** Prints a full page. $body is already-escaped HTML. */
+function page(string $title, string $body, bool $nav = true): void
+{
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex');
+    $user = $nav ? current_user() : null;
+    $other = lang() === 'de' ? 'en' : 'de';
+    echo '<!DOCTYPE html><html lang="' . e(lang()) . '"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="robots" content="noindex"><title>' . e($title) . ' · geileplakate</title>'
+        . '<link rel="stylesheet" href="/assets/app.css"></head><body>';
+    if ($user !== null) {
+        echo '<header class="bar"><a href="/inbox" class="brand">geileplakate</a><nav>'
+            . '<a href="/inbox">' . e(t('inbox')) . '</a>'
+            . '<form method="post" action="/logout">' . csrf_field()
+            . '<button class="link">' . e(t('sign_out')) . '</button></form></nav></header>';
+    }
+    echo '<main>' . $body . '</main>'
+        . '<footer><a href="/lang?to=' . $other . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a></footer>'
+        . '</body></html>';
+}
+
+/** Redirect after a POST (local paths only). */
+function redirect(string $path): never
+{
+    if (!str_starts_with($path, '/') || str_starts_with($path, '//')) {
+        $path = '/';
+    }
+    header('Location: ' . $path, true, 303);
+    exit;
+}

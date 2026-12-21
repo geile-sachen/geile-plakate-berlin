@@ -9,7 +9,7 @@
 
 ## 2. Owner access
 
-- [ ] 2.1 Implement setup page (token, password, TOTP enrolment by link and key, recovery codes) and verify it disappears once an account exists
+- [x] 2.1 Implement setup page (token, password, TOTP enrolment by link and key, recovery codes) and verify it disappears once an account exists
 - [ ] 2.2 Implement sign-in with password + TOTP or recovery code, sessions, sign out, CSRF on all forms; verify with automated tests for TOTP codes (RFC 6238 test vectors) and manual sign-in on a phone
 - [ ] 2.3 Implement lockout and the notification email; verify the sixth failed attempt is refused and one email arrives
 
