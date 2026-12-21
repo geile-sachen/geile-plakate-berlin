@@ -1,0 +1,341 @@
+<?php
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Poster review screen, Tagged list with filter, vocabulary, proposals, settings.
+
+declare(strict_types=1);
+
+function is_post(): bool
+{
+    return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+}
+
+function flash(?string $set = null): string
+{
+    if ($set !== null) {
+        set_cookie('gp_flash', $set, 0);
+        return '';
+    }
+    $m = (string)($_COOKIE['gp_flash'] ?? '');
+    if ($m !== '') {
+        set_cookie('gp_flash', '', time() - 3600);
+        return '<p class="flash" role="status">' . e(mb_substr($m, 0, 300)) . '</p>';
+    }
+    return '';
+}
+
+function page_poster(int $id): void
+{
+    require_login();
+    $p = find_poster($id) ?? error_page(404, 'Not found');
+    if (is_post()) {
+        require_csrf();
+        $done = isset($_POST['done']);
+        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done);
+        if ($done) {
+            $next = next_inbox_poster($id);
+            redirect($next !== null ? '/poster/' . $next : '/inbox');
+        }
+        flash(t('saved'));
+        redirect('/poster/' . $id);
+    }
+    $vocab = vocabulary();
+    $state = poster_tag_state($id);
+    $ai = ai_latest($id);
+    $large = poster_file($id, 'large');
+    $reviewed = $p['reviewed_at'] !== null;
+
+    $o = flash() . '<p><a href="/' . ($p['status'] === 'tagged' ? 'tagged' : 'inbox') . '">← '
+        . e(t($p['status'] === 'tagged' ? 'tagged' : 'inbox')) . '</a></p>'
+        . '<h1>' . e(poster_text_value($p, $ai, 'title') ?: ('#' . $id)) . '</h1>'
+        . ($large ? '<a href="/file/' . e($large['storage_key']) . '"><img class="poster" src="/file/' . e($large['storage_key'])
+            . '" alt="' . e(poster_text_value($p, $ai, 'alt_text')) . '"></a>' : '');
+
+    // AI status line
+    $o .= '<div class="ai">';
+    $status = match ($p['ai_status']) {
+        'done' => t('ai_done', ['model' => (string)($ai['model'] ?? ''), 'confidence' => (string)($ai['confidence'] ?? '–')]),
+        'failed' => t('ai_failed') . ': ' . (string)$p['ai_error'],
+        'off' => t('ai_off'),
+        default => t('ai_waiting') . ($p['ai_error'] ? ' (' . t('ai_last_error') . ': ' . $p['ai_error'] . ')' : ''),
+    };
+    $o .= '<p>' . e($status) . '</p><form method="post" action="/poster/' . $id . '/suggest">' . csrf_field()
+        . '<button class="secondary small">' . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now')) . '</button></form></div>';
+
+    $hints = $reviewed ? rule_hints($id, $vocab) : [];
+    if ($hints) {
+        $o .= '<p class="hint">' . e(t('rule_hint')) . ': ' . e(implode(', ', array_map('family_name', $hints))) . '</p>';
+    }
+
+    $o .= '<form method="post" action="/poster/' . $id . '" class="review">' . csrf_field();
+    if (!$reviewed && $ai !== null) {
+        $o .= '<p class="meta">' . e(t('review_intro')) . '</p>';
+    }
+    foreach ($vocab as $f) {
+        $o .= '<fieldset><legend>' . e(family_name($f)) . ' <small>' . e($f['rule_text']) . '</small></legend><div class="chips">';
+        foreach ($f['tags'] as $t) {
+            $s = $state[(int)$t['id']] ?? null;
+            // Before the first review, AI suggestions start ticked: "accept all" is one tap on Done.
+            $checked = $s !== null && ($s['confirmed'] || !$reviewed);
+            $isAi = $s !== null && $s['source'] === 'ai' && !$s['confirmed'];
+            $o .= '<label class="chip' . ($isAi ? ' ai' : '') . '" title="' . e($t['definition']) . '">'
+                . '<input type="checkbox" name="tags[]" value="' . (int)$t['id'] . '"' . ($checked ? ' checked' : '') . '>'
+                . '<span>' . e(tag_name($t)) . ($isAi ? ' <i>AI</i>' : '') . '</span></label>';
+        }
+        $o .= '</div></fieldset>';
+    }
+    $o .= '<fieldset><legend>' . e(t('texts')) . '</legend><div class="stack">';
+    foreach (['title', 'dates', 'venue', 'organiser', 'languages'] as $field) {
+        $o .= '<label>' . e(t('field_' . $field)) . '<input name="' . $field . '" value="' . e(poster_text_value($p, $ai, $field)) . '"></label>';
+    }
+    foreach (['poster_text', 'alt_text'] as $field) {
+        $o .= '<label>' . e(t('field_' . $field)) . '<textarea name="' . $field . '" rows="' . ($field === 'poster_text' ? 6 : 3) . '">'
+            . e(poster_text_value($p, $ai, $field)) . '</textarea>'
+            . ($p[$field] !== null && $ai !== null ? '<small>' . e(t('owner_version')) . '</small>' : '') . '</label>';
+    }
+    $o .= '</div></fieldset>'
+        . '<dl class="facts"><dt>' . e(t('spotted_on')) . '</dt><dd>' . e($p['spotted_on'] ?? '–')
+        . ($p['spotted_source'] === 'upload' ? ' <small>(' . e(t('date_from_upload')) . ')</small>' : '') . '</dd>'
+        . '<dt>' . e(t('place')) . '</dt><dd>' . e(poster_place_label($p)) . '</dd></dl>'
+        . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
+        . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></form>'
+        . '<p class="actions"><a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
+        . '<a class="button secondary" href="/poster/' . $id . '/original">' . e(t('download_original')) . '</a></p>'
+        . '<form method="post" action="/poster/' . $id . '/delete" class="danger">' . csrf_field()
+        . '<label class="check"><input type="checkbox" name="confirm" value="1" required> ' . e(t('delete_confirm')) . '</label>'
+        . '<button class="danger">' . e(t('delete')) . '</button></form>';
+    page('#' . $id, $o);
+}
+
+function page_poster_suggest(int $id): void
+{
+    require_login();
+    if (!is_post()) {
+        error_page(405, 'Method not allowed');
+    }
+    require_csrf();
+    find_poster($id) ?? error_page(404, 'Not found');
+    @set_time_limit(150);
+    db()->prepare('UPDATE posters SET ai_tries = 0 WHERE id = ?')->execute([$id]);
+    $err = ai_suggest($id);
+    flash($err === null ? t('ai_done_short') : t('ai_failed') . ': ' . $err);
+    redirect('/poster/' . $id);
+}
+
+function page_tagged(): void
+{
+    require_login();
+    $selected = array_map('intval', (array)($_GET['tag'] ?? []));
+    $posters = list_tagged_with($selected);
+    $o = '<h1>' . e(t('tagged')) . ' (' . count($posters) . ')</h1>'
+        . '<details class="filter"' . ($selected ? ' open' : '') . '><summary>' . e(t('filter')) . '</summary>'
+        . '<form method="get" action="/tagged">';
+    foreach (vocabulary() as $f) {
+        $used = array_filter($f['tags'], fn($t) => (int)$t['uses'] > 0);
+        if (!$used) {
+            continue;
+        }
+        $o .= '<fieldset><legend>' . e(family_name($f)) . '</legend><div class="chips">';
+        foreach ($used as $t) {
+            $o .= '<label class="chip"><input type="checkbox" name="tag[]" value="' . (int)$t['id'] . '"'
+                . (in_array((int)$t['id'], $selected, true) ? ' checked' : '') . '><span>' . e(tag_name($t))
+                . ' <small>' . (int)$t['uses'] . '</small></span></label>';
+        }
+        $o .= '</div></fieldset>';
+    }
+    $o .= '<p><button>' . e(t('filter_apply')) . '</button> <a href="/tagged">' . e(t('filter_reset')) . '</a></p></form></details>'
+        . poster_grid($posters);
+    page(t('tagged'), $o);
+}
+
+function page_vocabulary(): void
+{
+    require_login();
+    if (is_post()) {
+        require_csrf();
+        $fam = (string)($_POST['family'] ?? '');
+        $de = trim((string)($_POST['name_de'] ?? ''));
+        $en = trim((string)($_POST['name_en'] ?? ''));
+        $st = db()->prepare('SELECT COUNT(*) FROM families WHERE family_key = ?');
+        $st->execute([$fam]);
+        if ((int)$st->fetchColumn() === 1 && $de !== '' && $en !== '') {
+            add_tag($fam, mb_substr($de, 0, 100), mb_substr($en, 0, 100), mb_substr(trim((string)($_POST['definition'] ?? '')), 0, 1000));
+            flash(t('saved'));
+        }
+        redirect('/vocabulary');
+    }
+    $proposals = count(open_proposals());
+    $o = flash() . '<div class="head"><h1>' . e(t('vocabulary')) . '</h1>'
+        . '<a class="button secondary" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></div>';
+    foreach (vocabulary(true) as $f) {
+        $o .= '<details class="family"><summary><b>' . e(family_name($f)) . '</b> <small>' . e($f['rule_text']) . ' · '
+            . count($f['tags']) . '</small></summary><table class="vocab"><tr><th>' . e(t('tag')) . '</th><th>DE / EN</th><th>'
+            . e(t('uses')) . '</th></tr>';
+        foreach ($f['tags'] as $t) {
+            $o .= '<tr' . ($t['retired_at'] ? ' class="retired"' : '') . '><td><a href="/vocabulary/tag/' . (int)$t['id'] . '"><code>'
+                . e($t['tag_key']) . '</code></a></td><td>' . e($t['name_de']) . ' / ' . e($t['name_en'])
+                . '<br><small>' . e($t['definition']) . '</small></td><td>' . (int)$t['uses'] . '</td></tr>';
+        }
+        $o .= '</table><form method="post" action="/vocabulary" class="inline">' . csrf_field()
+            . '<input type="hidden" name="family" value="' . e($f['family_key']) . '">'
+            . '<input name="name_de" placeholder="' . e(t('name_de')) . '" required><input name="name_en" placeholder="' . e(t('name_en')) . '" required>'
+            . '<input name="definition" placeholder="' . e(t('definition')) . '"><button class="small">' . e(t('add_tag')) . '</button></form></details>';
+    }
+    $hist = merge_history();
+    if ($hist) {
+        $o .= '<h2>' . e(t('merge_history')) . '</h2><ul>';
+        foreach ($hist as $m) {
+            $o .= '<li><code>' . e($m['from_tag_key']) . '</code> → <code>' . e($m['to_key']) . '</code> (' . (int)$m['posters_moved'] . ') ' . e($m['merged_at']) . '</li>';
+        }
+        $o .= '</ul>';
+    }
+    page(t('vocabulary'), $o);
+}
+
+function page_vocabulary_tag(int $id): void
+{
+    require_login();
+    $t = find_tag($id) ?? error_page(404, 'Not found');
+    if (is_post()) {
+        require_csrf();
+        if (($_POST['action'] ?? '') === 'merge') {
+            $to = (int)($_POST['into'] ?? 0);
+            $target = find_tag($to);
+            if ($target !== null && $target['merged_into'] === null && $to !== $id) {
+                $n = merge_tags($id, $to);
+                flash(t('merged', ['n' => $n]));
+                redirect('/vocabulary/tag/' . $to);
+            }
+        } else {
+            update_tag($id, mb_substr(trim((string)$_POST['name_de']), 0, 100) ?: $t['name_de'],
+                mb_substr(trim((string)$_POST['name_en']), 0, 100) ?: $t['name_en'],
+                mb_substr(trim((string)($_POST['definition'] ?? '')), 0, 1000), isset($_POST['retired']));
+            flash(t('saved'));
+        }
+        redirect('/vocabulary/tag/' . $id);
+    }
+    $o = flash() . '<p><a href="/vocabulary">← ' . e(t('vocabulary')) . '</a></p><h1><code>' . e($t['tag_key']) . '</code></h1>';
+    if ($t['merged_into'] !== null) {
+        $o .= '<p class="hint">' . e(t('was_merged')) . ' <a href="/vocabulary/tag/' . (int)$t['merged_into'] . '">→</a></p>';
+        page($t['tag_key'], $o);
+        return;
+    }
+    $o .= '<form method="post" class="stack">' . csrf_field()
+        . '<label>' . e(t('name_de')) . '<input name="name_de" value="' . e($t['name_de']) . '" required></label>'
+        . '<label>' . e(t('name_en')) . '<input name="name_en" value="' . e($t['name_en']) . '" required></label>'
+        . '<label>' . e(t('definition')) . '<textarea name="definition" rows="3">' . e($t['definition']) . '</textarea></label>'
+        . '<label class="check"><input type="checkbox" name="retired" value="1"' . ($t['retired_at'] ? ' checked' : '') . '> ' . e(t('retired')) . '</label>'
+        . '<button>' . e(t('save')) . '</button></form>'
+        . '<h2>' . e(t('merge_into')) . '</h2><form method="post" class="stack">' . csrf_field() . '<input type="hidden" name="action" value="merge">'
+        . '<select name="into" required><option value="">–</option>';
+    foreach (vocabulary() as $f) {
+        $o .= '<optgroup label="' . e(family_name($f)) . '">';
+        foreach ($f['tags'] as $x) {
+            if ((int)$x['id'] !== $id) {
+                $o .= '<option value="' . (int)$x['id'] . '">' . e(tag_name($x)) . ' (' . e($x['tag_key']) . ')</option>';
+            }
+        }
+        $o .= '</optgroup>';
+    }
+    $o .= '</select><p class="meta">' . e(t('merge_explain')) . '</p><button class="secondary">' . e(t('merge')) . '</button></form>';
+    page($t['tag_key'], $o);
+}
+
+function page_proposals(): void
+{
+    require_login();
+    if (is_post()) {
+        require_csrf();
+        $id = (int)($_POST['proposal'] ?? 0);
+        $action = (string)($_POST['action'] ?? '');
+        try {
+            if ($action === 'accept') {
+                $fam = (string)($_POST['family'] ?? '');
+                $de = trim((string)($_POST['name_de'] ?? ''));
+                $en = trim((string)($_POST['name_en'] ?? ''));
+                if ($fam === '' || $de === '' || $en === '') {
+                    throw new InvalidArgumentException('missing');
+                }
+                $tagId = add_tag($fam, mb_substr($de, 0, 100), mb_substr($en, 0, 100), mb_substr(trim((string)($_POST['definition'] ?? '')), 0, 1000));
+                resolve_proposal($id, 'accept', $tagId);
+            } elseif ($action === 'map') {
+                resolve_proposal($id, 'map', (int)($_POST['tag'] ?? 0));
+            } elseif ($action === 'reject') {
+                resolve_proposal($id, 'reject', null);
+            }
+            flash(t('saved'));
+        } catch (Throwable) {
+            flash(t('proposal_incomplete'));
+        }
+        redirect('/vocabulary/proposals');
+    }
+    $vocab = vocabulary();
+    $famOpts = '';
+    foreach ($vocab as $f) {
+        $famOpts .= '<option value="' . e($f['family_key']) . '">' . e(family_name($f)) . '</option>';
+    }
+    $tagOpts = '';
+    foreach ($vocab as $f) {
+        $tagOpts .= '<optgroup label="' . e(family_name($f)) . '">';
+        foreach ($f['tags'] as $x) {
+            $tagOpts .= '<option value="' . (int)$x['id'] . '">' . e(tag_name($x)) . '</option>';
+        }
+        $tagOpts .= '</optgroup>';
+    }
+    $o = flash() . '<p><a href="/vocabulary">← ' . e(t('vocabulary')) . '</a></p><h1>' . e(t('proposals')) . '</h1>';
+    $list = open_proposals();
+    if (!$list) {
+        $o .= '<p>' . e(t('list_empty')) . '</p>';
+    }
+    foreach ($list as $pr) {
+        $sel = static fn(string $opts, ?string $v) => $v === null ? $opts
+            : str_replace('value="' . e($v) . '"', 'value="' . e($v) . '" selected', $opts);
+        $o .= '<section class="proposal"><h2>' . e($pr['text']) . '</h2><p class="meta">'
+            . e($pr['family_key'] ?? '?') . ' · ' . t('proposal_posters', ['n' => (int)$pr['posters']]) . '</p>'
+            . '<details><summary>' . e(t('proposal_accept')) . '</summary><form method="post" class="stack">' . csrf_field()
+            . '<input type="hidden" name="proposal" value="' . (int)$pr['id'] . '"><input type="hidden" name="action" value="accept">'
+            . '<label>' . e(t('family')) . '<select name="family">' . $sel($famOpts, $pr['family_key']) . '</select></label>'
+            . '<label>' . e(t('name_de')) . '<input name="name_de" required></label>'
+            . '<label>' . e(t('name_en')) . '<input name="name_en" value="' . e(preg_replace('~\s+-\s+.*$~', '', (string)$pr['text'])) . '" required></label>'
+            . '<label>' . e(t('definition')) . '<input name="definition"></label><button>' . e(t('proposal_accept')) . '</button></form></details>'
+            . '<details><summary>' . e(t('proposal_map')) . '</summary><form method="post" class="stack">' . csrf_field()
+            . '<input type="hidden" name="proposal" value="' . (int)$pr['id'] . '"><input type="hidden" name="action" value="map">'
+            . '<select name="tag">' . $tagOpts . '</select><button class="secondary">' . e(t('proposal_map')) . '</button></form></details>'
+            . '<form method="post">' . csrf_field() . '<input type="hidden" name="proposal" value="' . (int)$pr['id'] . '">'
+            . '<input type="hidden" name="action" value="reject"><button class="link">' . e(t('proposal_reject')) . '</button></form></section>';
+    }
+    page(t('proposals'), $o);
+}
+
+function page_settings(): void
+{
+    require_login();
+    if (is_post()) {
+        require_csrf();
+        $model = trim((string)($_POST['ai_model'] ?? ''));
+        if (preg_match('~^[a-z0-9._-]+/[a-z0-9._:-]+$~i', $model)) {
+            if ($model !== ai_model()) {
+                save_setting('ai_paused_model', '');
+            }
+            save_setting('ai_model', $model);
+        }
+        save_setting('ai_enabled', isset($_POST['ai_enabled']) ? '1' : '0');
+        $limit = (float)str_replace(',', '.', (string)($_POST['ai_monthly_limit'] ?? AI_DEFAULT_MONTHLY_LIMIT));
+        save_setting('ai_monthly_limit', (string)max(0, min(1000, $limit)));
+        if (isset($_POST['ai_enabled'])) {
+            db()->exec("UPDATE posters SET ai_status = 'waiting', ai_tries = 0, ai_next_try_at = NULL WHERE ai_status = 'off'");
+        }
+        flash(t('saved'));
+        redirect('/settings');
+    }
+    $blocked = ai_blocked_reason();
+    $o = flash() . '<h1>' . e(t('settings')) . '</h1><form method="post" class="stack">' . csrf_field()
+        . '<label class="check"><input type="checkbox" name="ai_enabled" value="1"' . (setting('ai_enabled', '1') === '1' ? ' checked' : '') . '> '
+        . e(t('ai_enabled')) . '</label>'
+        . '<label>' . e(t('ai_model')) . '<input name="ai_model" value="' . e(ai_model()) . '" required><small>' . e(t('ai_model_hint')) . '</small></label>'
+        . '<label>' . e(t('ai_limit')) . '<input name="ai_monthly_limit" inputmode="decimal" value="' . e(setting('ai_monthly_limit', AI_DEFAULT_MONTHLY_LIMIT)) . '"></label>'
+        . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
+        . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
+        . '<button>' . e(t('save')) . '</button></form>';
+    page(t('settings'), $o);
+}

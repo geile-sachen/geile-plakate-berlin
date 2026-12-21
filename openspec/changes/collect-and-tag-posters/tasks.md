@@ -23,21 +23,21 @@
 
 ## 4. Vocabulary
 
-- [ ] 4.1 Seed migration that loads taxonomy draft 2 (`data/taxonomy-draft2.json`) without overwriting edited tags; verify 15 families after a fresh install
-- [ ] 4.2 Vocabulary page: list with usage counts, add, rename, change definition, retire, merge with history; verify a merge moves all posters to the target tag
+- [x] 4.1 Seed migration that loads taxonomy draft 2 (`data/taxonomy-draft2.json`) without overwriting edited tags; verify 15 families after a fresh install
+- [x] 4.2 Vocabulary page: list with usage counts, add, rename, change definition, retire, merge with history; verify a merge moves all posters to the target tag
 
 ## 5. AI suggestions
 
-- [ ] 5.1 Prompt builder from the active vocabulary and answer checker (known ids only, family rules, text fields as plain text); verify with unit tests using saved answers from the model test, including an invented id and a mangled answer
+- [x] 5.1 Prompt builder from the active vocabulary and answer checker (known ids only, family rules, text fields as plain text); verify with unit tests using saved answers from the model test, including an invented id and a mangled answer
 - [ ] 5.2 Cron job (5 posters per run) and "Suggest now"; settings for model, on/off and monthly stop; retries and error display; verify on the server with 3 uploads and with the AI switched off
-- [ ] 5.3 Tag proposals list with accept, map to existing tag, reject; verify an accepted proposal becomes a suggestion on its posters
-- [ ] 5.4 Update ADR-0012 with GD re-encoding (ADR-0006 model choice already recorded); verify the ADR text matches the implementation
+- [x] 5.3 Tag proposals list with accept, map to existing tag, reject; verify an accepted proposal becomes a suggestion on its posters
+- [x] 5.4 Update ADR-0012 with GD re-encoding (ADR-0006 model choice already recorded); verify the ADR text matches the implementation
 
 ## 6. Review screen
 
 - [ ] 6.1 Poster page: photo, suggestions per family, confirm/remove/add tags, accept all, Done → next in Inbox, rule hints; verify on a phone one-handed
-- [ ] 6.2 Editable text fields with AI version kept; verify a corrected text survives a new AI run
-- [ ] 6.3 Tag filter on the Tagged list; verify filtering by two tags
+- [x] 6.2 Editable text fields with AI version kept; verify a corrected text survives a new AI run
+- [x] 6.3 Tag filter on the Tagged list; verify filtering by two tags
 
 ## 7. Location
 

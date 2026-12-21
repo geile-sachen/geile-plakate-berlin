@@ -85,33 +85,6 @@ function page_inbox(): void
         . '<a class="button" href="/upload">' . e(t('upload')) . '</a></div>' . poster_grid($posters));
 }
 
-function page_tagged(): void
-{
-    require_login();
-    $posters = list_posters('tagged');
-    page(t('tagged'), '<h1>' . e(t('tagged')) . ' (' . count($posters) . ')</h1>' . poster_grid($posters));
-}
-
-function page_poster(int $id): void
-{
-    require_login();
-    $p = find_poster($id) ?? error_page(404, 'Not found');
-    $large = poster_file($id, 'large');
-    $body = '<p><a href="/' . ($p['status'] === 'tagged' ? 'tagged' : 'inbox') . '">← '
-        . e(t($p['status'] === 'tagged' ? 'tagged' : 'inbox')) . '</a></p>'
-        . '<h1>' . e($p['title'] ?: ('#' . $id)) . '</h1>'
-        . ($large ? '<img class="poster" src="/file/' . e($large['storage_key']) . '" alt="' . e($p['alt_text'] ?? '') . '">' : '')
-        . '<dl class="facts"><dt>' . e(t('spotted_on')) . '</dt><dd>' . e($p['spotted_on'] ?? '–')
-        . ($p['spotted_source'] === 'upload' ? ' <small>(' . e(t('date_from_upload')) . ')</small>' : '') . '</dd>'
-        . '<dt>' . e(t('place')) . '</dt><dd>' . e(poster_place_label($p)) . '</dd></dl>'
-        . '<p class="actions"><a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
-        . '<a class="button secondary" href="/poster/' . $id . '/original">' . e(t('download_original')) . '</a></p>'
-        . '<form method="post" action="/poster/' . $id . '/delete" class="danger">' . csrf_field()
-        . '<label class="check"><input type="checkbox" name="confirm" value="1" required> ' . e(t('delete_confirm')) . '</label>'
-        . '<button class="danger">' . e(t('delete')) . '</button></form>';
-    page('#' . $id, $body);
-}
-
 function poster_place_label(array $p): string
 {
     if (function_exists('place_label')) {

@@ -24,6 +24,8 @@ function page(string $title, string $body, bool $nav = true): void
             . '<a href="/inbox">' . e(t('inbox')) . '</a>'
             . '<a href="/tagged">' . e(t('tagged')) . '</a>'
             . '<a href="/upload">' . e(t('upload')) . '</a>'
+            . '<a href="/vocabulary">' . e(t('vocabulary')) . '</a>'
+            . '<a href="/settings">' . e(t('settings')) . '</a>'
             . '<form method="post" action="/logout">' . csrf_field()
             . '<button class="link">' . e(t('sign_out')) . '</button></form></nav></header>';
     }

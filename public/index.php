@@ -15,6 +15,7 @@ send_security_headers();
 if (db_configured()) {
     try {
         migrate();
+        seed_vocabulary();
     } catch (Throwable $e) {
         app_log('Migration failed: ' . $e->getMessage());
         error_page(503, 'Maintenance', 'The app is being updated. Please try again in a minute.');
@@ -33,6 +34,9 @@ $routes = [
     '/inbox' => 'page_inbox',
     '/tagged' => 'page_tagged',
     '/upload' => static fn() => page_upload(),
+    '/vocabulary' => 'page_vocabulary',
+    '/vocabulary/proposals' => 'page_proposals',
+    '/settings' => 'page_settings',
     '/' => static function (): void {
         header('Content-Type: text/html; charset=utf-8');
         header('X-Robots-Tag: noindex');
@@ -60,6 +64,8 @@ $patterns = [
     '~^/poster/(\d+)/replace$~' => static fn($m) => page_upload((int)$m[1]),
     '~^/poster/(\d+)/delete$~' => static fn($m) => page_poster_delete((int)$m[1]),
     '~^/poster/(\d+)/original$~' => static fn($m) => page_original((int)$m[1]),
+    '~^/poster/(\d+)/suggest$~' => static fn($m) => page_poster_suggest((int)$m[1]),
+    '~^/vocabulary/tag/(\d+)$~' => static fn($m) => page_vocabulary_tag((int)$m[1]),
     '~^/file/([a-f0-9]{2}/[a-f0-9]{32}\.jpg)$~' => static fn($m) => page_file($m[1]),
 ];
 foreach ($patterns as $re => $handler) {
