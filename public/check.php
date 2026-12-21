@@ -26,6 +26,22 @@ if ($expected === '' || strlen($expected) < 24 || !hash_equals($expected, $given
     exit('Not found');
 }
 
+// Shared hosting may disable functions or hit limits; show the reason
+// instead of a blank page (only after the token check, so only to us).
+ini_set('display_errors', '0');
+register_shutdown_function(static function (): void {
+    $e = error_get_last();
+    if ($e !== null && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        echo '<pre style="color:#b00">Fatal error: ' . htmlspecialchars($e['message']) . "\n"
+            . htmlspecialchars(basename($e['file'])) . ':' . (int)$e['line'] . '</pre>';
+    }
+});
+set_exception_handler(static function (Throwable $e): void {
+    echo '<pre style="color:#b00">' . htmlspecialchars(get_class($e) . ': ' . $e->getMessage()) . "\n"
+        . htmlspecialchars(basename($e->getFile())) . ':' . $e->getLine() . '</pre>';
+});
+$disabled = array_filter(array_map('trim', explode(',', (string)ini_get('disable_functions'))));
+
 /** @var list<array{0:string,1:string,2:string,3:string}> $rows group, check, result, status */
 $rows = [];
 function row(string $group, string $check, string $result, string $status): void
@@ -92,14 +108,14 @@ if ($writable) {
     @unlink($probe);
 }
 row('Storage', 'var/ writable', $writable ? 'yes' : 'no', $writable ? 'ok' : 'fail');
-$free = @disk_free_space($root);
+$free = function_exists('disk_free_space') ? @disk_free_space($root) : false;
 row('Storage', 'Free space reported', $free === false ? 'unknown' : round($free / 1024 ** 3, 1) . ' GB', 'info');
 
 // Outbound HTTPS
 function probe(string $url): array
 {
-    if (!function_exists('curl_init')) {
-        return ['curl missing', 'fail'];
+    if (!function_exists('curl_init') || !function_exists('curl_exec')) {
+        return ['curl not available', 'fail'];
     }
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -129,7 +145,7 @@ foreach ([
 
 // OpenRouter key (only if configured; checks the key, spends nothing)
 $orKey = (string)($config['openrouter_key'] ?? '');
-if ($orKey !== '' && function_exists('curl_init')) {
+if ($orKey !== '' && function_exists('curl_init') && function_exists('curl_exec')) {
     $ch = curl_init('https://openrouter.ai/api/v1/key');
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
@@ -180,6 +196,9 @@ if (is_file($hb)) {
     row('Cron', 'Last run', 'never (cron job not set up yet?)', 'warn');
 }
 
+$hbPath = realpath($root . '/cron/heartbeat.php');
+row('Cron', 'Script path for the cron job', $hbPath === false ? 'cron/heartbeat.php not found' : $hbPath, $hbPath === false ? 'fail' : 'info');
+row('PHP', 'Disabled functions', $disabled ? implode(', ', $disabled) : 'none', 'info');
 row('Server', 'Time zone (PHP)', date_default_timezone_get(), 'info');
 row('Server', 'Server time', date('c'), 'info');
 row('Deploy', 'Deployed revision', is_file($root . '/REVISION') ? trim((string)file_get_contents($root . '/REVISION')) : 'unknown', 'info');
