@@ -1,0 +1,29 @@
+# Downloads Berlin's planning areas (Kiez) and Ortsteile from the official
+# open data services and pushes them as data/berlin-places.json to a new
+# branch "data/berlin-places-<run>", ready for a pull request.
+# Start it by hand: Actions > Update place data > Run workflow.
+name: Update place data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  places:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download and simplify
+        run: php tools/fetch-places.php
+      - name: Push to a new branch
+        run: |
+          branch="data/berlin-places-${GITHUB_RUN_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add data/berlin-places.json
+          git commit -m "Update Berlin place data (LOR 2021 planning areas, Ortsteile)"
+          git push origin "$branch"
+          echo "::notice::Pushed $branch. Open a pull request from it."

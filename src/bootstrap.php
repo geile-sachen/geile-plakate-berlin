@@ -21,6 +21,7 @@ require __DIR__ . '/posters.php';
 require __DIR__ . '/vocabulary.php';
 require __DIR__ . '/ai.php';
 require __DIR__ . '/tagging.php';
+require __DIR__ . '/location.php';
 require __DIR__ . '/pages/auth_pages.php';
 require __DIR__ . '/pages/poster_pages.php';
 require __DIR__ . '/pages/tagging_pages.php';

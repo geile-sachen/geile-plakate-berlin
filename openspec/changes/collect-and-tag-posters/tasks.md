@@ -42,7 +42,7 @@
 ## 7. Location
 
 - [ ] 7.1 Fetch and simplify LOR planning areas and Ortsteile, commit to `data/` with licence note; verify about 540 areas load
-- [ ] 7.2 Point-in-polygon lookup, "outside Berlin", hand-set Kiez with searchable list; verify with known coordinates (e.g. a point in Reuterkiez) in a unit test
+- [x] 7.2 Point-in-polygon lookup, "outside Berlin", hand-set Kiez with searchable list; verify with known coordinates (e.g. a point in Reuterkiez) in a unit test
 
 ## 8. Integration
 

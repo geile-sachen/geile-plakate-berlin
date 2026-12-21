@@ -77,3 +77,17 @@ an email.
 - **Settings**: AI on/off, the model (an OpenRouter id) and a monthly spending stop (default
   5 US dollars). If a model disappears, you get one email and no further requests are sent until
   you choose another model.
+
+## 7. Place data (Kiez)
+
+The Kiez is worked out on the server from Berlin's official open data, without any outside
+service. The data file is made once by a workflow:
+
+1. GitHub: **Actions > Update place data > Run workflow**.
+2. It downloads the 542 LOR planning areas (2021) and the Ortsteile, simplifies them and pushes
+   a branch `data/berlin-places-<number>`.
+3. Open a pull request from that branch (GitHub shows a banner) and merge it.
+
+After the next deploy, the app loads the areas and fills in the Kiez for every poster with a
+position. Sources: Amt für Statistik Berlin-Brandenburg, LOR (01.01.2021), CC BY 3.0 DE;
+Geoportal Berlin, ALKIS Ortsteile, dl-de/zero-2-0. The public website will credit them.
