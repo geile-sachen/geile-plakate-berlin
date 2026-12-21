@@ -151,6 +151,60 @@ if (!is_dir($resultDir)) {
     @mkdir($resultDir, 0750, true);
 }
 
+/**
+ * Models often wrap the JSON: a sentence before it, code fences, a <think>
+ * block, or the // notes copied from the template. Try strict first, then
+ * progressively more forgiving clean-ups.
+ */
+function parseLenient(string $text): ?array
+{
+    $t = trim((string)preg_replace('~<think>.*?</think>~s', '', $text));
+    $t = trim((string)preg_replace('~^```(?:json)?\s*|\s*```$~', '', $t));
+    $try = static function (string $s): ?array {
+        $d = json_decode($s, true);
+        return is_array($d) ? $d : null;
+    };
+    if (($d = $try($t)) !== null) {
+        return $d;
+    }
+    $a = strpos($t, '{');
+    $b = strrpos($t, '}');
+    if ($a === false || $b === false || $b <= $a) {
+        return null;
+    }
+    $t = substr($t, $a, $b - $a + 1);
+    if (($d = $try($t)) !== null) {
+        return $d;
+    }
+    // Remove // comments outside strings, then trailing commas.
+    $out = '';
+    $inStr = false;
+    $len = strlen($t);
+    for ($i = 0; $i < $len; $i++) {
+        $c = $t[$i];
+        if ($inStr) {
+            $out .= $c;
+            if ($c === '\\' && $i + 1 < $len) {
+                $out .= $t[++$i];
+            } elseif ($c === '"') {
+                $inStr = false;
+            }
+        } elseif ($c === '"') {
+            $inStr = true;
+            $out .= $c;
+        } elseif ($c === '/' && ($t[$i + 1] ?? '') === '/') {
+            while ($i < $len && $t[$i] !== "\n") {
+                $i++;
+            }
+            $out .= "\n";
+        } else {
+            $out .= $c;
+        }
+    }
+    $out = (string)preg_replace('~,\s*([}\]])~', '$1', $out);
+    return $try($out);
+}
+
 function callModel(string $key, string $model, string $jpeg, string $prompt): array
 {
     $body = [
@@ -200,10 +254,8 @@ function callModel(string $key, string $model, string $jpeg, string $prompt): ar
     $res['raw'] = $text;
     $res['cost'] = $data['usage']['cost'] ?? null;
     $res['tokens'] = $data['usage']['total_tokens'] ?? null;
-    // Strip code fences some models add around JSON.
-    $clean = trim(preg_replace('~^```(?:json)?\s*|\s*```$~', '', trim($text)) ?? '');
-    $parsed = json_decode($clean, true);
-    if (is_array($parsed)) {
+    $parsed = parseLenient($text);
+    if ($parsed !== null) {
         $res['parsed'] = $parsed;
     } else {
         $res['error'] = 'Answer was not valid JSON';
@@ -280,6 +332,15 @@ foreach ($list as $p) {
         $f = resultFile($resultDir, $p, $m);
         if (is_file($f)) {
             $r = json_decode((string)file_get_contents($f), true) ?: [];
+            // Answers stored before the parser became more forgiving: try again, no new call.
+            if (($r['error'] ?? '') === 'Answer was not valid JSON' && !empty($r['raw'])) {
+                $again = parseLenient((string)$r['raw']);
+                if ($again !== null) {
+                    unset($r['error']);
+                    $r['parsed'] = $again;
+                    file_put_contents($f, json_encode($r, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX);
+                }
+            }
             $results[$p][$m] = $r;
             $s = &$stats[$m];
             $s['n']++;
