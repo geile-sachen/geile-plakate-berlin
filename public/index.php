@@ -26,6 +26,11 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 /** @var array<string, callable> exact path => handler */
 $routes = [
+    '/login' => 'page_login',
+    '/logout' => 'page_logout',
+    '/setup' => 'page_setup',
+    '/lang' => 'page_lang',
+    '/inbox' => 'page_inbox',
     '/' => static function (): void {
         header('Content-Type: text/html; charset=utf-8');
         header('X-Robots-Tag: noindex');
@@ -37,6 +42,10 @@ $routes = [
 
 if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
     error_page(405, 'Method not allowed');
+}
+// Every page except the placeholder needs the database.
+if ($path !== '/' && !db_configured()) {
+    error_page(503, 'Not set up yet', 'The database is not configured (see docs/setup.md).');
 }
 if (isset($routes[$path])) {
     $routes[$path]();

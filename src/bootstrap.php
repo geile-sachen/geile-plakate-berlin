@@ -12,5 +12,10 @@ require __DIR__ . '/config.php';
 require __DIR__ . '/http.php';
 require __DIR__ . '/db.php';
 require __DIR__ . '/storage.php';
+require __DIR__ . '/i18n.php';
+require __DIR__ . '/totp.php';
+require __DIR__ . '/auth.php';
+require __DIR__ . '/views.php';
+require __DIR__ . '/pages/auth_pages.php';
 
 date_default_timezone_set('Europe/Berlin');
