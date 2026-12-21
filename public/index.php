@@ -1,12 +1,45 @@
 <?php
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Placeholder start page until the app exists.
+//
+// Front controller: every request that is not a real file ends up here
+// (see public/.htaccess). The route table grows with phase 1.
+
 declare(strict_types=1);
-header('Content-Type: text/html; charset=utf-8');
-header('X-Robots-Tag: noindex');
-?>
-<!DOCTYPE html>
-<html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>geileplakate.berlin</title></head>
-<body><p>geileplakate.berlin — bald / soon.</p></body>
-</html>
+
+require dirname(__DIR__) . '/src/bootstrap.php';
+
+install_error_handlers();
+send_security_headers();
+
+// Apply new database migrations after a deploy (no-op when up to date).
+if (db_configured()) {
+    try {
+        migrate();
+    } catch (Throwable $e) {
+        app_log('Migration failed: ' . $e->getMessage());
+        error_page(503, 'Maintenance', 'The app is being updated. Please try again in a minute.');
+    }
+}
+
+$path = '/' . trim((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/');
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+/** @var array<string, callable> exact path => handler */
+$routes = [
+    '/' => static function (): void {
+        header('Content-Type: text/html; charset=utf-8');
+        header('X-Robots-Tag: noindex');
+        echo '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
+            . '<title>geileplakate.berlin</title></head><body><p>geileplakate.berlin — bald / soon.</p></body></html>';
+    },
+];
+
+if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+    error_page(405, 'Method not allowed');
+}
+if (isset($routes[$path])) {
+    $routes[$path]();
+    exit;
+}
+error_page(404, 'Not found');

@@ -108,6 +108,37 @@ if ($writable) {
     @unlink($probe);
 }
 row('Storage', 'var/ writable', $writable ? 'yes' : 'no', $writable ? 'ok' : 'fail');
+
+// Private storage for originals (design: Private storage). Preferred outside
+// the web folders, e.g. in the hosting home folder; else var/storage (locked).
+$storageDir = rtrim((string)($config['storage_dir'] ?? ''), '/');
+$inside = $storageDir === '' || str_starts_with($storageDir . '/', $root . '/');
+row('Storage', 'Private storage folder', $storageDir === '' ? 'var/storage (fallback, locked by .htaccess)' : $storageDir, $inside ? 'warn' : 'ok');
+$sd = $storageDir === '' ? $var . '/storage' : $storageDir;
+if (!is_dir($sd)) {
+    @mkdir($sd, 0750, true);
+}
+$probe = $sd . '/write-test-' . bin2hex(random_bytes(4));
+$sw = @file_put_contents($probe, 'x') === 1;
+if ($sw) {
+    @unlink($probe);
+}
+row('Storage', 'Private storage writable', $sw ? 'yes' : 'no', $sw ? 'ok' : 'fail');
+$home = (string)(getenv('HOME') ?: '');
+if ($home === '' && function_exists('posix_getpwuid') && function_exists('posix_geteuid')) {
+    $home = (string)(posix_getpwuid(posix_geteuid())['dir'] ?? '');
+}
+if ($home !== '' && $storageDir === '') {
+    $try = rtrim($home, '/') . '/geileplakate-storage';
+    $made = is_dir($try) || @mkdir($try, 0750);
+    $ok = $made && @file_put_contents($try . '/.probe', 'x') === 1;
+    if ($ok) {
+        @unlink($try . '/.probe');
+    }
+    row('Storage', 'Home folder usable for STORAGE_DIR', $ok ? "yes: set STORAGE_DIR to $try" : "no ($try)", $ok ? 'info' : 'warn');
+}
+$obd = (string)ini_get('open_basedir');
+row('Storage', 'open_basedir', $obd === '' ? 'not set' : $obd, 'info');
 $free = function_exists('disk_free_space') ? @disk_free_space($root) : false;
 row('Storage', 'Free space reported', $free === false ? 'unknown' : round($free / 1024 ** 3, 1) . ' GB', 'info');
 
@@ -177,6 +208,12 @@ if (is_array($db) && ($db['name'] ?? '') !== '') {
         $ver = (string)$pdo->query('SELECT VERSION()')->fetchColumn();
         row('Database', 'Connection', 'ok', 'ok');
         row('Database', 'Server version', $ver, 'info');
+        try {
+            $mig = $pdo->query('SELECT version FROM migrations ORDER BY version')->fetchAll(PDO::FETCH_COLUMN);
+            row('Database', 'Schema migrations applied', $mig ? implode(', ', $mig) : 'none', $mig ? 'ok' : 'warn');
+        } catch (Throwable $e) {
+            row('Database', 'Schema migrations applied', 'none yet (open the start page once)', 'warn');
+        }
     } catch (Throwable $e) {
         row('Database', 'Connection', 'failed: ' . get_class($e), 'fail');
     }

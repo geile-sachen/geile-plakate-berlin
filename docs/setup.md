@@ -1,0 +1,38 @@
+# Setting up the app
+
+Steps for the owner. The hosting check (`docs/hosting-check.md`) must be done first.
+
+## 1. Database
+
+1. In the hosting panel, create an empty MariaDB/MySQL database and a user for it.
+2. Add these secrets in GitHub (organisation secrets limited to this repository, like the FTP ones):
+   - `DB_HOST` (often `localhost`; the panel shows it)
+   - `DB_NAME`
+   - `DB_USER`
+   - `DB_PASSWORD`
+3. Run the Deploy workflow (Actions > Deploy > Run workflow) or merge any change.
+4. Open the start page once. It creates the tables. The status page (`check.php`) then shows
+   "Schema migrations applied" in green.
+
+## 2. Setup token
+
+Add a secret `SETUP_TOKEN`: a long random string (at least 24 characters), like `CHECK_TOKEN`.
+It protects the first-time setup page, where the owner account is created. The page closes itself
+once the account exists.
+
+## 3. Private storage folder (recommended)
+
+Original photos contain the exact GPS position and must never be reachable from the web.
+
+1. Open the status page. The row "Home folder usable for STORAGE_DIR" suggests a folder in the
+   hosting home folder, outside every web folder, and says whether PHP can write there.
+2. If it says yes, add that path as the secret `STORAGE_DIR` and deploy again.
+3. The row "Private storage folder" turns green.
+
+Without `STORAGE_DIR` the app uses `var/storage` inside the app folder, which is locked by
+`.htaccess`. That works, but a folder outside the web folders is safer.
+
+## How updates reach the database
+
+New database changes are numbered files in `migrations/`. After a deploy, the first page request
+applies the missing ones and records them, so no manual step is needed.

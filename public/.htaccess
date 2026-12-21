@@ -4,3 +4,13 @@ Options -Indexes
   Header always set Referrer-Policy "no-referrer"
   Header always set X-Frame-Options "DENY"
 </IfModule>
+
+# Send every request that is not an existing file to the front controller.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ index.php [QSA,L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+  FallbackResource /index.php
+</IfModule>
