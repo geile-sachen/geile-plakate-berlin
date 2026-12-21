@@ -67,6 +67,34 @@ jobs:
             file_put_contents("build/config/config.php", "<?php\nreturn " . var_export($c, true) . ";\n");
           '
 
+      # Safety check: only deploy into a folder that carries our marker file.
+      # Stops a wrong FTP login or FTP_SERVER_DIR from writing anywhere else.
+      - name: Check deploy target
+        if: env.HAS_FTP == 'true'
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          dir="${FTP_SERVER_DIR#./}"
+          case "$dir" in /*) dir="%2F${dir#/}" ;; esac
+          url="ftp://${FTP_SERVER}/${dir}.geileplakate-deploy-target"
+          umask 077
+          esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+          printf 'user = "%s:%s"\n' "$(esc "$FTP_USERNAME")" "$(esc "$FTP_PASSWORD")" > "$RUNNER_TEMP/curlrc"
+          if ! marker=$(curl -sS --ssl-reqd --max-time 30 -K "$RUNNER_TEMP/curlrc" "$url"); then
+            rm -f "$RUNNER_TEMP/curlrc"
+            echo "::error::Marker file .geileplakate-deploy-target not found in the target folder. Check FTP_USERNAME and FTP_SERVER_DIR (see docs/hosting-check.md). Nothing was uploaded."
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/curlrc"
+          if [ "$(printf '%s' "$marker" | tr -d '[:space:]')" != "geile-plakate-berlin" ]; then
+            echo "::error::Marker file found but its content is not 'geile-plakate-berlin'. Nothing was uploaded."
+            exit 1
+          fi
+          echo "Deploy target confirmed."
+
       - name: Upload by FTPS
         if: env.HAS_FTP == 'true'
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
