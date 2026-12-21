@@ -5,7 +5,10 @@
 #   FTP_SERVER_DIR                          - target folder on the server, ending in /
 #   CHECK_TOKEN                             - long random string for public/check.php
 #   OPENROUTER_API_KEY                      - optional
-#   DB_HOST, DB_NAME, DB_USER, DB_PASS      - optional
+#   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD  - database (DB_PASS also accepted)
+#   SETUP_TOKEN                             - long random string for the first-time setup page
+#   STORAGE_DIR                             - optional: private folder outside the web folders
+# See docs/setup.md.
 name: Deploy
 
 on:
@@ -35,7 +38,7 @@ jobs:
 
       - name: Lint PHP
         if: env.HAS_FTP == 'true'
-        run: find public cron -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find public cron src -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Build deploy folder
         if: env.HAS_FTP == 'true'
@@ -45,10 +48,12 @@ jobs:
           DB_HOST: ${{ secrets.DB_HOST }}
           DB_NAME: ${{ secrets.DB_NAME }}
           DB_USER: ${{ secrets.DB_USER }}
-          DB_PASS: ${{ secrets.DB_PASS }}
+          DB_PASS: ${{ secrets.DB_PASSWORD || secrets.DB_PASS }}
+          SETUP_TOKEN: ${{ secrets.SETUP_TOKEN }}
+          STORAGE_DIR: ${{ secrets.STORAGE_DIR }}
         run: |
           mkdir -p build
-          cp -R public cron build/
+          cp -R public cron src migrations data build/
           mkdir -p build/config build/var
           cp config/.htaccess build/config/
           cp var/.htaccess build/var/
@@ -56,6 +61,8 @@ jobs:
           php -r '
             $c = [
               "check_token" => getenv("CHECK_TOKEN") ?: "",
+              "setup_token" => getenv("SETUP_TOKEN") ?: "",
+              "storage_dir" => getenv("STORAGE_DIR") ?: "",
               "openrouter_key" => getenv("OPENROUTER_API_KEY") ?: "",
               "db" => [
                 "host" => getenv("DB_HOST") ?: "localhost",

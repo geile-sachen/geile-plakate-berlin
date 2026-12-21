@@ -3,7 +3,7 @@
 ## 1. Foundation: database, storage, front controller
 
 - [ ] 1.1 Add `src/` (locked with `.htaccess`), front controller with route table, error page, security headers; verify `/` still shows the placeholder and `src/` answers 403 on the server
-- [ ] 1.2 Add PDO connection and the migration runner with `GET_LOCK`; first migration creates all tables from design.md; verify on a local MariaDB that a fresh database migrates and a second run changes nothing
+- [x] 1.2 Add PDO connection and the migration runner with `GET_LOCK`; first migration creates all tables from design.md; verify on a local MariaDB that a fresh database migrates and a second run changes nothing
 - [ ] 1.3 Add storage folder setting with home-directory preference and locked fallback; extend the status page with "storage writable" and "storage not reachable from the web"; verify both rows on the server
 - [ ] 1.4 Extend the deploy to ship `src/`, `migrations/`, `data/` and the setup token; document the new secrets in `docs/setup.md`; verify a deploy run succeeds
 
