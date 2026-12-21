@@ -67,43 +67,34 @@ jobs:
             file_put_contents("build/config/config.php", "<?php\nreturn " . var_export($c, true) . ";\n");
           '
 
-      # Safety check: only deploy into a folder that carries our marker file.
-      # Stops a wrong FTP login or FTP_SERVER_DIR from writing anywhere else.
-      - name: Check deploy target
+      # Upload with lftp over explicit FTPS (TLS on control and data channel).
+      # Safety check first: only deploy into a folder that carries our marker
+      # file, so a wrong FTP login or FTP_SERVER_DIR cannot write anywhere else.
+      # No --delete: files on the server that are not in the build stay.
+      - name: Upload by FTPS
         if: env.HAS_FTP == 'true'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
         run: |
-          dir="${FTP_SERVER_DIR#./}"
-          case "$dir" in /*) dir="%2F${dir#/}" ;; esac
-          url="ftp://${FTP_SERVER}/${dir}.geileplakate-deploy-target"
-          umask 077
-          esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
-          printf 'user = "%s:%s"\n' "$(esc "$FTP_USERNAME")" "$(esc "$FTP_PASSWORD")" > "$RUNNER_TEMP/curlrc"
-          if ! marker=$(curl -sS --ssl-reqd --max-time 30 -K "$RUNNER_TEMP/curlrc" "$url"); then
-            rm -f "$RUNNER_TEMP/curlrc"
-            echo "::error::Marker file .geileplakate-deploy-target not found in the target folder. Check FTP_USERNAME and FTP_SERVER_DIR (see docs/hosting-check.md). Nothing was uploaded."
-            exit 1
-          fi
-          rm -f "$RUNNER_TEMP/curlrc"
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+          dir="${FTP_SERVER_DIR:-./}"
+          cat > "$RUNNER_TEMP/lftp-open" <<LFTP
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate true
+          set net:max-retries 2
+          set net:timeout 30
+          open --env-password -u "$FTP_USERNAME" ftp://$FTP_SERVER
+          cd "$dir"
+          LFTP
+          marker=$(lftp -f <(cat "$RUNNER_TEMP/lftp-open"; echo 'cat .geileplakate-deploy-target') 2>/dev/null || true)
           if [ "$(printf '%s' "$marker" | tr -d '[:space:]')" != "geile-plakate-berlin" ]; then
-            echo "::error::Marker file found but its content is not 'geile-plakate-berlin'. Nothing was uploaded."
+            echo "::error::Marker file .geileplakate-deploy-target with content 'geile-plakate-berlin' not found in the target folder. Check FTP_USERNAME and FTP_SERVER_DIR (see docs/hosting-check.md). Nothing was uploaded."
             exit 1
           fi
           echo "Deploy target confirmed."
-
-      - name: Upload by FTPS
-        if: env.HAS_FTP == 'true'
-        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: ${{ secrets.FTP_SERVER_DIR }}
-          protocol: ftps
-          local-dir: ./build/
-          exclude: |
-            var/*.json
+          lftp -f <(cat "$RUNNER_TEMP/lftp-open"; echo 'mirror --reverse --verbose --no-perms --parallel=2 build/ ./')
+          rm -f "$RUNNER_TEMP/lftp-open"
