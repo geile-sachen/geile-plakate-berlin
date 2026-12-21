@@ -16,7 +16,9 @@ key used to run up a bill. A targeted attack is unlikely.
   failed attempts.
 - **Secrets**: API keys in a config file outside the public web folder, never in Git. The OpenRouter
   key has a monthly limit; the Pixelfed token may only post.
-- **Uploads**: checked to be real images and re-encoded through ImageMagick, which also strips GPS.
+- **Uploads**: checked to be real images by their content. Every copy that is shown or sent to the AI is
+  decoded and re-encoded with PHP's GD library (updated 2026-12-21: ImageMagick is not available on the
+  hosting), which also strips GPS and all other metadata. Originals are kept unchanged and private.
   Random file names, in a folder where the server never executes code.
 - **Web basics**: prepared SQL statements, output escaping, CSRF tokens, HTTPS only, strict security
   headers.

@@ -62,3 +62,18 @@ an email.
   no metadata) are shown in the app or sent to the AI.
 - Date and GPS are read from the photo when present. Whether the iPhone keeps GPS when photos
   are picked in the browser still has to be checked (task 3.5).
+
+## 6. Tagging
+
+- New photos get AI suggestions from the existing cron job (the same one that writes the
+  heartbeat) within about 15 minutes. **Suggest now** on a poster asks immediately.
+- On a poster, AI suggestions start ticked and are marked **AI**. Untick what does not fit, tap
+  what is missing, correct the texts, then **Done, next**. The poster moves to Tagged and the next
+  Inbox poster opens. **Save** keeps it in the Inbox.
+- **Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
+  rename it, change its definition, retire it, or merge it into another tag.
+- **Proposals**: new tag ideas from the AI, with the number of posters. Accept one as a new tag,
+  map it to an existing tag, or reject it.
+- **Settings**: AI on/off, the model (an OpenRouter id) and a monthly spending stop (default
+  5 US dollars). If a model disappears, you get one email and no further requests are sent until
+  you choose another model.

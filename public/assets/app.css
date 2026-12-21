@@ -40,3 +40,39 @@ img.poster { width: 100%; height: auto; display: block; border-radius: 4px; }
 form.danger { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--muted); display: flex; flex-direction: column; gap: .6rem; }
 label.check { flex-direction: row; align-items: center; font-weight: 400; gap: .5rem; }
 button.danger { background: var(--err); color: #fff; }
+button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--fg); }
+button.small { padding: .4rem .8rem; min-height: 36px; font-size: .9rem; }
+.flash { background: #8883; padding: .5rem .8rem; border-radius: 6px; }
+.hint { color: #b36b00; font-weight: 600; }
+.meta { color: var(--muted); font-size: .9rem; }
+.ai { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: .8rem 0; font-size: .95rem; }
+.ai p { margin: 0; color: var(--muted); }
+.review fieldset { border: 0; border-top: 1px solid var(--muted); padding: .6rem 0; margin: 0; }
+.review legend { font-weight: 700; padding: 0; }
+legend small { font-weight: 400; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.chip { flex-direction: row; font-weight: 400; }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip span { display: inline-block; padding: .5rem .8rem; border: 1px solid var(--muted); border-radius: 999px; min-height: 40px; line-height: 1.5; cursor: pointer; user-select: none; }
+.chip input:checked + span { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip input:focus-visible + span { outline: 2px solid #2a7fff; outline-offset: 2px; }
+.chip.ai span { border-style: dashed; }
+.chip i { font-style: normal; font-size: .7rem; font-weight: 700; opacity: .7; }
+textarea { font: inherit; padding: .7rem; border: 1px solid var(--muted); border-radius: 6px; background: var(--bg); color: var(--fg); width: 100%; }
+select { font: inherit; padding: .6rem; border-radius: 6px; }
+.savebar { position: sticky; bottom: 0; background: var(--bg); padding: .6rem 0; display: flex; gap: .6rem; border-top: 1px solid var(--muted); }
+.savebar button { flex: 1; }
+.family summary { padding: .6rem 0; cursor: pointer; }
+table.vocab { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.vocab td, table.vocab th { border-bottom: 1px solid #8884; padding: .4rem; text-align: left; vertical-align: top; }
+tr.retired { opacity: .5; }
+form.inline { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 1rem; }
+form.inline input { flex: 1 1 8rem; padding: .5rem; }
+.proposal { border-bottom: 1px solid var(--muted); padding: .5rem 0 1rem; }
+.proposal h2 { font-size: 1.1rem; margin: .3rem 0; }
+.filter { margin-bottom: 1rem; }
+.bar nav { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .bar { flex-direction: column; align-items: flex-start; gap: .3rem; }
+  .bar nav { justify-content: flex-start; gap: .4rem .9rem; font-size: .9rem; }
+}

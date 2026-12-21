@@ -1,0 +1,211 @@
+<?php
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Tag vocabulary (spec: tag-vocabulary, ADR-0005).
+
+declare(strict_types=1);
+
+const VOCAB_SEED = '/data/taxonomy-draft2.json';
+
+/** [min, max|null, single] from a rule such as "exactly one", "1 to 3; …", "up to 3", "all that apply". */
+function parse_family_rule(string $rule): array
+{
+    $r = strtolower($rule);
+    if (str_starts_with($r, 'exactly one')) {
+        return [1, 1, true];
+    }
+    if (preg_match('~^(\d+)\s+to\s+(\d+)~', $r, $m)) {
+        return [(int)$m[1], (int)$m[2], false];
+    }
+    if (preg_match('~^up to\s+(\d+)~', $r, $m)) {
+        return [0, (int)$m[1], false];
+    }
+    return [0, null, false];
+}
+
+/**
+ * Loads the seed vocabulary when its file changed. New families and tags are
+ * added; names and definitions of tags the owner never edited are refreshed;
+ * edited, retired or merged tags are left alone.
+ */
+function seed_vocabulary(): void
+{
+    $file = APP_ROOT . VOCAB_SEED;
+    if (!is_file($file)) {
+        return;
+    }
+    $hash = substr(hash_file('sha256', $file), 0, 16);
+    $marker = APP_ROOT . '/var/vocab-seed';
+    if (is_file($marker) && trim((string)file_get_contents($marker)) === $hash) {
+        return;
+    }
+    $data = json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+    $pdo = db();
+    $pdo->beginTransaction();
+    $fam = $pdo->prepare('INSERT INTO families (family_key, name_de, name_en, rule_text, min_tags, max_tags, note, sort)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE rule_text = VALUES(rule_text), min_tags = VALUES(min_tags), max_tags = VALUES(max_tags), sort = VALUES(sort)');
+    $tag = $pdo->prepare('INSERT INTO tags (tag_key, family_key, name_de, name_en, definition, sort, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
+        ON DUPLICATE KEY UPDATE
+          name_de = IF(edited_by_owner = 0, VALUES(name_de), name_de),
+          name_en = IF(edited_by_owner = 0, VALUES(name_en), name_en),
+          definition = IF(edited_by_owner = 0, VALUES(definition), definition)');
+    foreach ($data as $i => $f) {
+        [$min, $max] = parse_family_rule((string)$f['rule']);
+        $fam->execute([$f['key'], $f['de'], $f['en'], $f['rule'], $min, $max, (string)($f['note'] ?? ''), $i]);
+        foreach ($f['terms'] as $j => $t) {
+            $tag->execute([$t['id'], $f['key'], $t['de'], $t['en'], $t['definition'], $j]);
+        }
+    }
+    $pdo->commit();
+    @file_put_contents($marker, $hash, LOCK_EX);
+    app_log('Vocabulary seed loaded: ' . $hash);
+}
+
+/** Families in order, each with its tags (active only unless $all). */
+function vocabulary(bool $all = false): array
+{
+    $fams = db()->query('SELECT * FROM families ORDER BY sort, family_key')->fetchAll();
+    $sql = 'SELECT t.*, (SELECT COUNT(*) FROM poster_tags pt WHERE pt.tag_id = t.id AND pt.confirmed = 1) AS uses
+        FROM tags t WHERE t.merged_into IS NULL' . ($all ? '' : ' AND t.retired_at IS NULL') . ' ORDER BY t.sort, t.id';
+    $byFam = [];
+    foreach (db()->query($sql)->fetchAll() as $t) {
+        $byFam[$t['family_key']][] = $t;
+    }
+    foreach ($fams as &$f) {
+        $f['tags'] = $byFam[$f['family_key']] ?? [];
+    }
+    return $fams;
+}
+
+function tag_name(array $t): string
+{
+    return lang() === 'en' ? $t['name_en'] : $t['name_de'];
+}
+
+function family_name(array $f): string
+{
+    return lang() === 'en' ? $f['name_en'] : $f['name_de'];
+}
+
+function find_tag(int $id): ?array
+{
+    $st = db()->prepare('SELECT * FROM tags WHERE id = ?');
+    $st->execute([$id]);
+    return $st->fetch() ?: null;
+}
+
+/** A tag key like "type.wide" from a family and a free name; unique. */
+function new_tag_key(string $familyKey, string $name): string
+{
+    $prefix = (string)db()->query('SELECT SUBSTRING_INDEX(tag_key, ".", 1) FROM tags WHERE family_key = '
+        . db()->quote($familyKey) . ' LIMIT 1')->fetchColumn() ?: $familyKey;
+    $slug = trim((string)preg_replace('~[^a-z0-9]+~', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $name) ?: $name)), '_');
+    $slug = substr($slug !== '' ? $slug : 'tag', 0, 40);
+    $key = "$prefix.$slug";
+    $n = 2;
+    $st = db()->prepare('SELECT COUNT(*) FROM tags WHERE tag_key = ?');
+    while ($st->execute([$key]) && (int)$st->fetchColumn() > 0) {
+        $key = "$prefix.$slug" . '_' . $n++;
+    }
+    return $key;
+}
+
+function add_tag(string $familyKey, string $de, string $en, string $definition): int
+{
+    $key = new_tag_key($familyKey, $en !== '' ? $en : $de);
+    db()->prepare('INSERT INTO tags (tag_key, family_key, name_de, name_en, definition, sort, edited_by_owner, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, 999, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())')
+        ->execute([$key, $familyKey, $de, $en, $definition]);
+    return (int)db()->lastInsertId();
+}
+
+function update_tag(int $id, string $de, string $en, string $definition, bool $retired): void
+{
+    db()->prepare('UPDATE tags SET name_de = ?, name_en = ?, definition = ?, edited_by_owner = 1,
+        retired_at = IF(?, COALESCE(retired_at, UTC_TIMESTAMP()), NULL), updated_at = UTC_TIMESTAMP() WHERE id = ?')
+        ->execute([$de, $en, $definition, $retired ? 1 : 0, $id]);
+}
+
+/** Merges tag $from into $to: posters keep one $to tag, the merge is recorded. */
+function merge_tags(int $from, int $to): int
+{
+    if ($from === $to) {
+        return 0;
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    // Posters that already have the target keep it, confirmed if either was.
+    $pdo->prepare('UPDATE poster_tags t JOIN poster_tags f ON f.poster_id = t.poster_id AND f.tag_id = ?
+        SET t.confirmed = GREATEST(t.confirmed, f.confirmed) WHERE t.tag_id = ?')->execute([$from, $to]);
+    $pdo->prepare('DELETE f FROM poster_tags f JOIN poster_tags t ON t.poster_id = f.poster_id AND t.tag_id = ? WHERE f.tag_id = ?')
+        ->execute([$to, $from]);
+    $moved = $pdo->prepare('UPDATE poster_tags SET tag_id = ? WHERE tag_id = ?');
+    $moved->execute([$to, $from]);
+    $key = (string)$pdo->query('SELECT tag_key FROM tags WHERE id = ' . $from)->fetchColumn();
+    $pdo->prepare('UPDATE tags SET merged_into = ?, retired_at = COALESCE(retired_at, UTC_TIMESTAMP()), updated_at = UTC_TIMESTAMP() WHERE id = ?')
+        ->execute([$to, $from]);
+    $pdo->prepare('UPDATE tag_proposals SET tag_id = ? WHERE tag_id = ?')->execute([$to, $from]);
+    $pdo->prepare('INSERT INTO tag_merges (from_tag_id, from_tag_key, to_tag_id, posters_moved, merged_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')
+        ->execute([$from, $key, $to, $moved->rowCount()]);
+    $pdo->commit();
+    return $moved->rowCount();
+}
+
+function merge_history(): array
+{
+    return db()->query('SELECT m.*, t.tag_key AS to_key FROM tag_merges m JOIN tags t ON t.id = m.to_tag_id ORDER BY m.merged_at DESC LIMIT 50')->fetchAll();
+}
+
+/** Records an AI idea "family: idea - reason" for a poster. */
+function add_proposal(string $idea, int $posterId): void
+{
+    $idea = trim(mb_substr($idea, 0, 255));
+    if ($idea === '') {
+        return;
+    }
+    $family = null;
+    if (preg_match('~^([a-z_]+)\s*:\s*(.+)$~i', $idea, $m)) {
+        $st = db()->prepare('SELECT family_key FROM families WHERE family_key = ?');
+        $st->execute([strtolower($m[1])]);
+        $family = $st->fetchColumn() ?: null;
+        if ($family !== null) {
+            $idea = trim($m[2]);
+        }
+    }
+    // One open proposal per text and family; the poster is linked to it.
+    $st = db()->prepare("SELECT id FROM tag_proposals WHERE status = 'open' AND text = ? AND family_key <=> ?");
+    $st->execute([$idea, $family]);
+    $id = $st->fetchColumn();
+    if ($id === false) {
+        db()->prepare("INSERT INTO tag_proposals (family_key, text, created_at) VALUES (?, ?, UTC_TIMESTAMP())")->execute([$family, $idea]);
+        $id = db()->lastInsertId();
+    }
+    db()->prepare('INSERT IGNORE INTO tag_proposal_posters (proposal_id, poster_id) VALUES (?, ?)')->execute([(int)$id, $posterId]);
+}
+
+function open_proposals(): array
+{
+    return db()->query("SELECT p.*, COUNT(pp.poster_id) AS posters FROM tag_proposals p
+        LEFT JOIN tag_proposal_posters pp ON pp.proposal_id = p.id
+        WHERE p.status = 'open' GROUP BY p.id ORDER BY posters DESC, p.created_at")->fetchAll();
+}
+
+/** Accepts or maps a proposal; its posters get the tag as an AI suggestion to confirm. */
+function resolve_proposal(int $id, string $action, ?int $tagId): void
+{
+    $pdo = db();
+    if ($action === 'reject') {
+        $pdo->prepare("UPDATE tag_proposals SET status = 'rejected', decided_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$id]);
+        return;
+    }
+    if ($tagId === null || find_tag($tagId) === null) {
+        throw new InvalidArgumentException('Unknown tag');
+    }
+    $pdo->prepare('UPDATE tag_proposals SET status = ?, tag_id = ?, decided_at = UTC_TIMESTAMP() WHERE id = ?')
+        ->execute([$action === 'accept' ? 'accepted' : 'mapped', $tagId, $id]);
+    $pdo->prepare("INSERT IGNORE INTO poster_tags (poster_id, tag_id, source, confirmed, created_at)
+        SELECT poster_id, ?, 'ai', 0, UTC_TIMESTAMP() FROM tag_proposal_posters WHERE proposal_id = ?")
+        ->execute([$tagId, $id]);
+}
