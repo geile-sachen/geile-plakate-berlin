@@ -31,8 +31,23 @@ function http_get(string $url): string
 function feature_types(string $wfs): array
 {
     $xml = http_get($wfs . '?service=WFS&request=GetCapabilities&version=2.0.0');
-    preg_match_all('~<(?:wfs:)?FeatureType>\s*<(?:wfs:)?Name>([^<]+)</~', $xml, $m);
-    return $m[1];
+    // Read the XML properly: services differ in namespace prefixes and attributes.
+    $doc = new DOMDocument();
+    $names = [];
+    if (@$doc->loadXML($xml, LIBXML_NONET)) {
+        foreach ($doc->getElementsByTagNameNS('*', 'FeatureType') as $ft) {
+            foreach ($ft->childNodes as $child) {
+                if ($child instanceof DOMElement && $child->localName === 'Name') {
+                    $names[] = trim($child->textContent);
+                }
+            }
+        }
+    }
+    if (!$names) {
+        fwrite(STDERR, "No feature types in the answer from $wfs. It begins with:\n"
+            . substr(preg_replace('~\s+~', ' ', $xml), 0, 600) . "\n");
+    }
+    return $names;
 }
 
 function features(string $wfs, string $type): array
