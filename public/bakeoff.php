@@ -163,7 +163,7 @@ function callModel(string $key, string $model, string $jpeg, string $prompt): ar
             ],
         ]],
         'temperature' => 0.2,
-        'max_tokens' => 1500,
+        'max_tokens' => 3000,
         'response_format' => ['type' => 'json_object'],
         'provider' => ['data_collection' => 'deny'],
         'usage' => ['include' => true],
@@ -305,21 +305,25 @@ function renderResult(array $r, callable $h): string
         }
         return $o;
     }
-    $p = $r['parsed'] ?? [];
+    // Show every key the model returned, whatever the prompt asked for:
+    // short values in a list, long text folded away.
     $o = '<dl>';
-    foreach (['style', 'typography', 'technique', 'colour', 'event_type', 'new_tag_ideas', 'confidence'] as $k) {
-        $v = $p[$k] ?? '';
-        $v = is_array($v) ? implode(', ', array_map('strval', array_filter($v, 'is_scalar'))) : (is_scalar($v) ? (string)$v : '');
-        if ($v !== '') {
-            $o .= '<dt>' . $h(str_replace('_', ' ', $k)) . '</dt><dd>' . $h($v) . '</dd>';
+    $long = '';
+    foreach (($r['parsed'] ?? []) as $k => $v) {
+        $text = is_array($v)
+            ? implode(', ', array_map(fn($x) => is_scalar($x) ? (string)$x : json_encode($x, JSON_UNESCAPED_UNICODE), $v))
+            : (is_scalar($v) ? (string)$v : json_encode($v, JSON_UNESCAPED_UNICODE));
+        if ($text === '' || $text === false) {
+            continue;
+        }
+        $label = str_replace('_', ' ', (string)$k);
+        if (mb_strlen($text) > 120 || str_contains($text, "\n")) {
+            $long .= '<details><summary>' . $h($label) . '</summary><pre>' . $h($text) . '</pre></details>';
+        } else {
+            $o .= '<dt>' . $h($label) . '</dt><dd>' . $h($text) . '</dd>';
         }
     }
-    $o .= '</dl>';
-    foreach (['poster_text' => 'poster text', 'alt_text' => 'alt text'] as $k => $label) {
-        if (!empty($p[$k]) && is_scalar($p[$k])) {
-            $o .= '<details><summary>' . $label . '</summary><pre>' . $h($p[$k]) . '</pre></details>';
-        }
-    }
+    $o .= '</dl>' . $long;
     $o .= '<p class="meta">' . round(((int)($r['ms'] ?? 0)) / 1000, 1) . ' s';
     if (isset($r['cost'])) {
         $o .= ' · $' . number_format((float)$r['cost'], 5);
