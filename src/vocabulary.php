@@ -58,6 +58,11 @@ function seed_vocabulary(): void
             $tag->execute([$t['id'], $f['key'], $t['de'], $t['en'], $t['definition'], $j]);
         }
     }
+    // A family taken out of the seed file is retired with its tags (kept for history, hidden everywhere).
+    $keys = array_column($data, 'key');
+    $in = implode(',', array_fill(0, count($keys), '?'));
+    $pdo->prepare("UPDATE tags SET retired_at = UTC_TIMESTAMP() WHERE retired_at IS NULL AND family_key NOT IN ($in)")
+        ->execute($keys);
     $pdo->commit();
     @file_put_contents($marker, $hash, LOCK_EX);
     app_log('Vocabulary seed loaded: ' . $hash);
@@ -76,7 +81,9 @@ function vocabulary(bool $all = false): array
     foreach ($fams as &$f) {
         $f['tags'] = $byFam[$f['family_key']] ?? [];
     }
-    return $fams;
+    unset($f);
+    // Families without any active tag (e.g. retired ones) are left out unless all are asked for.
+    return $all ? $fams : array_values(array_filter($fams, fn($f) => $f['tags'] !== []));
 }
 
 function tag_name(array $t): string

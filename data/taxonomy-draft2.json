@@ -658,32 +658,5 @@
     "definition": "Several copies side by side."
    }
   ]
- },
- {
-  "key": "details",
-  "de": "Details",
-  "en": "Details",
-  "rule": "all that apply",
-  "note": "",
-  "terms": [
-   {
-    "id": "detail.qr",
-    "de": "QR-Code",
-    "en": "QR code",
-    "definition": "A QR code is printed."
-   },
-   {
-    "id": "detail.logos",
-    "de": "Logoleiste",
-    "en": "Logo strip",
-    "definition": "Row of sponsor or funder logos."
-   },
-   {
-    "id": "detail.wordplay",
-    "de": "Wortspiel",
-    "en": "Wordplay",
-    "definition": "A pun or visual joke with letters."
-   }
-  ]
  }
 ]
