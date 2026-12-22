@@ -16,16 +16,22 @@ permanent page, which is the original. Social posts are copies that link back to
 
 The website offers a stream of posters, a page per poster, browsing by tag, designer and Kiez, a page
 per designer, and an RSS feed. Pages are rendered on the server and cached. An imprint (Impressum)
-and a privacy page are included. Its visual design is a separate phase, once real tagged posters exist.
+and a privacy page are included. A plain website MVP (overview, a page per poster, filter by tag and
+Kiez, imprint and privacy page, in German and English) goes up before posting to social networks starts, so every post has a page to
+link back to and the site can be tried from a visitor's side. Its full visual design is a later phase
+that builds on what the MVP shows.
 
 ## Options considered
 
 - **Same app (chosen)**: one system, one database.
 - **Separate static site**: faster and more secure, but two systems to keep in sync.
 - **WordPress for the site only**: familiar editor, but a second system to update.
-- **The website as its own fediverse account**: in the spirit of the project; a phase 4 goal.
+- **The website as its own fediverse account**: in the spirit of the project; a phase 5 goal.
 
 ## Consequences
 
 - Permanent URLs must stay stable once published.
-- The domain is registered only once the proof of concept (phase 1) works.
+- The domain is registered only once the proof of concept (phase 1) works, for the website MVP
+  (phase 2).
+- Roadmap order (updated 2026-12-22): 1 collect and tag, 2 website MVP, 3 publish to Pixelfed,
+  4 website design, 5 more networks.
