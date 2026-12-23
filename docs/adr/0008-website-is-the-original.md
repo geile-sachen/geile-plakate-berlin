@@ -21,6 +21,10 @@ Kiez, imprint and privacy page, in German and English) goes up before posting to
 link back to and the site can be tried from a visitor's side. Its full visual design is a later phase
 that builds on what the MVP shows.
 
+In the MVP (updated 2026-12-23) the overview is a stream of large posters, most recently published
+first. Filtering means following a tag, Kiez or Ortsteil from a poster page to a list. A grid view,
+search and combined filters follow once there are enough posters.
+
 ## Options considered
 
 - **Same app (chosen)**: one system, one database.
