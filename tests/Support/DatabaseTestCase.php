@@ -1,0 +1,127 @@
+<?php
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace GeilePlakate\Tests\Support;
+
+use PDO;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+/**
+ * Base for tests that need the database. The schema is built from the real
+ * migrations once per run; before every test all tables go back to how a
+ * fresh install looks (vocabulary and places loaded, no posters, no owner).
+ */
+abstract class DatabaseTestCase extends TestCase
+{
+    /** Never changed by the app after loading, and slow to restore. */
+    private const KEEP = ['migrations', 'places'];
+
+    /** @var array<string, list<array<string, mixed>>>|null table => rows of a fresh install */
+    private static ?array $fresh = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (self::$fresh === null) {
+            self::install();
+        } else {
+            self::reset();
+        }
+    }
+
+    private static function install(): void
+    {
+        $name = (string)config('db.name');
+        if (!str_ends_with($name, '_test')) {
+            throw new RuntimeException("The tests empty the database, so its name must end in _test, not \"$name\"");
+        }
+        self::withoutForeignKeys(static function (): void {
+            foreach (self::tables() as $table) {
+                db()->exec("DROP TABLE `$table`");
+            }
+        });
+        migrate(true);
+        seed_vocabulary();
+        seed_places();
+        $fresh = [];
+        foreach (array_diff(self::tables(), self::KEEP) as $table) {
+            $fresh[$table] = db()->query("SELECT * FROM `$table`")->fetchAll();
+        }
+        self::$fresh = $fresh;
+    }
+
+    private static function reset(): void
+    {
+        if (db()->inTransaction()) {
+            db()->rollBack();
+        }
+        self::withoutForeignKeys(static function (): void {
+            db()->beginTransaction();
+            foreach (self::$fresh ?? [] as $table => $rows) {
+                db()->exec("DELETE FROM `$table`");
+                foreach ($rows as $row) {
+                    self::insert($table, $row);
+                }
+            }
+            db()->commit();
+        });
+    }
+
+    /** @return list<string> */
+    private static function tables(): array
+    {
+        return db()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    private static function withoutForeignKeys(callable $work): void
+    {
+        db()->exec('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            $work();
+        } finally {
+            db()->exec('SET FOREIGN_KEY_CHECKS = 1');
+        }
+    }
+
+    /** Adds a row and returns its id. */
+    protected static function insert(string $table, array $row): int
+    {
+        $columns = implode(', ', array_map(static fn($c) => "`$c`", array_keys($row)));
+        $marks = implode(', ', array_fill(0, count($row), '?'));
+        db()->prepare("INSERT INTO `$table` ($columns) VALUES ($marks)")->execute(array_values($row));
+        return (int)db()->lastInsertId();
+    }
+
+    protected static function countRows(string $table): int
+    {
+        return (int)db()->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
+    }
+
+    /** A poster without image files; pass columns to override the defaults. */
+    protected static function givenPoster(array $columns = []): int
+    {
+        $now = gmdate('Y-m-d H:i:s');
+        return self::insert('posters', $columns + [
+            'status' => 'inbox', 'spotted_on' => '2026-12-01', 'ai_status' => 'done',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+    }
+
+    protected static function tagId(string $key): int
+    {
+        $st = db()->prepare('SELECT id FROM tags WHERE tag_key = ?');
+        $st->execute([$key]);
+        $id = $st->fetchColumn();
+        self::assertNotFalse($id, "Tag $key is not in the vocabulary");
+        return (int)$id;
+    }
+
+    protected static function givenTag(int $posterId, string $key, bool $confirmed): void
+    {
+        self::insert('poster_tags', ['poster_id' => $posterId, 'tag_id' => self::tagId($key),
+            'source' => $confirmed ? 'owner' : 'ai', 'confirmed' => (int)$confirmed, 'created_at' => gmdate('Y-m-d H:i:s')]);
+    }
+}

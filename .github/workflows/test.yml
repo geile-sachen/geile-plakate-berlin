@@ -1,10 +1,10 @@
-# Checks every pull request: PHP syntax and the tests in tests/.
+# Checks every pull request: PHP syntax and the automatic tests (tests/README.md).
+# The Deploy workflow runs the same checks first and stops when one fails.
 name: Test
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -12,9 +12,33 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: geileplakate_test
+          MARIADB_USER: gp_test
+          MARIADB_PASSWORD: gp_test
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Same PHP version as the live app.
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.6'
+          extensions: curl, exif, gd, mbstring, pdo_mysql
+          coverage: none
       - name: Lint PHP
-        run: find public cron src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find public cron src tests tools -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Install test tools
+        run: composer install --no-interaction --no-progress
       - name: Run tests
-        run: php tests/run.php
+        run: vendor/bin/phpunit --testdox

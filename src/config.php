@@ -5,12 +5,21 @@
 
 declare(strict_types=1);
 
+/**
+ * Folder for generated files: logs, markers, the storage fallback. The tests
+ * define APP_VAR_DIR and APP_CONFIG_FILE to stay away from the app's own data.
+ */
+function var_dir(): string
+{
+    return defined('APP_VAR_DIR') ? (string)constant('APP_VAR_DIR') : APP_ROOT . '/var';
+}
+
 /** A config value by dotted key, e.g. config('db.host'). */
 function config(string $key, mixed $default = null): mixed
 {
     static $config = null;
     if ($config === null) {
-        $file = APP_ROOT . '/config/config.php';
+        $file = defined('APP_CONFIG_FILE') ? (string)constant('APP_CONFIG_FILE') : APP_ROOT . '/config/config.php';
         $config = is_file($file) ? (require $file) : [];
         if (!is_array($config)) {
             $config = [];
@@ -29,7 +38,7 @@ function config(string $key, mixed $default = null): mixed
 /** Writes a line to var/log/app.log (outside the web folder, locked). */
 function app_log(string $message): void
 {
-    $dir = APP_ROOT . '/var/log';
+    $dir = var_dir() . '/log';
     if (!is_dir($dir)) {
         @mkdir($dir, 0750, true);
     }
