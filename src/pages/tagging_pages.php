@@ -358,6 +358,7 @@ function page_settings(): void
         . '<label>' . e(t('ai_limit')) . '<input name="ai_monthly_limit" inputmode="decimal" value="' . e(setting('ai_monthly_limit', AI_DEFAULT_MONTHLY_LIMIT)) . '"></label>'
         . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
         . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
-        . '<button>' . e(t('save')) . '</button></form>';
+        . '<button>' . e(t('save')) . '</button></form>'
+        . '<p><a class="button secondary" href="/backup">' . e(t('backup')) . '</a></p>';
     page(t('settings'), $o);
 }

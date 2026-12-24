@@ -21,6 +21,7 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 if (db_configured()) {
     update_app(true);
     update_missing_places();
+    backup_remind();
     @set_time_limit(170);
     ai_process_queue();
 }

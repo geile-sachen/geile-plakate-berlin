@@ -49,6 +49,11 @@
 - [ ] 8.1 Owner runs the whole flow on the phone with 10 new photos: upload, suggestions arrive, review, filter; collect problems as follow-up tasks
 - [x] 8.2 Remove the model test page and its docs (before 8.1, decided by the owner on 2026-12-24)
 
+## 9. Backup export
+
+- [x] 9.1 Tests first for the scenarios in `backup-export`; then the backup page, the restore steps in `docs/setup.md` and the reminder; verify that a restored copy equals the original
+- [ ] 9.2 Manual check by the owner: download the database and one month of photos from the live app
+
 ## Workflow follow-up
 
 - Archive the change after the owner confirms the proof of concept works.

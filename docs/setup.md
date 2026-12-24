@@ -105,7 +105,20 @@ phone), create new recovery codes and sign out other devices.
   5 US dollars). If a model disappears, you get one email and no further requests are sent until
   you choose another model.
 
-## 7. Place data (Kiez)
+## 7. Backup and restore
+
+**Settings > Backup** offers the database as one file and the photos as one ZIP file per month of
+upload. Keep both in a second place. Earlier months need saving only once. If the last database
+download is more than a month old, you get an email. The files hold exact positions and original
+photos, so keep them private. Sign-in data is left out.
+
+To restore:
+
+1. Import the `.sql.gz` file into the database, for example with phpMyAdmin. It replaces what is there.
+2. Unpack all photo ZIP files into the storage folder (`STORAGE_DIR`). The folders inside fit as they are.
+3. Create the account again as in section 4, with `/setup?token=<SETUP_TOKEN>`.
+
+## 8. Place data (Kiez)
 
 The Kiez is worked out on the server from Berlin's official open data, without any outside
 service. The data file is made once by a workflow:

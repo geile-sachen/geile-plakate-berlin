@@ -67,7 +67,7 @@ function bytes(string $v): int
 // PHP
 row('PHP', 'Version', PHP_VERSION, version_compare(PHP_VERSION, '8.3.0', '>=') ? 'ok' : 'fail');
 row('PHP', 'Server API', PHP_SAPI, 'info');
-foreach (['pdo_mysql', 'curl', 'mbstring', 'exif', 'fileinfo', 'gd'] as $ext) {
+foreach (['pdo_mysql', 'curl', 'mbstring', 'exif', 'fileinfo', 'gd', 'zip'] as $ext) {
     row('PHP', "Extension $ext", extension_loaded($ext) ? 'loaded' : 'missing', extension_loaded($ext) ? 'ok' : 'fail');
 }
 
