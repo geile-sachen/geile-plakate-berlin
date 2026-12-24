@@ -77,12 +77,33 @@ function poster_grid(array $posters): string
     return $o . '</ul>';
 }
 
+/** Links to newer and older posters of a list that has several pages. */
+function pager(string $path, array $query, int $page, int $total): string
+{
+    $pages = (int)ceil($total / LIST_PAGE);
+    if ($pages < 2) {
+        return '';
+    }
+    $link = static fn(int $to, string $text): string => '<a class="button secondary" href="'
+        . e($path . '?' . http_build_query($query + ['page' => $to])) . '">' . e($text) . '</a>';
+    return '<p class="actions pager">' . ($page > 1 ? $link($page - 1, t('newer')) : '') . '<span>' . $page . ' / ' . $pages . '</span>'
+        . ($page < $pages ? $link($page + 1, t('older')) : '') . '</p>';
+}
+
+/** The page number from the address, kept within what exists. */
+function list_page(int $total): int
+{
+    return max(1, min((int)ceil($total / LIST_PAGE), (int)($_GET['page'] ?? 1)));
+}
+
 function page_inbox(): void
 {
     require_login();
-    $posters = list_posters('inbox');
-    page(t('inbox'), '<div class="head"><h1>' . e(t('inbox')) . ' (' . count($posters) . ')</h1>'
-        . '<a class="button" href="/upload">' . e(t('upload')) . '</a></div>' . poster_grid($posters));
+    $total = count_posters('inbox');
+    $page = list_page($total);
+    page(t('inbox'), '<div class="head"><h1>' . e(t('inbox')) . ' (' . $total . ')</h1>'
+        . '<a class="button" href="/upload">' . e(t('upload')) . '</a></div>'
+        . poster_grid(list_posters('inbox', [], $page)) . pager('/inbox', [], $page, $total));
 }
 
 function page_poster_delete(int $id): void

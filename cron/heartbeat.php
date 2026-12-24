@@ -19,9 +19,7 @@ file_put_contents($file, json_encode($data), LOCK_EX);
 // (spec: ai-tag-suggestions), so no second cron job is needed.
 require dirname(__DIR__) . '/src/bootstrap.php';
 if (db_configured()) {
-    migrate();
-    seed_vocabulary();
-    seed_places();
+    update_app(true);
     update_missing_places();
     @set_time_limit(170);
     ai_process_queue();

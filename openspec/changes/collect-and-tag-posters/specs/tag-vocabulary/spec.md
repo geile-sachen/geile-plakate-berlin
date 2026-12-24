@@ -39,8 +39,12 @@ The owner SHALL be able to merge one tag into another. Every poster with the mer
 - **THEN** posters that had A now have B, A disappears from the vocabulary, and the merge is listed in the history
 
 ### Requirement: Proposed new tags
-Ideas for new tags from the AI SHALL be collected as proposals with the posters they came from. The owner SHALL be able to accept a proposal as a new tag (with names and family), map it to an existing tag, or reject it.
+Ideas for new tags from the AI SHALL be collected as proposals with the posters they came from. The owner SHALL be able to accept a proposal as a new tag (with names and family), map it to an existing tag, or reject it. An idea that was decided on SHALL not be proposed again.
 
 #### Scenario: Accept a proposal
 - **WHEN** the owner accepts a proposal into a family
 - **THEN** a new tag exists, and the posters it came from get it as a suggestion to confirm
+
+#### Scenario: Rejected idea
+- **WHEN** the AI proposes an idea again that the owner rejected
+- **THEN** no new proposal appears

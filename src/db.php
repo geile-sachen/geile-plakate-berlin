@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Database access (MariaDB through PDO, prepared statements only) and
-// schema migrations. Migrations are numbered SQL files in migrations/; the
-// app applies missing ones on the first request after a deploy.
+// updates after a deploy: numbered SQL files in migrations/, the vocabulary and
+// the places. The first request after a deploy applies what is missing.
 
 declare(strict_types=1);
 
@@ -41,50 +41,69 @@ function migration_files(): array
 }
 
 /**
- * Applies missing migrations. A marker file remembers the newest applied
- * version, so normal requests do not touch the database for this.
- * @return list<string> versions applied in this call
+ * Brings the database up to date after a deploy: migrations, vocabulary and
+ * places. A marker file remembers the deployed version, so normal requests
+ * skip this. The cron job always checks ($force), which also covers a
+ * database that was restored from a backup.
  */
-function migrate(bool $force = false): array
+function update_app(bool $force = false): void
 {
-    $files = migration_files();
-    if (!$files) {
-        return [];
+    $version = app_version();
+    $marker = var_dir() . '/updated-to';
+    if (!$force && is_file($marker) && trim((string)file_get_contents($marker)) === $version) {
+        return;
     }
-    $latest = (string)array_key_last($files);
-    $marker = var_dir() . '/schema-version';
-    if (!$force && is_file($marker) && trim((string)file_get_contents($marker)) === $latest) {
-        return [];
-    }
-
     $pdo = db();
-    $got = (int)$pdo->query("SELECT GET_LOCK('geileplakate_migrate', 30)")->fetchColumn();
-    if ($got !== 1) {
+    if ((int)$pdo->query("SELECT GET_LOCK('geileplakate_migrate', 30)")->fetchColumn() !== 1) {
         throw new RuntimeException('Could not get the migration lock');
     }
-    $applied = [];
     try {
-        $pdo->exec('CREATE TABLE IF NOT EXISTS migrations (
-            version VARCHAR(20) NOT NULL PRIMARY KEY,
-            applied_at DATETIME NOT NULL
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
-        $done = $pdo->query('SELECT version FROM migrations')->fetchAll(PDO::FETCH_COLUMN);
-        foreach ($files as $version => $file) {
-            if (in_array((string)$version, $done, true)) {
-                continue;
-            }
-            foreach (split_sql((string)file_get_contents($file)) as $statement) {
-                $pdo->exec($statement);
-            }
-            $pdo->prepare('INSERT INTO migrations (version, applied_at) VALUES (?, UTC_TIMESTAMP())')->execute([(string)$version]);
-            $applied[] = (string)$version;
-            app_log("Migration $version applied");
-        }
+        migrate();
+        seed_vocabulary();
+        seed_places();
     } finally {
         $pdo->query("SELECT RELEASE_LOCK('geileplakate_migrate')");
     }
     @mkdir(dirname($marker), 0750, true);
-    @file_put_contents($marker, $latest, LOCK_EX);
+    @file_put_contents($marker, $version, LOCK_EX);
+}
+
+/** The deployed revision, or without a deploy the age of the files that update_app() loads. */
+function app_version(): string
+{
+    $file = APP_ROOT . '/REVISION';
+    if (is_file($file)) {
+        return trim((string)file_get_contents($file));
+    }
+    $files = [...array_values(migration_files()), APP_ROOT . VOCAB_SEED, APP_ROOT . PLACES_FILE];
+    return 'dev-' . md5(implode('|', array_map(static fn($f) => $f . '@' . (int)@filemtime($f), $files)));
+}
+
+/**
+ * Applies missing migrations. When one stops halfway, the next call runs it
+ * again from the start, so every migration must be safe to repeat.
+ * @return list<string> versions applied in this call
+ */
+function migrate(): array
+{
+    $pdo = db();
+    $pdo->exec('CREATE TABLE IF NOT EXISTS migrations (
+        version VARCHAR(20) NOT NULL PRIMARY KEY,
+        applied_at DATETIME NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    $done = $pdo->query('SELECT version FROM migrations')->fetchAll(PDO::FETCH_COLUMN);
+    $applied = [];
+    foreach (migration_files() as $version => $file) {
+        if (in_array((string)$version, $done, true)) {
+            continue;
+        }
+        foreach (split_sql((string)file_get_contents($file)) as $statement) {
+            $pdo->exec($statement);
+        }
+        $pdo->prepare('INSERT INTO migrations (version, applied_at) VALUES (?, UTC_TIMESTAMP())')->execute([(string)$version]);
+        $applied[] = (string)$version;
+        app_log("Migration $version applied");
+    }
     return $applied;
 }
 
@@ -94,4 +113,17 @@ function split_sql(string $sql): array
     $sql = (string)preg_replace('~^\s*--.*$~m', '', $sql);
     $parts = preg_split('~;\s*$~m', $sql) ?: [];
     return array_values(array_filter(array_map('trim', $parts), fn($s) => $s !== ''));
+}
+
+function setting(string $name, string $default = ''): string
+{
+    $st = db()->prepare('SELECT value FROM settings WHERE name = ?');
+    $st->execute([$name]);
+    $v = $st->fetchColumn();
+    return $v === false ? $default : (string)$v;
+}
+
+function save_setting(string $name, string $value): void
+{
+    db()->prepare('REPLACE INTO settings (name, value, updated_at) VALUES (?, ?, UTC_TIMESTAMP())')->execute([$name, $value]);
 }

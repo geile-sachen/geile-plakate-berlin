@@ -73,8 +73,11 @@ applies the missing ones and records them, so no manual step is needed.
    for example when the phone is lost. They are shown only once.
 6. Sign in at `/login`. The setup page now answers "Not found".
 
-After 5 failed sign-in attempts within 15 minutes, sign-in is blocked for 15 minutes and you get
-an email.
+After 5 failed sign-in attempts within 15 minutes, that visitor is blocked for 15 minutes and you get
+an email, at most once a day. After 100 failures from everyone together, sign-in is blocked for all.
+
+Under **Account** you can change the password, connect a new authenticator app (for example on a new
+phone), create new recovery codes and sign out other devices.
 
 ## 5. Upload photos
 

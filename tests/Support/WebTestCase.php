@@ -111,6 +111,13 @@ abstract class WebTestCase extends DatabaseTestCase
         $now = gmdate('Y-m-d H:i:s');
         $userId = self::insert('users', ['email' => 'owner@example.org', 'password_hash' => 'unused',
             'totp_secret' => 'unused', 'created_at' => $now]);
+        return $this->signedInAs($userId);
+    }
+
+    /** Starts a session for an existing user. Returns the token forms need. */
+    protected function signedInAs(int $userId): string
+    {
+        $now = gmdate('Y-m-d H:i:s');
         $token = bin2hex(random_bytes(32));
         $csrf = bin2hex(random_bytes(32));
         self::insert('sessions', ['token_hash' => hash('sha256', $token), 'user_id' => $userId,

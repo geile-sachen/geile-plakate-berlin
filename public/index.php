@@ -11,14 +11,17 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 install_error_handlers();
 send_security_headers();
 
-// Apply new database migrations after a deploy (no-op when up to date).
+if (needs_https_redirect($_SERVER) && preg_match('~^[a-z0-9.-]+$~i', $_SERVER['HTTP_HOST'])) {
+    header('Location: https://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'], true, 301);
+    exit;
+}
+
+// Apply database updates after a deploy (no-op when up to date).
 if (db_configured()) {
     try {
-        migrate();
-        seed_vocabulary();
-        seed_places();
+        update_app();
     } catch (Throwable $e) {
-        app_log('Migration failed: ' . $e->getMessage());
+        app_log('Update failed: ' . $e->getMessage());
         error_page(503, 'Maintenance', 'The app is being updated. Please try again in a minute.');
     }
 }
@@ -38,6 +41,7 @@ $routes = [
     '/vocabulary' => 'page_vocabulary',
     '/vocabulary/proposals' => 'page_proposals',
     '/settings' => 'page_settings',
+    '/account' => 'page_account',
     '/' => static function (): void {
         header('Content-Type: text/html; charset=utf-8');
         header('X-Robots-Tag: noindex');

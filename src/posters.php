@@ -15,19 +15,19 @@ function uploaded_file(string $field, bool $required): ?string
     $f = $_FILES[$field] ?? null;
     if (!is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         if ($required) {
-            throw new UploadError('No file received');
+            throw new UploadError(t('upload_no_file'));
         }
         return null;
     }
     if (is_array($f['error'])) {
-        throw new UploadError('One file per field');
+        throw new UploadError(t('upload_incomplete'));
     }
     if ($f['error'] !== UPLOAD_ERR_OK) {
         throw new UploadError(in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
-            ? 'File is larger than the upload limit' : 'Upload incomplete');
+            ? t('upload_too_large') : t('upload_incomplete'));
     }
     if (!is_uploaded_file($f['tmp_name'])) {
-        throw new UploadError('Upload incomplete');
+        throw new UploadError(t('upload_incomplete'));
     }
     return $f['tmp_name'];
 }
@@ -60,14 +60,14 @@ function store_upload_files(string $original, ?string $large, ?string $thumb): a
 {
     $mime = detect_image_type($original);
     if ($mime === null) {
-        throw new UploadError('Not a supported image (JPEG, PNG, WebP or HEIC)');
+        throw new UploadError(t('upload_not_image'));
     }
     $written = [];
     try {
         $key = storage_new_key(ORIGINAL_TYPES[$mime]);
         @mkdir(dirname(storage_path($key)), 0750, true);
         if (!copy($original, storage_path($key))) {
-            throw new UploadError('Could not store the file');
+            throw new UploadError(t('upload_not_stored'));
         }
         $written['original'] = [$key, $mime, (int)filesize($original), null, null, hash_file('sha256', $original)];
 
@@ -83,8 +83,8 @@ function store_upload_files(string $original, ?string $large, ?string $thumb): a
                     $source ??= gd_load($original, $mime);
                 } catch (RuntimeException) {
                     throw new UploadError($mime === 'image/heic' || $mime === 'image/heif'
-                        ? 'HEIC photos need the upload page to make a copy; please use a current browser'
-                        : 'Not a readable image');
+                        ? t('upload_heic')
+                        : t('upload_not_image'));
                 }
                 [$w, $h, $b] = gd_write_jpeg($source, $edge, storage_path($k));
             }
@@ -95,7 +95,7 @@ function store_upload_files(string $original, ?string $large, ?string $thumb): a
         foreach ($written as [$k]) {
             @unlink(storage_path($k));
         }
-        throw $e instanceof UploadError ? $e : new UploadError('Image could not be processed');
+        throw $e instanceof UploadError ? $e : new UploadError(t('upload_not_processed'));
     }
 }
 
@@ -109,10 +109,10 @@ function insert_file_rows(int $posterId, array $files): void
 }
 
 /** Poster id with the same original (current or replaced), or null. */
-function find_duplicate(string $sha): ?int
+function find_duplicate(string $sha, int $exceptPoster = 0): ?int
 {
-    $st = db()->prepare("SELECT poster_id FROM poster_files WHERE kind = 'original' AND sha256 = ? LIMIT 1");
-    $st->execute([$sha]);
+    $st = db()->prepare("SELECT poster_id FROM poster_files WHERE kind = 'original' AND sha256 = ? AND poster_id <> ? LIMIT 1");
+    $st->execute([$sha, $exceptPoster]);
     $id = $st->fetchColumn();
     return $id === false ? null : (int)$id;
 }
@@ -162,7 +162,9 @@ function replace_poster_image(int $posterId, array $post): array
 {
     $original = (string)uploaded_file('original', true);
     $sha = hash_file('sha256', $original);
-    if (($dup = find_duplicate($sha)) !== null) {
+    // An earlier version of this poster may come back; the current one or another poster's photo may not.
+    $dup = (poster_file($posterId, 'original')['sha256'] ?? null) === $sha ? $posterId : find_duplicate($sha, $posterId);
+    if ($dup !== null) {
         return ['poster' => $dup, 'duplicate' => true];
     }
     $files = store_upload_files($original, uploaded_file('large', false), uploaded_file('thumb', false));
@@ -180,6 +182,8 @@ function delete_poster(int $posterId): void
     $st = db()->prepare('SELECT storage_key FROM poster_files WHERE poster_id = ?');
     $st->execute([$posterId]);
     $keys = $st->fetchAll(PDO::FETCH_COLUMN);
+    // The AI runs stay for the monthly costs, without their content.
+    db()->prepare('UPDATE ai_runs SET raw = NULL, parsed = NULL WHERE poster_id = ?')->execute([$posterId]);
     db()->prepare('DELETE FROM posters WHERE id = ?')->execute([$posterId]);
     foreach ($keys as $k) {
         @unlink(storage_path($k));
@@ -203,20 +207,26 @@ function poster_file(int $posterId, string $kind): ?array
     return $f ?: null;
 }
 
-/** Posters of a status, newest first, with their thumbnail key. */
-function list_posters(string $status, int $limit = 200): array
+const LIST_PAGE = 60;
+
+/** SQL condition for a status and, if given, posters that have all these confirmed tags. */
+function posters_where(string $status, array $tagIds): string
 {
-    $st = db()->prepare("SELECT p.*, f.storage_key AS thumb_key FROM posters p
-        LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
-        WHERE p.status = ? ORDER BY p.created_at DESC, p.id DESC LIMIT " . max(1, min(1000, $limit)));
-    $st->execute([$status]);
-    return $st->fetchAll();
+    $tagIds = array_values(array_unique(array_filter(array_map('intval', $tagIds))));
+    return 'p.status = ' . db()->quote($status) . ($tagIds ? ' AND (SELECT COUNT(*) FROM poster_tags pt WHERE pt.poster_id = p.id
+        AND pt.confirmed = 1 AND pt.tag_id IN (' . implode(',', $tagIds) . ')) = ' . count($tagIds) : '');
 }
 
-function setting(string $name, string $default = ''): string
+function count_posters(string $status, array $tagIds = []): int
 {
-    $st = db()->prepare('SELECT value FROM settings WHERE name = ?');
-    $st->execute([$name]);
-    $v = $st->fetchColumn();
-    return $v === false ? $default : (string)$v;
+    return (int)db()->query('SELECT COUNT(*) FROM posters p WHERE ' . posters_where($status, $tagIds))->fetchColumn();
+}
+
+/** One page of posters, newest first, with their thumbnail key. */
+function list_posters(string $status, array $tagIds = [], int $page = 1): array
+{
+    return db()->query("SELECT p.*, f.storage_key AS thumb_key FROM posters p
+        LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
+        WHERE " . posters_where($status, $tagIds) . ' ORDER BY p.created_at DESC, p.id DESC
+        LIMIT ' . LIST_PAGE . ' OFFSET ' . (max(1, $page) - 1) * LIST_PAGE)->fetchAll();
 }

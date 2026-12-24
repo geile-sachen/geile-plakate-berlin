@@ -17,11 +17,6 @@ function ai_model(): string
     return preg_match('~^[a-z0-9._-]+/[a-z0-9._:-]+$~i', $m) ? $m : AI_DEFAULT_MODEL;
 }
 
-function save_setting(string $name, string $value): void
-{
-    db()->prepare('REPLACE INTO settings (name, value, updated_at) VALUES (?, ?, UTC_TIMESTAMP())')->execute([$name, $value]);
-}
-
 /** Spending of the current calendar month in US dollars. */
 function ai_month_cost(): float
 {
@@ -33,17 +28,17 @@ function ai_month_cost(): float
 function ai_blocked_reason(): ?string
 {
     if (setting('ai_enabled', '1') !== '1') {
-        return 'AI is switched off';
+        return t('ai_off');
     }
     if ((string)config('openrouter_key', '') === '') {
-        return 'No OpenRouter key configured';
+        return t('ai_no_key');
     }
     if (ai_month_cost() >= (float)setting('ai_monthly_limit', AI_DEFAULT_MONTHLY_LIMIT)) {
-        return 'Monthly spending stop reached';
+        return t('ai_limit_reached');
     }
     $paused = setting('ai_paused_model', '');
     if ($paused !== '' && $paused === ai_model()) {
-        return 'Model not available: ' . $paused;
+        return t('ai_model_gone', ['model' => $paused]);
     }
     return null;
 }
@@ -229,7 +224,7 @@ function ai_suggest(int $posterId, ?callable $request = null): ?string
     }
     $large = poster_file($posterId, 'large');
     if ($large === null) {
-        return 'No image';
+        return t('ai_no_image');
     }
     $pdo = db();
     $pdo->prepare("UPDATE posters SET ai_status = 'running', ai_tries = ai_tries + 1, updated_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$posterId]);
@@ -239,7 +234,7 @@ function ai_suggest(int $posterId, ?callable $request = null): ?string
     $res = ($request ?? 'ai_request')((string)file_get_contents(storage_path($large['storage_key'])), $prompt, $model);
     $parsed = isset($res['raw']) ? ai_parse($res['raw']) : null;
     if (!isset($res['error']) && $parsed === null) {
-        $res['error'] = trim($res['raw'] ?? '') === '' ? 'Model returned no text' : 'Answer was not valid JSON';
+        $res['error'] = trim($res['raw'] ?? '') === '' ? t('ai_no_text') : t('ai_bad_answer');
     }
     $checked = $parsed !== null ? ai_check_answer($parsed, $vocab) : null;
     $pdo->prepare('INSERT INTO ai_runs (poster_id, model, prompt_version, started_at, ms, http_status, cost, tokens, raw, parsed, confidence, error)
@@ -288,8 +283,7 @@ function ai_pause_for_model(string $model, string $error): void
     save_setting('ai_paused_model', $model);
     $email = (string)db()->query('SELECT email FROM users ORDER BY id LIMIT 1')->fetchColumn();
     if ($email !== '') {
-        send_mail($email, 'geileplakate: AI model not available',
-            "The AI model $model answered: $error\nNo more requests are sent until you choose another model in the settings.");
+        send_mail($email, t('model_mail_subject'), t('model_mail_body', ['model' => $model, 'error' => $error]));
     }
 }
 
@@ -306,23 +300,30 @@ function ai_latest(int $posterId): ?array
     return $r;
 }
 
-/** Cron step: up to AI_BATCH waiting posters. Returns the number handled. */
+/** Cron step: up to AI_BATCH waiting posters from the Inbox. Returns the number handled. */
 function ai_process_queue(): int
 {
+    // Requests that died mid-way (timeout) are tried again later, three tries in total.
+    db()->prepare("UPDATE posters SET ai_error = IF(ai_tries < 3, ai_error, ?), ai_next_try_at = UTC_TIMESTAMP() + INTERVAL 1 HOUR,
+        ai_status = IF(ai_tries < 3, 'waiting', 'failed') WHERE ai_status = 'running' AND updated_at < UTC_TIMESTAMP() - INTERVAL 10 MINUTE")
+        ->execute([t('ai_died')]);
     if (ai_blocked_reason() !== null) {
         return 0;
     }
-    $ids = db()->query("SELECT id FROM posters WHERE ai_status = 'waiting'
-        AND (ai_next_try_at IS NULL OR ai_next_try_at <= UTC_TIMESTAMP()) ORDER BY created_at LIMIT " . AI_BATCH)
-        ->fetchAll(PDO::FETCH_COLUMN);
-    // Requests that died mid-way (timeout) are tried again later.
-    db()->exec("UPDATE posters SET ai_status = 'waiting', ai_next_try_at = UTC_TIMESTAMP() + INTERVAL 1 HOUR
-        WHERE ai_status = 'running' AND updated_at < UTC_TIMESTAMP() - INTERVAL 10 MINUTE AND ai_tries < 3");
+    $ids = ai_due_posters();
     foreach ($ids as $id) {
         if (ai_blocked_reason() !== null) {
             break;
         }
-        ai_suggest((int)$id);
+        ai_suggest($id);
     }
     return count($ids);
+}
+
+/** @return list<int> the next posters to ask about; one that is already tagged needs no suggestions */
+function ai_due_posters(): array
+{
+    return array_map(intval(...), db()->query("SELECT id FROM posters WHERE ai_status = 'waiting' AND status = 'inbox'
+        AND (ai_next_try_at IS NULL OR ai_next_try_at <= UTC_TIMESTAMP()) ORDER BY created_at LIMIT " . AI_BATCH)
+        ->fetchAll(PDO::FETCH_COLUMN));
 }

@@ -28,8 +28,9 @@ function poster_text_value(array $poster, ?array $ai, string $field): string
 
 /**
  * Saves a review: the checked tags become confirmed, the rest of the AI
- * suggestions are dropped. Text that differs from the AI version is stored
- * as the owner's version. $done moves the poster to Tagged.
+ * suggestions are dropped. $done moves the poster to Tagged and fixes all
+ * texts as the owner's version, so a later AI run cannot change them. Before
+ * that, only text that differs from the AI version is stored.
  */
 function save_review(int $posterId, array $tagIds, array $text, bool $done): void
 {
@@ -51,18 +52,19 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done): voi
     foreach ($valid as $tagId) {
         $up->execute([$posterId, $tagId]);
     }
+    $poster = find_poster($posterId);
+    $approved = $done || $poster['reviewed_at'] !== null;
     $sets = [];
     $vals = [];
-    foreach (array_merge(array_keys(AI_TEXT_FIELDS), ['languages']) as $field) {
-        if (!array_key_exists($field, $text)) {
+    foreach (AI_TEXT_FIELDS + ['languages' => 100] as $field => $length) {
+        $given = array_key_exists($field, $text);
+        if (!$given && !$approved) {
             continue;
         }
-        $v = trim(str_replace("\r\n", "\n", (string)$text[$field]));
-        $len = AI_TEXT_FIELDS[$field] ?? 100;
-        $v = mb_substr($v, 0, $len);
-        $aiV = (string)($ai['checked']['text'][$field] ?? '');
+        $v = $given ? trim(str_replace("\r\n", "\n", (string)$text[$field])) : poster_text_value($poster, $ai, $field);
+        $v = mb_substr($v, 0, $length);
         $sets[] = "$field = ?";
-        $vals[] = ($v === $aiV) ? null : $v;
+        $vals[] = !$approved && $v === (string)($ai['checked']['text'][$field] ?? '') ? null : $v;
     }
     $sets[] = 'updated_at = UTC_TIMESTAMP()';
     if ($done) {
@@ -93,26 +95,11 @@ function rule_hints(int $posterId, array $vocab): array
     return $hints;
 }
 
-/** Next poster in the Inbox after this one (oldest first), or null. */
+/** The newest other poster in the Inbox, or null. */
 function next_inbox_poster(int $afterId): ?int
 {
     $st = db()->prepare("SELECT id FROM posters WHERE status = 'inbox' AND id <> ? ORDER BY created_at DESC, id DESC LIMIT 1");
     $st->execute([$afterId]);
     $id = $st->fetchColumn();
     return $id === false ? null : (int)$id;
-}
-
-/** Tagged posters that have all given confirmed tags. */
-function list_tagged_with(array $tagIds): array
-{
-    $tagIds = array_values(array_unique(array_filter(array_map('intval', $tagIds))));
-    if (!$tagIds) {
-        return list_posters('tagged');
-    }
-    $in = implode(',', $tagIds);
-    return db()->query("SELECT p.*, f.storage_key AS thumb_key FROM posters p
-        LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
-        WHERE p.status = 'tagged' AND (SELECT COUNT(*) FROM poster_tags pt WHERE pt.poster_id = p.id
-          AND pt.confirmed = 1 AND pt.tag_id IN ($in)) = " . count($tagIds) . '
-        ORDER BY p.created_at DESC LIMIT 500')->fetchAll();
 }

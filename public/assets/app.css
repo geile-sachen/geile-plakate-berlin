@@ -76,3 +76,4 @@ form.inline input { flex: 1 1 8rem; padding: .5rem; }
   .bar { flex-direction: column; align-items: flex-start; gap: .3rem; }
   .bar nav { justify-content: flex-start; gap: .4rem .9rem; font-size: .9rem; }
 }
+.pager { align-items: center; justify-content: center; margin-top: 1rem; }

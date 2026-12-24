@@ -31,13 +31,20 @@ function page_poster(int $id): void
     if (is_post()) {
         require_csrf();
         $done = isset($_POST['done']);
+        $unknownPlace = false;
         if (isset($_POST['place']) && places_loaded()) {
-            $newPlace = (int)$_POST['place'] ?: null;
-            if ($newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
+            $wanted = trim((string)$_POST['place']);
+            $newPlace = find_place_choice($wanted);
+            $unknownPlace = $wanted !== '' && $newPlace === null;
+            if (!$unknownPlace && $newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
                 set_poster_place($id, $newPlace);
             }
         }
-        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done);
+        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done && !$unknownPlace);
+        if ($unknownPlace) {
+            flash(t('place_unknown', ['place' => mb_substr($wanted, 0, 100)]));
+            redirect('/poster/' . $id);
+        }
         if ($done) {
             $next = next_inbox_poster($id);
             redirect($next !== null ? '/poster/' . $next : '/inbox');
@@ -63,7 +70,7 @@ function page_poster(int $id): void
         'done' => t('ai_done', ['model' => (string)($ai['model'] ?? ''), 'confidence' => (string)($ai['confidence'] ?? '–')]),
         'failed' => t('ai_failed') . ': ' . (string)$p['ai_error'],
         'off' => t('ai_off'),
-        default => t('ai_waiting') . ($p['ai_error'] ? ' (' . t('ai_last_error') . ': ' . $p['ai_error'] . ')' : ''),
+        default => $p['status'] === 'tagged' ? t('ai_not_used') : t('ai_waiting') . ($p['ai_error'] ? ' (' . t('ai_last_error') . ': ' . $p['ai_error'] . ')' : ''),
     };
     $o .= '<p>' . e($status) . '</p><form method="post" action="/poster/' . $id . '/suggest">' . csrf_field()
         . '<button class="secondary small">' . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now')) . '</button></form></div>';
@@ -78,7 +85,7 @@ function page_poster(int $id): void
         $o .= '<p class="meta">' . e(t('review_intro')) . '</p>';
     }
     foreach ($vocab as $f) {
-        $o .= '<fieldset><legend>' . e(family_name($f)) . ' <small>' . e($f['rule_text']) . '</small></legend><div class="chips">';
+        $o .= '<fieldset><legend>' . e(family_name($f)) . ' <small>' . e(family_rule_label($f)) . '</small></legend><div class="chips">';
         foreach ($f['tags'] as $t) {
             $s = $state[(int)$t['id']] ?? null;
             // Before the first review, AI suggestions start ticked: "accept all" is one tap on Done.
@@ -90,21 +97,26 @@ function page_poster(int $id): void
         }
         $o .= '</div></fieldset>';
     }
+    // The AI's reading, where it differs from the text that counts.
+    $aiVersion = static function (string $field) use ($p, $ai): string {
+        $text = (string)($ai['checked']['text'][$field] ?? '');
+        return $text !== '' && $text !== poster_text_value($p, $ai, $field) ? '<small>' . e(t('ai_version', ['text' => $text])) . '</small>' : '';
+    };
     $o .= '<fieldset><legend>' . e(t('texts')) . '</legend><div class="stack">';
     foreach (['title', 'dates', 'venue', 'organiser', 'languages'] as $field) {
-        $o .= '<label>' . e(t('field_' . $field)) . '<input name="' . $field . '" value="' . e(poster_text_value($p, $ai, $field)) . '"></label>';
+        $o .= '<label>' . e(t('field_' . $field)) . '<input name="' . $field . '" value="' . e(poster_text_value($p, $ai, $field)) . '">' . $aiVersion($field) . '</label>';
     }
     foreach (['poster_text', 'alt_text'] as $field) {
         $o .= '<label>' . e(t('field_' . $field)) . '<textarea name="' . $field . '" rows="' . ($field === 'poster_text' ? 6 : 3) . '">'
             . e(poster_text_value($p, $ai, $field)) . '</textarea>'
-            . ($p[$field] !== null && $ai !== null ? '<small>' . e(t('owner_version')) . '</small>' : '') . '</label>';
+            . $aiVersion($field) . '</label>';
     }
     $o .= '</div></fieldset>'
         . '<dl class="facts"><dt>' . e(t('spotted_on')) . '</dt><dd>' . e($p['spotted_on'] ?? '–')
         . ($p['spotted_source'] === 'upload' ? ' <small>(' . e(t('date_from_upload')) . ')</small>' : '') . '</dd>'
         . '<dt>' . e(t('place')) . '</dt><dd>' . e(place_label($p)) . '</dd></dl>'
-        . (places_loaded() ? '<label>' . e(t('place_set')) . '<select name="place">' . place_options($p['place_id'] !== null ? (int)$p['place_id'] : null)
-            . '</select><small>' . e(t('place_private')) . '</small></label>' : '')
+        . (places_loaded() ? '<label>' . e(t('place_set')) . '<input name="place" list="places" autocomplete="off" value="'
+            . e(place_choice_by_id($p['place_id'] !== null ? (int)$p['place_id'] : null)) . '"><small>' . e(t('place_private')) . '</small></label>' . place_datalist() : '')
         . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
         . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></form>'
         . '<p class="actions"><a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
@@ -134,8 +146,9 @@ function page_tagged(): void
 {
     require_login();
     $selected = array_map('intval', (array)($_GET['tag'] ?? []));
-    $posters = list_tagged_with($selected);
-    $o = '<h1>' . e(t('tagged')) . ' (' . count($posters) . ')</h1>'
+    $total = count_posters('tagged', $selected);
+    $page = list_page($total);
+    $o = '<h1>' . e(t('tagged')) . ' (' . $total . ')</h1>'
         . '<details class="filter"' . ($selected ? ' open' : '') . '><summary>' . e(t('filter')) . '</summary>'
         . '<form method="get" action="/tagged">';
     foreach (vocabulary() as $f) {
@@ -152,7 +165,7 @@ function page_tagged(): void
         $o .= '</div></fieldset>';
     }
     $o .= '<p><button>' . e(t('filter_apply')) . '</button> <a href="/tagged">' . e(t('filter_reset')) . '</a></p></form></details>'
-        . poster_grid($posters);
+        . poster_grid(list_posters('tagged', $selected, $page)) . pager('/tagged', $selected ? ['tag' => $selected] : [], $page, $total);
     page(t('tagged'), $o);
 }
 
@@ -176,7 +189,7 @@ function page_vocabulary(): void
     $o = flash() . '<div class="head"><h1>' . e(t('vocabulary')) . '</h1>'
         . '<a class="button secondary" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></div>';
     foreach (vocabulary(true) as $f) {
-        $o .= '<details class="family"><summary><b>' . e(family_name($f)) . '</b> <small>' . e($f['rule_text']) . ' · '
+        $o .= '<details class="family"><summary><b>' . e(family_name($f)) . '</b> <small>' . e(family_rule_label($f)) . ' · '
             . count($f['tags']) . '</small></summary><table class="vocab"><tr><th>' . e(t('tag')) . '</th><th>DE / EN</th><th>'
             . e(t('uses')) . '</th></tr>';
         foreach ($f['tags'] as $t) {
@@ -331,7 +344,8 @@ function page_settings(): void
         $limit = (float)str_replace(',', '.', (string)($_POST['ai_monthly_limit'] ?? AI_DEFAULT_MONTHLY_LIMIT));
         save_setting('ai_monthly_limit', (string)max(0, min(1000, $limit)));
         if (isset($_POST['ai_enabled'])) {
-            db()->exec("UPDATE posters SET ai_status = 'waiting', ai_tries = 0, ai_next_try_at = NULL WHERE ai_status = 'off'");
+            db()->exec("UPDATE posters SET ai_status = 'waiting', ai_tries = 0, ai_next_try_at = NULL
+                WHERE ai_status = 'off' AND status = 'inbox'");
         }
         flash(t('saved'));
         redirect('/settings');

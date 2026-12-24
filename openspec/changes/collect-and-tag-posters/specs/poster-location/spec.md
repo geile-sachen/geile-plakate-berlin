@@ -28,12 +28,20 @@ The exact GPS position SHALL be stored only in the private database and SHALL ne
 The app SHALL work out the Berlin planning area (Kiez) and Ortsteil from the position using bundled open boundary data, without an outside service. Positions outside Berlin SHALL be marked "outside Berlin".
 
 #### Scenario: Photo taken in Neukölln
-- **WHEN** the position lies inside the Reuterkiez planning area
-- **THEN** the place reads "Reuterkiez, Neukölln"
+- **WHEN** the position lies inside the Reuterplatz planning area
+- **THEN** the place reads "Reuterplatz, Neukölln"
 
 ### Requirement: Set the place by hand
-The owner SHALL be able to pick or change the Kiez from a searchable list. A hand-set place SHALL win over the worked-out one.
+The owner SHALL be able to pick or change the Kiez from a searchable list, or to leave the place empty. A hand-set place, also an empty one, SHALL win over the worked-out one.
 
 #### Scenario: Wrong position
 - **WHEN** the owner chooses another Kiez
 - **THEN** the poster shows the chosen Kiez, and the exact position is cleared if it no longer fits
+
+#### Scenario: No place
+- **WHEN** the owner clears the Kiez of a poster whose photo has a position
+- **THEN** the place stays empty
+
+#### Scenario: Unknown Kiez
+- **WHEN** the owner types a name that is not in the list and chooses "Done"
+- **THEN** a message says so, everything else is saved, and the poster stays in the Inbox

@@ -7,7 +7,8 @@
 declare(strict_types=1);
 
 const SESSION_DAYS = 30;
-const LOCKOUT_FAILURES = 5;
+const LOCKOUT_FAILURES = 5;        // from one visitor
+const LOCKOUT_FAILURES_ALL = 100;  // from everyone together
 const LOCKOUT_MINUTES = 15;
 
 function session_cookie_name(): string
@@ -136,17 +137,21 @@ function owner_exists(): bool
     return (int)db()->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0;
 }
 
+/** Stands for the visitor's address without storing it. IPv6 visitors own a whole /64 network, so that counts as one. */
 function ip_hash(): string
 {
-    return hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? '') . '|' . (string)config('check_token', ''));
+    $ip = (string)@inet_pton((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+    return hash('sha256', bin2hex(strlen($ip) === 16 ? substr($ip, 0, 8) : $ip) . '|' . (string)config('check_token', ''));
 }
 
-function recent_failures(): int
+/** Too many failed attempts lately, from this visitor or from everyone together. */
+function sign_in_locked(): bool
 {
-    $st = db()->prepare('SELECT COUNT(*) FROM login_attempts
+    $st = db()->prepare('SELECT COUNT(*) AS everyone, COALESCE(SUM(ip_hash = ?), 0) AS visitor FROM login_attempts
         WHERE success = 0 AND attempted_at > UTC_TIMESTAMP() - INTERVAL ? MINUTE');
-    $st->execute([LOCKOUT_MINUTES]);
-    return (int)$st->fetchColumn();
+    $st->execute([ip_hash(), LOCKOUT_MINUTES]);
+    $n = $st->fetch();
+    return (int)$n['visitor'] >= LOCKOUT_FAILURES || (int)$n['everyone'] >= LOCKOUT_FAILURES_ALL;
 }
 
 function record_attempt(bool $success): void
@@ -157,17 +162,13 @@ function record_attempt(bool $success): void
     db()->exec('DELETE FROM login_attempts WHERE attempted_at < UTC_TIMESTAMP() - INTERVAL 30 DAY');
 }
 
-/** Sends the owner one email per lockout period. */
+/** Tells the owner about a lockout, at most once a day: bots try all the time. */
 function notify_lockout(): void
 {
-    $st = db()->prepare("SELECT value FROM settings WHERE name = 'lockout_mailed_at'");
-    $st->execute();
-    $last = (int)$st->fetchColumn();
-    if ($last > time() - LOCKOUT_MINUTES * 60) {
+    if ((int)setting('lockout_mailed_at') > time() - 86400) {
         return;
     }
-    db()->prepare("REPLACE INTO settings (name, value, updated_at) VALUES ('lockout_mailed_at', ?, UTC_TIMESTAMP())")
-        ->execute([(string)time()]);
+    save_setting('lockout_mailed_at', (string)time());
     $email = (string)db()->query('SELECT email FROM users ORDER BY id LIMIT 1')->fetchColumn();
     if ($email !== '') {
         send_mail($email, t('lockout_mail_subject'), t('lockout_mail_body'));
@@ -192,7 +193,7 @@ function send_mail(string $to, string $subject, string $body): bool
  */
 function attempt_login(string $email, string $password, string $code): string
 {
-    if (recent_failures() >= LOCKOUT_FAILURES) {
+    if (sign_in_locked()) {
         notify_lockout();
         return 'locked';
     }
@@ -214,7 +215,7 @@ function attempt_login(string $email, string $password, string $code): string
     }
     if (!$passwordOk || !$factorOk) {
         record_attempt(false);
-        if (recent_failures() >= LOCKOUT_FAILURES) {
+        if (sign_in_locked()) {
             notify_lockout();
         }
         return 'failed';
@@ -263,9 +264,17 @@ function create_owner(string $email, string $password, string $totpSecret, int $
     $pdo->prepare('INSERT INTO users (email, password_hash, totp_secret, totp_last_step, created_at)
         VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')
         ->execute([mb_strtolower(trim($email)), password_hash($password, password_algo()), $totpSecret, $step]);
-    $userId = (int)$pdo->lastInsertId();
+    $codes = new_recovery_codes((int)$pdo->lastInsertId());
+    $pdo->commit();
+    return $codes;
+}
+
+/** Replaces all recovery codes of a user; returns the ten new ones to show once. */
+function new_recovery_codes(int $userId): array
+{
+    db()->prepare('DELETE FROM recovery_codes WHERE user_id = ?')->execute([$userId]);
     $codes = [];
-    $ins = $pdo->prepare('INSERT INTO recovery_codes (user_id, code_hash) VALUES (?, ?)');
+    $ins = db()->prepare('INSERT INTO recovery_codes (user_id, code_hash) VALUES (?, ?)');
     for ($i = 0; $i < 10; $i++) {
         $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
         $raw = '';
@@ -275,6 +284,39 @@ function create_owner(string $email, string $password, string $totpSecret, int $
         $ins->execute([$userId, password_hash($raw, password_algo())]);
         $codes[] = substr($raw, 0, 5) . '-' . substr($raw, 5);
     }
-    $pdo->commit();
     return $codes;
+}
+
+/** Checks the password again before a change to the account. Returns an error text or null. */
+function confirm_password(array $user, string $password): ?string
+{
+    if (sign_in_locked()) {
+        return t('locked');
+    }
+    $st = db()->prepare('SELECT password_hash FROM users WHERE id = ?');
+    $st->execute([$user['id']]);
+    if (!password_verify($password, (string)$st->fetchColumn())) {
+        record_attempt(false);
+        return t('account_wrong_password');
+    }
+    return null;
+}
+
+function change_password(array $user, string $password): void
+{
+    db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, password_algo()), $user['id']]);
+    end_other_sessions($user);
+}
+
+/** Connects a new authenticator app; the old one stops working. $step is the time step of the code just used. */
+function change_authenticator(array $user, string $secret, int $step): void
+{
+    db()->prepare('UPDATE users SET totp_secret = ?, totp_last_step = ? WHERE id = ?')->execute([$secret, $step, $user['id']]);
+    end_other_sessions($user);
+}
+
+/** Signs out every device except this one. */
+function end_other_sessions(array $user): void
+{
+    db()->prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?')->execute([$user['id'], $user['token_hash']]);
 }
