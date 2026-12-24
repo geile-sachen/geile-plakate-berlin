@@ -6,6 +6,7 @@ declare(strict_types=1);
 namespace GeilePlakate\Tests\Database;
 
 use GeilePlakate\Tests\Support\DatabaseTestCase;
+use PDO;
 
 final class MigrationTest extends DatabaseTestCase
 {
@@ -21,6 +22,7 @@ final class MigrationTest extends DatabaseTestCase
         $poster = self::givenPoster(['title' => 'Nacht']);
         self::givenTag($poster, 'occasion.club', confirmed: true);
         self::givenAiAnswer($poster, ['title' => 'Macht']);
+        publish_poster(self::givenReviewedPoster());
         db()->exec('DELETE FROM migrations');
 
         self::assertSame(array_map(strval(...), array_keys(migration_files())), migrate());
@@ -28,6 +30,21 @@ final class MigrationTest extends DatabaseTestCase
         self::assertSame('Nacht', find_poster($poster)['title']);
         self::assertCount(1, poster_tag_state($poster));
         self::assertNotNull(ai_latest($poster));
+        self::assertSame(2, publish_poster(self::givenReviewedPoster()), 'the number counter goes on');
+    }
+
+    public function testVisibleTagGroupsAtTheStart(): void
+    {
+        $public = static fn(): array => db()->query('SELECT family_key FROM families WHERE is_public = 1 ORDER BY family_key')
+            ->fetchAll(PDO::FETCH_COLUMN);
+        $expected = ['imagery', 'occasion', 'style', 'typography'];
+        self::assertSame($expected, $public(), 'fresh install');
+
+        // A database from before migration 003, with the vocabulary already loaded.
+        db()->exec('ALTER TABLE families DROP COLUMN is_public');
+        db()->exec("DELETE FROM migrations WHERE version = '003'");
+        migrate();
+        self::assertSame($expected, $public(), 'existing database');
     }
 
     public function testPostersReviewedEarlierGetTheirTextsFixed(): void

@@ -6,6 +6,8 @@
 declare(strict_types=1);
 
 const VOCAB_SEED = '/data/taxonomy-draft2.json';
+/** Tag groups visitors see until the owner changes it. */
+const PUBLIC_FAMILIES_AT_START = ['occasion', 'typography', 'imagery', 'style'];
 
 /** [min, max|null, single] from a rule such as "exactly one", "1 to 3; …", "up to 3", "all that apply". */
 function parse_family_rule(string $rule): array
@@ -41,8 +43,8 @@ function seed_vocabulary(): void
     $data = json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
     $pdo = db();
     $pdo->beginTransaction();
-    $fam = $pdo->prepare('INSERT INTO families (family_key, name_de, name_en, rule_text, min_tags, max_tags, note, sort)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    $fam = $pdo->prepare('INSERT INTO families (family_key, name_de, name_en, rule_text, min_tags, max_tags, note, sort, is_public)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE name_de = VALUES(name_de), name_en = VALUES(name_en), rule_text = VALUES(rule_text), min_tags = VALUES(min_tags), max_tags = VALUES(max_tags), sort = VALUES(sort)');
     $tag = $pdo->prepare('INSERT INTO tags (tag_key, family_key, name_de, name_en, definition, sort, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
@@ -52,7 +54,8 @@ function seed_vocabulary(): void
           definition = IF(edited_by_owner = 0, VALUES(definition), definition)');
     foreach ($data as $i => $f) {
         [$min, $max] = parse_family_rule((string)$f['rule']);
-        $fam->execute([$f['key'], $f['de'], $f['en'], $f['rule'], $min, $max, (string)($f['note'] ?? ''), $i]);
+        $fam->execute([$f['key'], $f['de'], $f['en'], $f['rule'], $min, $max, (string)($f['note'] ?? ''), $i,
+            (int)in_array($f['key'], PUBLIC_FAMILIES_AT_START, true)]);
         foreach ($f['terms'] as $j => $t) {
             $tag->execute([$t['id'], $f['key'], $t['de'], $t['en'], $t['definition'], $j]);
         }
@@ -83,6 +86,15 @@ function vocabulary(bool $all = false): array
     unset($f);
     // Families without any active tag (e.g. retired ones) are left out unless all are asked for.
     return $all ? $fams : array_values(array_filter($fams, fn($f) => $f['tags'] !== []));
+}
+
+/** Sets which of the families $shown in a form visitors see. Other families stay as they are. */
+function set_visible_families(array $shown, array $visible): void
+{
+    $st = db()->prepare('UPDATE families SET is_public = ? WHERE family_key = ?');
+    foreach (array_filter($shown, 'is_string') as $key) {
+        $st->execute([(int)in_array($key, $visible, true), $key]);
+    }
 }
 
 function tag_name(array $t): string

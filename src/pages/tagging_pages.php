@@ -31,18 +31,25 @@ function page_poster(int $id): void
     if (is_post()) {
         require_csrf();
         $done = isset($_POST['done']);
-        $unknownPlace = false;
+        $problem = null;
         if (isset($_POST['place']) && places_loaded()) {
             $wanted = trim((string)$_POST['place']);
             $newPlace = find_place_choice($wanted);
-            $unknownPlace = $wanted !== '' && $newPlace === null;
-            if (!$unknownPlace && $newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
+            if ($wanted !== '' && $newPlace === null) {
+                $problem = t('place_unknown', ['place' => mb_substr($wanted, 0, 100)]);
+            } elseif ($newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
                 set_poster_place($id, $newPlace);
             }
         }
-        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done && !$unknownPlace);
-        if ($unknownPlace) {
-            flash(t('place_unknown', ['place' => mb_substr($wanted, 0, 100)]));
+        if (isset($_POST['spotted_on']) && !save_photo_date($p, trim((string)$_POST['spotted_on']))) {
+            $problem = t('date_impossible');
+        }
+        if (is_array($_POST['designers'] ?? null)) {
+            save_poster_designers($id, $_POST['designers']);
+        }
+        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done && $problem === null);
+        if ($problem !== null) {
+            flash($problem);
             redirect('/poster/' . $id);
         }
         if ($done) {
@@ -111,14 +118,16 @@ function page_poster(int $id): void
             . e(poster_text_value($p, $ai, $field)) . '</textarea>'
             . $aiVersion($field) . '</label>';
     }
-    $o .= '</div></fieldset>'
-        . '<dl class="facts"><dt>' . e(t('spotted_on')) . '</dt><dd>' . e($p['spotted_on'] ?? '–')
-        . ($p['spotted_source'] === 'upload' ? ' <small>(' . e(t('date_from_upload')) . ')</small>' : '') . '</dd>'
-        . '<dt>' . e(t('place')) . '</dt><dd>' . e(place_label($p)) . '</dd></dl>'
+    $o .= '</div></fieldset>' . designer_fields($id)
+        . '<label>' . e(t('date_photographed')) . '<input type="date" name="spotted_on" value="'
+        . e($p['spotted_source'] === 'upload' ? '' : $p['spotted_on']) . '">'
+        . ($p['spotted_source'] === 'upload' ? '<small>' . e(t('date_unknown', ['date' => format_date($p['spotted_on'], lang())])) . '</small>' : '')
+        . '</label><dl class="facts"><dt>' . e(t('place')) . '</dt><dd>' . e(place_label($p)) . '</dd></dl>'
         . (places_loaded() ? '<label>' . e(t('place_set')) . '<input name="place" list="places" autocomplete="off" value="'
             . e(place_choice_by_id($p['place_id'] !== null ? (int)$p['place_id'] : null)) . '"><small>' . e(t('place_private')) . '</small></label>' . place_datalist() : '')
         . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
         . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></form>'
+        . publishing_box($p)
         . '<p class="actions"><a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
         . '<a class="button secondary" href="/poster/' . $id . '/original">' . e(t('download_original')) . '</a></p>'
         . '<form method="post" action="/poster/' . $id . '/delete" class="danger">' . csrf_field()
@@ -188,6 +197,14 @@ function page_vocabulary(): void
     $proposals = count(open_proposals());
     $o = flash() . '<div class="head"><h1>' . e(t('vocabulary')) . '</h1>'
         . '<a class="button secondary" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></div>';
+    $o .= '<details class="family"><summary><b>' . e(t('visible_groups')) . '</b></summary><p>' . e(t('visible_groups_hint')) . '</p>'
+        . '<form method="post" action="/vocabulary/visible" class="stack">' . csrf_field() . '<div class="chips">';
+    foreach (vocabulary() as $f) {
+        $key = e($f['family_key']);
+        $o .= '<input type="hidden" name="shown[]" value="' . $key . '"><label class="chip"><input type="checkbox" name="visible[]" value="' . $key . '"'
+            . ($f['is_public'] ? ' checked' : '') . '><span>' . e(family_name($f)) . '</span></label>';
+    }
+    $o .= '</div><button>' . e(t('save')) . '</button></form></details>';
     foreach (vocabulary(true) as $f) {
         $o .= '<details class="family"><summary><b>' . e(family_name($f)) . '</b> <small>' . e(family_rule_label($f)) . ' · '
             . count($f['tags']) . '</small></summary><table class="vocab"><tr><th>' . e(t('tag')) . '</th><th>DE / EN</th><th>'
@@ -211,6 +228,18 @@ function page_vocabulary(): void
         $o .= '</ul>';
     }
     page(t('vocabulary'), $o);
+}
+
+/** Stores which tag groups visitors see (spec: public-website). */
+function page_visible_families(): void
+{
+    require_login();
+    if (is_post()) {
+        require_csrf();
+        set_visible_families((array)($_POST['shown'] ?? []), (array)($_POST['visible'] ?? []));
+        flash(t('saved'));
+    }
+    redirect('/vocabulary');
 }
 
 function page_vocabulary_tag(int $id): void
@@ -359,6 +388,6 @@ function page_settings(): void
         . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
         . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
         . '<button>' . e(t('save')) . '</button></form>'
-        . '<p><a class="button secondary" href="/backup">' . e(t('backup')) . '</a></p>';
+        . '<p class="actions"><a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a></p>';
     page(t('settings'), $o);
 }

@@ -97,15 +97,33 @@ phone), create new recovery codes and sign out other devices.
 - On a poster, AI suggestions start ticked and are marked **AI**. Untick what does not fit, tap
   what is missing, correct the texts, then **Done, next**. The poster moves to Tagged and the next
   Inbox poster opens. **Save** keeps it in the Inbox.
+- **Design**: enter one designer or studio per field, in the order of the credit. Known names are
+  offered while typing. **Edit names and links** changes a name on all its posters and adds a website.
+- **Date photographed**: filled from the photo. If the photo has no date, the field is empty; enter
+  the date if you know it. An upload date is never published.
 - **Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
   rename it, change its definition, retire it, or merge it into another tag.
+- **Vocabulary > Visible on the website**: the tag groups visitors will see. Hidden groups stay on
+  the posters.
 - **Proposals**: new tag ideas from the AI, with the number of posters. Accept one as a new tag,
   map it to an existing tag, or reject it.
 - **Settings**: AI on/off, the model (an OpenRouter id) and a monthly spending stop (default
   5 US dollars). If a model disappears, you get one email and no further requests are sent until
   you choose another model.
 
-## 7. Backup and restore
+## 7. Publishing
+
+The public website does not exist yet. Publishing already prepares posters for it.
+
+- A poster marked as done has a **Publish …** button. It opens a page with everything visitors will
+  see and a list of what is missing. **Publish** gives the poster its permanent number.
+- Later corrections to texts, tags, designers, date or image apply at once. There is no need to
+  publish again.
+- **Take down** hides a poster from visitors. It keeps its number, also when it is published again.
+- **Settings > Imprint and privacy**: the four legal texts in German and English. They are stored
+  only in the database, never in the public code.
+
+## 8. Backup and restore
 
 **Settings > Backup** offers the database as one file and the photos as one ZIP file per month of
 upload. Keep both in a second place. Earlier months need saving only once. If the last database
@@ -118,7 +136,7 @@ To restore:
 2. Unpack all photo ZIP files into the storage folder (`STORAGE_DIR`). The folders inside fit as they are.
 3. Create the account again as in section 4, with `/setup?token=<SETUP_TOKEN>`.
 
-## 8. Place data (Kiez)
+## 9. Place data (Kiez)
 
 The Kiez is worked out on the server from Berlin's official open data, without any outside
 service. The data file is made once by a workflow:

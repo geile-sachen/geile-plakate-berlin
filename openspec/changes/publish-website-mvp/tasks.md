@@ -6,21 +6,21 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 1. Publishing
 
-- [ ] 1.1 Migration `003` (after the repairs, which take `002`): publication columns, number counter, designer tables, `families.is_public`, new file kinds; test first that it applies to a database that already holds phase 1 data and can be run again after stopping halfway; verify that the tests pass
-- [ ] 1.2 Tests first for "Publish", "Still in the Inbox", "Pressed twice", "Title corrected later", "Latest poster deleted", "Publish again" and "New suggestions for a published poster"; then publishing, take-down and number counter; verify that they pass
-- [ ] 1.3 Tests first for web image sizes: made on publishing without metadata, made again when the image is replaced, and a failure leaves the poster unpublished; then the code; verify that they pass
-- [ ] 1.4 Web tests first for "Missing facts", "Very recent photo" and a refused direct request for an Inbox poster; then the page that shows what visitors will see, with Publish and Take down; verify that they pass
+- [x] 1.1 Migration `003` (after the repairs, which take `002`): publication columns, number counter, designer tables, `families.is_public`, new file kinds; test first that it applies to a database that already holds phase 1 data and can be run again after stopping halfway; verify that the tests pass
+- [x] 1.2 Tests first for "Publish", "Still in the Inbox", "Pressed twice", "Title corrected later", "Latest poster deleted", "Publish again" and "New suggestions for a published poster"; then publishing, take-down and number counter; verify that they pass
+- [x] 1.3 Tests first for web image sizes: made on publishing without metadata, made again when the image is replaced, and a failure leaves the poster unpublished; then the code; verify that they pass
+- [x] 1.4 Web tests first for "Missing facts", "Very recent photo" and a refused direct request for an Inbox poster; then the page that shows what visitors will see, with Publish and Take down; verify that they pass
 
 ## 2. Review screen additions
 
-- [ ] 2.1 Tests first for "Two designers", "Remove a designer", "Known name", "Credit added later", "Corrected spelling", "Name already taken", "Unsafe link" and "AI suggestions arrive"; then the designer fields and the page to edit name and link; verify that they pass
-- [ ] 2.2 Tests first for "Enter a missing date", "Save something else" and "Clear a wrong date"; then the date field; verify that they pass
+- [x] 2.1 Tests first for "Two designers", "Remove a designer", "Known name", "Credit added later", "Corrected spelling", "Name already taken", "Unsafe link" and "AI suggestions arrive"; then the designer fields and the page to edit name and link; verify that they pass
+- [x] 2.2 Tests first for "Enter a missing date", "Save something else" and "Clear a wrong date"; then the date field; verify that they pass
 
 ## 3. Settings
 
-- [ ] 3.1 Tests first for "Hide a group" on the poster's public facts, and for a new vocabulary seed keeping the choice; then the choice of visible groups on the vocabulary page; verify that they pass
-- [ ] 3.2 Tests first for storing imprint and privacy texts in both languages; then the form in the settings; verify that they pass
-- [ ] 3.3 Describe publishing, designers, visible groups and legal texts in `docs/setup.md` without personal details; verify that every button named there exists
+- [x] 3.1 Tests first for "Hide a group" on the poster's public facts, and for a new vocabulary seed keeping the choice; then the choice of visible groups on the vocabulary page; verify that they pass
+- [x] 3.2 Tests first for storing imprint and privacy texts in both languages; then the form in the settings; verify that they pass
+- [x] 3.3 Describe publishing, designers, visible groups and legal texts in `docs/setup.md` without personal details; verify that every button named there exists
 
 ## 4. Mock-ups
 
