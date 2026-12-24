@@ -1,0 +1,121 @@
+# Design
+
+## Context
+
+See proposal.md for motivation. The app is plain PHP with a route table in `public/index.php`, helpers
+in `src/`, numbered migrations, and private files served through PHP. `posters.status` is `inbox` or
+`tagged`; there is no notion of public content and no designer record. `lang()` reads a cookie, which
+suits the private area but not public addresses. GD is available, ImageMagick is not.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Public code can only reach public data, by construction.
+- Addresses that never need to change.
+- The look can be replaced later without touching queries or routes.
+
+**Non-Goals:**
+- No template engine, JavaScript framework or build step.
+- No page cache yet; indexed queries and browser caching are enough for the expected traffic.
+- No renaming of "poster" in code or tables. For later reuse with other collections it is enough that
+  the site name, interface texts and place data each live in one place.
+
+## Decisions
+
+### Publication state in its own columns
+Add to `posters`: `public_no` (unique, nullable), `published_at` (first publication, UTC) and `is_public`.
+`status` stays `tagged`, so the existing lists keep working, and the later queue only needs to call the
+same `publish_poster()`. Saving a published poster again does not change these columns.
+Alternative: a `published` value in `status`; rejected because a taken-down poster would lose the
+difference between "reviewed" and "was public".
+
+`public_no` comes from a counter row in `settings`, locked with `SELECT … FOR UPDATE` inside the publish
+transaction. `MAX(public_no) + 1` would reuse a number after a deletion. Deleting a poster removes it
+completely, so its old address answers 404; a poster that was taken down answers 410.
+
+### Freeze texts on publish
+A NULL text field means "use the latest AI version" today, so a new AI run could silently change a
+public page. `publish_poster()` therefore writes the effective texts into the owner columns, and
+`save_review()` stores texts explicitly for any poster that has a `public_no`. Public code reads only
+the owner columns and `poster_tags.confirmed = 1`; it never reads `ai_runs`.
+
+### One module for public queries
+`src/public.php` holds all queries for visitors. Each starts from the same condition
+(`is_public = 1`) and selects named columns only; GPS columns are never selected. A test checks the
+rendered pages of a poster with known GPS, an unconfirmed tag and an AI text.
+
+### Addresses
+| Page | Address |
+| --- | --- |
+| Stream | `/{de,en}/`, older pages with `?before={public_no}` |
+| Poster | `/{de,en}/{public_no}` |
+| Tag | `/{de,en}/tag/{tag_key}` |
+| Kiez | `/{de,en}/kiez/{LOR code}` |
+| Ortsteil | `/{de,en}/ortsteil/{slug}` |
+| Legal | `/de/impressum`, `/en/imprint`, `/de/datenschutz`, `/en/privacy` |
+
+Numbers, tag keys and LOR codes stay stable when names change; Kiez names are not unique
+("Schloßstraße" exists twice). Paging by `public_no` avoids skipped or repeated posters when something is
+published in between; order is `published_at DESC, public_no DESC`, which is the same order because both
+are set once, at first publication. The language is taken from the address, so `lang()` gets an explicit
+override and public pages set no cookie. The bare address redirects by `Accept-Language` with a temporary
+redirect and `Vary: Accept-Language`. Pages carry `canonical` and `hreflang` links.
+
+### Web images
+New file kinds `web_s` (long edge 900 px) and `web_l` (1,800 px), made with GD from the 2,500 px copy when
+a poster is published, and again when its image is replaced while it has a `public_no`. JPEG quality 82;
+`srcset` picks the size, and width and height from `poster_files` reserve the space. They are served by
+`/media/{storage_key}`, which checks that the poster is public (or the owner is signed in) and that the
+file was not replaced. Responses may be cached for one day: long enough to be fast, short enough for a
+take-down. Alternative: copying files into `public/`; rejected because take-down and replacement would
+depend on deleting files reliably.
+
+### Designers
+Tables `designers` (name, url) and `poster_designers` (poster, designer, sort). The review screen gets
+a name field with a `datalist` of known names; an unknown name creates a record. A small page edits
+name and link. Links are checked to be http(s) and rendered with `rel="noopener"`. A fediverse account
+for mentions is added with social posting.
+
+### Visible tag families
+`families.is_public`, set to 1 by the migration for `occasion`, `typography`, `imagery` and `style`. The
+vocabulary seed does not touch the column, so the owner's choice survives updates.
+
+### Date photographed
+Shown in full, and only when `spotted_source` is `photo` or `owner`. The review screen gets a date field;
+saving a date sets the source to `owner`. That field is needed because the date cannot be edited today.
+
+### Legal texts and launch switch
+Settings `site_public` (default 0) and the four texts for imprint and privacy. Texts are plain text with
+paragraphs and automatic links, escaped on output. All public routes, including `/media/`, go through one
+gate that shows the placeholder unless `site_public = 1` or the owner is signed in. The answer for a hidden
+site is the same for existing and missing posters. `noindex` is sent while hidden.
+
+### Shared facts for captions
+`poster_public_facts($poster, $lang)` returns title, designers, place, date, tags and address as data. The
+poster page renders it now; social captions will render the same data later, so both always agree.
+
+### Look
+Templates in `src/pages/public_pages.php` and a separate `public/assets/site.css`. The visual direction is
+chosen from mock-ups with real posters before the templates are styled. Fonts are system fonts or files
+served by the site itself.
+
+## Risks / Trade-offs
+
+- [Private data on a public page] → one query module, named columns, and the leak test above.
+- [Images served by PHP are slower than static files] → small sizes and browser caching; revisit if
+  traffic grows.
+- [Many Kieze hold a single poster] → Ortsteil as a second, coarser level.
+- [Official LOR names can be unfamiliar] → start with them; display names can be added later without
+  changing addresses, because addresses use the code.
+- [Web copies fail to be made] → publishing is refused with a message; nothing is half public.
+
+## Migration Plan
+
+1. Migration `002` adds columns and tables only; existing data stays valid.
+2. Deploy with the site hidden. The owner publishes test posters and tries the site while signed in.
+3. The owner enters the legal texts, then switches the site on.
+4. Rollback: switch the site off, or re-run the previous deploy; the added columns are ignored by it.
+
+## Open Questions
+
+- Which tag families are visible after the mock-ups; the owner can change this in the app at any time.

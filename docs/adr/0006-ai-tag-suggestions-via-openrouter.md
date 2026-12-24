@@ -15,8 +15,9 @@ open-weight models and uses OpenRouter. pixelfed.social does not allow "AI agent
 - The model returns, in a fixed structured format: tag suggestions from the vocabulary with a
   confidence, proposals for new tags, the poster text, any visible designer credit, and a draft
   image description (alt text).
-- **The AI only suggests.** Nothing is published with a tag a person has not confirmed. Captions are written
-  by a person.
+- **The AI only suggests.** Nothing is published with a tag a person has not confirmed. Captions for
+  social posts are built by the app from fields a person has checked (updated 2026-12-23; before, a
+  person was to write them). The AI does not write captions.
 - The model is a setting, not code. Open-weight models are tested first; a closed model serves as a
   baseline. The choice is made in a bake-off of about 20 posters in phase 1.
 - **Chosen model (updated 2026-12-21): `anthropic/claude-sonnet-5.5`.** In the bake-off on 20 posters with

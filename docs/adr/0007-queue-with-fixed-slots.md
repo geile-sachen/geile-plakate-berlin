@@ -16,6 +16,8 @@ be told when the backlog runs empty.
   Slots are a setting.
 - A cron job runs every 15 minutes. When a slot is due it publishes the next queued poster to the
   website and to the social networks and records the resulting links.
+- Until the queue is built, the owner publishes to the website by hand (updated 2026-12-23). The queue
+  will use the same publishing step.
 - Queue order is first in, first out, with manual reordering.
 - Email notifications go out when two posters are left, when the queue is empty (the slot is then
   skipped), and when posting fails (retried at the next run).

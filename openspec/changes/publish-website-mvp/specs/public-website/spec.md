@@ -1,0 +1,128 @@
+# Spec Delta
+
+## Purpose
+
+Shows published posters to visitors, for scrolling and discovering, in German and English.
+
+## ADDED Requirements
+
+### Requirement: Stream of posters
+The start page SHALL show published posters one below the other, one large image at a time, most recently published first, each with title and place and a link to its page.
+
+#### Scenario: New poster
+- **WHEN** a poster is published
+- **THEN** it is the first one in the stream
+
+#### Scenario: More than one page
+- **WHEN** there are more posters than fit on one page of ten
+- **THEN** a link leads to the older posters, and the footer stays reachable
+
+#### Scenario: Nothing published
+- **WHEN** no poster is public
+- **THEN** the page says so instead of appearing broken
+
+### Requirement: Poster page
+Each published poster SHALL have a page with its image, title, designers, Kiez and Ortsteil, date photographed and visible tags, plus links to the next newer and older poster.
+
+#### Scenario: Facts missing
+- **WHEN** designer, place, photo date or tags are unknown
+- **THEN** those lines are left out
+
+#### Scenario: No title
+- **WHEN** a poster has no title
+- **THEN** it is called "Ohne Titel" in German and "Untitled" in English
+
+#### Scenario: Only the upload date is known
+- **WHEN** the date comes from the upload and not from the photo or the owner
+- **THEN** no date is shown
+
+### Requirement: Lists by tag and place
+Every visible tag, Kiez and Ortsteil on a poster page SHALL link to a list of all published posters that share it, shown like the stream with the number of posters.
+
+#### Scenario: Browse by tag
+- **WHEN** a visitor follows a tag
+- **THEN** only published posters with that confirmed tag are listed, newest publication first
+
+#### Scenario: Browse by Ortsteil
+- **WHEN** a visitor follows an Ortsteil
+- **THEN** published posters from all its Kieze are listed
+
+#### Scenario: Merged tag
+- **WHEN** a visitor opens the list of a tag that was merged into another
+- **THEN** they are sent permanently to the list of the other tag
+
+#### Scenario: Empty or hidden list
+- **WHEN** no published poster has the tag or place, or the tag is not visible to visitors
+- **THEN** the page answers "not found"
+
+### Requirement: Owner chooses visible tag groups
+The owner SHALL be able to switch each tag family on or off for visitors. Hidden families SHALL stay available in the private area. Occasion, typography, imagery and style SHALL be visible at the start. Retired tags SHALL NOT be shown.
+
+#### Scenario: Hide a group
+- **WHEN** the owner hides a family
+- **THEN** its tags disappear from all public pages and stay on the posters
+
+### Requirement: German and English
+Every public page SHALL exist at a German and an English address with a link to the same page in the other language. Texts, tag names and dates SHALL follow the language; the poster's own title SHALL stay as printed.
+
+#### Scenario: Switch language
+- **WHEN** a visitor on the German page of poster 12 switches to English
+- **THEN** they see the English page of poster 12
+
+#### Scenario: First visit
+- **WHEN** a visitor opens the bare address
+- **THEN** they are sent to German or English according to their browser, with English for other languages
+
+### Requirement: Private data stays private
+Public pages, images and their addresses SHALL NOT reveal exact positions, original files, image metadata, unpublished posters, unconfirmed suggestions or which AI model was used.
+
+#### Scenario: Image download
+- **WHEN** a visitor saves a poster image
+- **THEN** the file contains no GPS or other metadata
+
+#### Scenario: Unpublished poster
+- **WHEN** a visitor requests the image or page of an unpublished poster
+- **THEN** the page answers "not found"
+
+### Requirement: Fast and accessible pages
+Public pages SHALL work without JavaScript, on phones and computers, and by keyboard. Images SHALL be delivered in sizes that suit the screen, reserve their space while loading, and carry the approved image description.
+
+#### Scenario: Phone
+- **WHEN** a visitor opens the stream on a phone
+- **THEN** the browser loads a smaller image than on a large screen and the page does not jump while loading
+
+### Requirement: No tracking
+Public pages SHALL load nothing from other servers, SHALL set no cookies for visitors and SHALL use no analytics.
+
+#### Scenario: First visit
+- **WHEN** a new visitor opens any public page
+- **THEN** no cookie is set and every request goes to the site itself
+
+### Requirement: Link previews
+Poster pages SHALL provide title, image and description for previews in messengers and social networks.
+
+#### Scenario: Shared link
+- **WHEN** a poster link is pasted into a service that shows previews
+- **THEN** the preview shows the poster image and title
+
+### Requirement: Imprint and privacy page
+The site SHALL have an imprint and a privacy page in both languages, linked from every public page. The owner SHALL edit the texts in the private area. The owner's details SHALL NOT be stored in the public code.
+
+#### Scenario: Change the address
+- **WHEN** the owner changes the imprint text in the settings
+- **THEN** the public imprint shows it without a new version of the app
+
+### Requirement: Launch switch
+The public site SHALL stay hidden until the owner switches it on. While it is hidden, only the signed-in owner SHALL see it; everyone else SHALL see the placeholder and search engines SHALL be told not to index it.
+
+#### Scenario: Before launch
+- **WHEN** someone who is not signed in opens any public page
+- **THEN** they see the placeholder and no poster content
+
+#### Scenario: Imprint missing
+- **WHEN** the owner tries to switch the site on while an imprint or privacy text is empty
+- **THEN** the app refuses and names what is missing
+
+#### Scenario: Hide again
+- **WHEN** the owner switches the site off after launch
+- **THEN** visitors see the placeholder again and nothing is deleted
