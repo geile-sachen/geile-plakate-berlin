@@ -27,3 +27,4 @@ The first records (0002 to 0014) were written from the architecture plan agreed 
 | [0012](0012-security-baseline.md) | Security baseline | Accepted |
 | [0013](0013-open-source-agpl.md) | Public code under AGPL-3.0 | Accepted |
 | [0014](0014-spec-driven-development-with-openspec.md) | Spec-driven development with OpenSpec | Accepted |
+| [0015](0015-test-first-development.md) | Test-first development, tests gate the deploy | Accepted |

@@ -35,7 +35,7 @@ function seed_vocabulary(): void
         return;
     }
     $hash = substr(hash_file('sha256', $file), 0, 16);
-    $marker = APP_ROOT . '/var/vocab-seed';
+    $marker = var_dir() . '/vocab-seed';
     if (is_file($marker) && trim((string)file_get_contents($marker)) === $hash) {
         return;
     }

@@ -1,5 +1,6 @@
 # Deploys the app to the shared hosting by FTPS (see docs/adr/0003).
 # Runs on every push to main and can be started by hand under Actions.
+# The tests run first; when one fails, nothing is uploaded.
 # Needs these repository secrets (Settings > Secrets and variables > Actions):
 #   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD  - the dedicated FTP user
 #   FTP_SERVER_DIR                          - target folder on the server, ending in /
@@ -24,7 +25,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     env:
       HAS_FTP: ${{ secrets.FTP_SERVER != '' }}
@@ -35,10 +40,6 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_FTP == 'true'
-
-      - name: Lint PHP
-        if: env.HAS_FTP == 'true'
-        run: find public cron src -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Build deploy folder
         if: env.HAS_FTP == 'true'

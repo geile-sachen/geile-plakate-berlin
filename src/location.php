@@ -17,7 +17,7 @@ function seed_places(): void
         return;
     }
     $hash = substr(hash_file('sha256', $file), 0, 16);
-    $marker = APP_ROOT . '/var/places-seed';
+    $marker = var_dir() . '/places-seed';
     if (is_file($marker) && trim((string)file_get_contents($marker)) === $hash) {
         return;
     }

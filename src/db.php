@@ -52,7 +52,7 @@ function migrate(bool $force = false): array
         return [];
     }
     $latest = (string)array_key_last($files);
-    $marker = APP_ROOT . '/var/schema-version';
+    $marker = var_dir() . '/schema-version';
     if (!$force && is_file($marker) && trim((string)file_get_contents($marker)) === $latest) {
         return [];
     }

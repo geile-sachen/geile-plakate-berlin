@@ -10,7 +10,7 @@ declare(strict_types=1);
 function storage_dir(): string
 {
     $configured = rtrim((string)config('storage_dir', ''), '/');
-    $dir = $configured !== '' ? $configured : APP_ROOT . '/var/storage';
+    $dir = $configured !== '' ? $configured : var_dir() . '/storage';
     if (!is_dir($dir)) {
         @mkdir($dir, 0750, true);
     }
