@@ -32,6 +32,21 @@ Before publishing, the app SHALL show the owner what visitors will see and which
 - **WHEN** the photo was taken less than three days ago
 - **THEN** the owner is reminded that date and Kiez together show where they were recently
 
+### Requirement: Confirm the date photographed
+The owner SHALL be able to enter, correct or clear the date a photo was taken. A date that only comes from the upload SHALL be marked as unconfirmed and SHALL NOT become confirmed by saving other changes.
+
+#### Scenario: Enter a missing date
+- **WHEN** the owner enters 3 May 2025 for a poster that only has an upload date
+- **THEN** 3 May 2025 is stored as the confirmed date photographed
+
+#### Scenario: Save something else
+- **WHEN** the owner saves a poster that only has an upload date and leaves the date field empty
+- **THEN** the date stays unconfirmed
+
+#### Scenario: Clear a wrong date
+- **WHEN** the owner clears the date that came from the photo
+- **THEN** the poster has no date photographed
+
 ### Requirement: Permanent number
 A poster SHALL receive the next running number at its first publication. The number SHALL never change and SHALL never be given to another poster, even after deletion.
 
