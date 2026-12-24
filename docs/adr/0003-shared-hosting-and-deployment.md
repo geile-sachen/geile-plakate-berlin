@@ -1,15 +1,15 @@
 # 0003. Run on shared PHP hosting, deploy by FTPS from GitHub
 
-- Status: Accepted (outbound HTTP still to be verified)
+- Status: Accepted
 - Date: 2026-12-21
 - Decided by: etarak-36
 
 ## Context
 
-Existing shared webhosting is available. It offers PHP 8, MySQL/MariaDB, cron jobs, ImageMagick,
-about 50 GB of storage, 256 MB memory and 180 seconds per script, and daily backups.
-It has **no SSH access**. Shared hosting runs PHP on request and
-runs timed jobs, but cannot keep a program running permanently.
+Existing shared webhosting is available. It offers PHP 8, MySQL/MariaDB, cron jobs, the GD image
+library (updated 2026-12-24: ImageMagick is not available to PHP), about 50 GB of storage, 256 MB
+memory and 180 seconds per script, and daily backups. It has **no SSH access**. Shared hosting runs
+PHP on request and runs timed jobs, but cannot keep a program running permanently.
 
 ## Decision
 
@@ -29,7 +29,8 @@ Actions, using a dedicated FTP user.
   that finish well within 180 seconds.
 - No Composer or build step on the server: dependencies are installed in GitHub Actions and uploaded.
 - 50 GB holds roughly 10,000 posters including originals (estimate, about 5 MB per poster).
-- Phase 0 hosting test must confirm: PHP version, cron, upload limits, FTPS deployment, and that
-  scripts may make outbound HTTPS calls (OpenRouter, Pixelfed). If outbound calls are blocked, this
-  ADR is revisited.
+- The hosting test on 2026-12-21 confirmed the PHP version, cron, raised upload limits, FTPS deployment
+  and outbound HTTPS calls to OpenRouter and Pixelfed.
+- The deploy also removes files that are no longer in the project, but only inside the app's code
+  folders (updated 2026-12-24). Photos, settings and the database are out of its reach.
 - If cron proves unreliable, an outside timer service can call a secret URL instead.

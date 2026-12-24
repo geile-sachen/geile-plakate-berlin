@@ -80,7 +80,7 @@ the sum of `ai_runs.cost` before each request. Default model `anthropic/claude-s
 
 ### Location
 Bundled data: Berlin LOR planning areas (2021 boundaries, about 540) and Ortsteile, from Berlin's open
-data portal (licence: dl-de/by-2-0, attribution in the docs), converted once to a compact GeoJSON in
+data portal (LOR: CC BY 3.0 DE, Ortsteile: dl-de/zero-2-0, attribution in the docs), converted once to a compact GeoJSON in
 `data/` and loaded into `places` with bounding boxes. Lookup: bounding-box filter in SQL, then
 point-in-polygon in PHP. A GitHub Actions job or a one-off script fetches and simplifies the data;
 the result is committed.

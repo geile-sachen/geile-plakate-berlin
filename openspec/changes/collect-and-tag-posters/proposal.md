@@ -26,7 +26,7 @@ grows and the vocabulary can be tested on real posters before anything is publis
   out the Kiez and Ortsteil from Berlin's open planning-area data, and the place can be set by hand
   (ADR-0011).
 - Poster lists: Inbox (not yet tagged), Tagged, and a simple filter by tag.
-- The temporary test pages stay until this works, then the model test page is removed.
+- The model test page is removed. The status page stays, because it helps when sign-in is broken.
 
 Not in this change: publishing, the queue and posting times, Pixelfed, the public website,
 designer records and credits, and the monthly offsite export. They follow in later phases.

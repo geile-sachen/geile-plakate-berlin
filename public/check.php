@@ -1,13 +1,13 @@
 <?php
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Hosting check (phase 0). Shows whether the hosting can run the app:
-// PHP version and extensions, limits, writable storage, ImageMagick,
-// outbound HTTPS, database access and the cron heartbeat.
+// Status page. Shows whether the hosting still provides what the app needs:
+// PHP version and extensions, limits, writable storage, outbound HTTPS,
+// database access and the cron heartbeat. It works without the app's code and
+// sign-in, so it also helps when those are broken (docs/setup.md).
 //
 // Protected by a token from config/config.php (outside the web folder).
 // Open it as: https://<host>/check.php?token=<CHECK_TOKEN>
-// Temporary: remove once the real app has its own admin status page.
 
 declare(strict_types=1);
 
@@ -40,7 +40,6 @@ set_exception_handler(static function (Throwable $e): void {
     echo '<pre style="color:#b00">' . htmlspecialchars(get_class($e) . ': ' . $e->getMessage()) . "\n"
         . htmlspecialchars(basename($e->getFile())) . ':' . $e->getLine() . '</pre>';
 });
-$disabled = array_filter(array_map('trim', explode(',', (string)ini_get('disable_functions'))));
 
 /** @var list<array{0:string,1:string,2:string,3:string}> $rows group, check, result, status */
 $rows = [];
@@ -68,22 +67,9 @@ function bytes(string $v): int
 // PHP
 row('PHP', 'Version', PHP_VERSION, version_compare(PHP_VERSION, '8.3.0', '>=') ? 'ok' : 'fail');
 row('PHP', 'Server API', PHP_SAPI, 'info');
-foreach (['pdo_mysql', 'curl', 'openssl', 'mbstring', 'intl', 'exif', 'fileinfo', 'json', 'sodium'] as $ext) {
+foreach (['pdo_mysql', 'curl', 'mbstring', 'exif', 'fileinfo', 'gd'] as $ext) {
     row('PHP', "Extension $ext", extension_loaded($ext) ? 'loaded' : 'missing', extension_loaded($ext) ? 'ok' : 'fail');
 }
-
-// Images
-$imagick = extension_loaded('imagick');
-row('Images', 'Imagick extension', $imagick ? 'loaded' : 'missing', $imagick ? 'ok' : 'warn');
-if ($imagick) {
-    $formats = \Imagick::queryFormats();
-    foreach (['JPEG', 'PNG', 'WEBP', 'AVIF', 'HEIC'] as $f) {
-        $has = in_array($f, $formats, true);
-        row('Images', "Imagick format $f", $has ? 'yes' : 'no', $has ? 'ok' : ($f === 'JPEG' || $f === 'WEBP' ? 'fail' : 'info'));
-    }
-}
-$gd = extension_loaded('gd');
-row('Images', 'GD extension (fallback)', $gd ? 'loaded' : 'missing', $gd ? 'ok' : 'info');
 
 // Limits
 $limits = [
@@ -137,8 +123,6 @@ if ($home !== '' && $storageDir === '') {
     }
     row('Storage', 'Home folder usable for STORAGE_DIR', $ok ? "yes: set STORAGE_DIR to $try" : "no ($try)", $ok ? 'info' : 'warn');
 }
-$obd = (string)ini_get('open_basedir');
-row('Storage', 'open_basedir', $obd === '' ? 'not set' : $obd, 'info');
 $free = function_exists('disk_free_space') ? @disk_free_space($root) : false;
 row('Storage', 'Free space reported', $free === false ? 'unknown' : round($free / 1024 ** 3, 1) . ' GB', 'info');
 
@@ -153,7 +137,7 @@ function probe(string $url): array
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => 10,
         CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_USERAGENT => 'geileplakate-hosting-check',
+        CURLOPT_USERAGENT => 'geileplakate-status',
         CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
     ]);
     $t = microtime(true);
@@ -168,7 +152,6 @@ function probe(string $url): array
 }
 foreach ([
     'OpenRouter API' => 'https://openrouter.ai/api/v1/models',
-    'pixelfed.social API' => 'https://pixelfed.social/api/v1/instance',
 ] as $name => $url) {
     [$res, $st] = probe($url);
     row('Outbound HTTPS', $name, $res, $st);
@@ -239,7 +222,6 @@ if (is_file($hb)) {
 
 $hbPath = realpath($root . '/cron/heartbeat.php');
 row('Cron', 'Script path for the cron job', $hbPath === false ? 'cron/heartbeat.php not found' : $hbPath, $hbPath === false ? 'fail' : 'info');
-row('PHP', 'Disabled functions', $disabled ? implode(', ', $disabled) : 'none', 'info');
 row('Server', 'Time zone (PHP)', date_default_timezone_get(), 'info');
 row('Server', 'Server time', date('c'), 'info');
 row('Deploy', 'Deployed revision', is_file($root . '/REVISION') ? trim((string)file_get_contents($root . '/REVISION')) : 'unknown', 'info');
@@ -249,10 +231,10 @@ $counts = array_count_values(array_column($rows, 3));
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Hosting check</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Status</title>
 <style>body{font:15px/1.4 system-ui,sans-serif;margin:1.5rem;max-width:60rem}table{border-collapse:collapse;width:100%}td,th{padding:.35rem .6rem;border-bottom:1px solid #ccc;text-align:left;vertical-align:top}</style></head>
 <body>
-<h1>Hosting check</h1>
+<h1>Status</h1>
 <p><?= (int)($counts['ok'] ?? 0) ?> ok · <?= (int)($counts['warn'] ?? 0) ?> warnings · <?= (int)($counts['fail'] ?? 0) ?> failures</p>
 <table>
 <tr><th>Group</th><th>Check</th><th>Result</th><th>Status</th></tr>

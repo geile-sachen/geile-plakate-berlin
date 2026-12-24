@@ -15,7 +15,7 @@ $data['count'] = (int)($data['count'] ?? 0) + 1;
 $data['php'] = PHP_VERSION;
 file_put_contents($file, json_encode($data), LOCK_EX);
 
-// Phase 1: the same cron job asks the AI for suggestions on new posters
+// The same cron job asks the AI for suggestions on new posters
 // (spec: ai-tag-suggestions), so no second cron job is needed.
 require dirname(__DIR__) . '/src/bootstrap.php';
 if (db_configured()) {

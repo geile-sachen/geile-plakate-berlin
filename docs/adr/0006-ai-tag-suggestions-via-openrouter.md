@@ -1,4 +1,4 @@
-# 0006. AI tag suggestions through OpenRouter, open models first
+# 0006. AI tag suggestions through OpenRouter
 
 - Status: Accepted
 - Date: 2026-12-21
@@ -12,9 +12,10 @@ open-weight models and uses OpenRouter. pixelfed.social does not allow "AI agent
 ## Decision
 
 - The app sends each photo to a vision model through OpenRouter, in one request per photo.
-- The model returns, in a fixed structured format: tag suggestions from the vocabulary with a
-  confidence, proposals for new tags, the poster text, any visible designer credit, and a draft
-  image description (alt text).
+- The model returns, in a fixed structured format: tag suggestions from the vocabulary,
+  proposals for new tags, the poster text, title, dates, venue, organiser and languages, a draft image
+  description (alt text), and how confident it is overall. It does not name designers, because they are
+  rarely printed on the poster (updated 2026-12-24).
 - **The AI only suggests.** Nothing is published with a tag a person has not confirmed. Captions for
   social posts are built by the app from fields a person has checked (updated 2026-12-23; before, a
   person was to write them). The AI does not write captions.

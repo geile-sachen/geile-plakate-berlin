@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Front controller: every request that is not a real file ends up here
-// (see public/.htaccess). The route table grows with phase 1.
+// (see public/.htaccess).
 
 declare(strict_types=1);
 

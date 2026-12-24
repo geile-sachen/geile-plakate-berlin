@@ -85,14 +85,6 @@ function page_inbox(): void
         . '<a class="button" href="/upload">' . e(t('upload')) . '</a></div>' . poster_grid($posters));
 }
 
-function poster_place_label(array $p): string
-{
-    if (function_exists('place_label')) {
-        return place_label($p);
-    }
-    return $p['gps_lat'] !== null ? t('place_pending') : t('place_missing');
-}
-
 function page_poster_delete(int $id): void
 {
     require_login();

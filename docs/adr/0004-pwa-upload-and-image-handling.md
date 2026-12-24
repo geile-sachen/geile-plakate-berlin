@@ -31,6 +31,7 @@ phone and computer. Photos are edited (crop, perspective, curves) in a photo edi
 
 ## Consequences
 
-- To test early: that HEIC photos arrive as JPEG, and whether common photo editors keep date and
-  GPS on export (if not, the place is set by hand).
-- Server upload limits must be raised in the hosting control panel to allow full-size originals.
+- iPhones upload HEIC files as they are, with GPS (tested 2026-12-21). The browser makes the JPEG copy,
+  because the server cannot read HEIC.
+- Still to test: whether photo editors keep date and GPS on export. If not, the place is set by hand.
+- Server upload limits were raised in the hosting control panel to allow full-size originals.
