@@ -2,12 +2,12 @@
 
 Every task that changes behaviour starts with failing tests for the scenarios it names (ADR-0015).
 Scenario names refer to the specs `poster-publishing`, `designer-credits` and `public-website`.
-Groups 1 to 3 have no public design and come before the mock-ups. Group 5 needs the chosen mock-up.
+The repairs from the project check come first. Groups 1 to 3 have no public design and come before the mock-ups. Group 5 needs the chosen mock-up.
 
 ## 1. Publishing
 
-- [ ] 1.1 Migration `002`: publication columns, number counter, designer tables, `families.is_public`, new file kinds; verify that the migration test passes and that `002` applies to a database that already holds phase 1 data
-- [ ] 1.2 Tests first for "Publish", "Still in the Inbox", "Pressed twice", "Title corrected later", "Latest poster deleted", "Publish again" and "New suggestions for a published poster"; then publishing, take-down, number counter and frozen texts; verify that they pass
+- [ ] 1.1 Migration `003` (after the repairs, which take `002`): publication columns, number counter, designer tables, `families.is_public`, new file kinds; test first that it applies to a database that already holds phase 1 data and can be run again after stopping halfway; verify that the tests pass
+- [ ] 1.2 Tests first for "Publish", "Still in the Inbox", "Pressed twice", "Title corrected later", "Latest poster deleted", "Publish again" and "New suggestions for a published poster"; then publishing, take-down and number counter; verify that they pass
 - [ ] 1.3 Tests first for web image sizes: made on publishing without metadata, made again when the image is replaced, and a failure leaves the poster unpublished; then the code; verify that they pass
 - [ ] 1.4 Web tests first for "Missing facts", "Very recent photo" and a refused direct request for an Inbox poster; then the page that shows what visitors will see, with Publish and Take down; verify that they pass
 
@@ -32,7 +32,7 @@ Groups 1 to 3 have no public design and come before the mock-ups. Group 5 needs 
 - [ ] 5.1 Web tests first for "Before launch", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
 - [ ] 5.2 Web tests first for "New poster", "More than one page", "Nothing published", "Facts missing", "No title" and "Only the upload date is known"; then the stream and the poster page; verify that they pass
 - [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
-- [ ] 5.4 Web tests first for "Switch language", "Shared link" and "Change the address"; then the legal pages, language switch, `canonical`, `hreflang` and link previews; verify that they pass
+- [ ] 5.4 Web tests first for "Switch language", "Shared link", "Change the address" and "Owner changes the imprint"; then the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
 - [ ] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name, plus "Image download"; verify that it fails when a leak is put in on purpose and passes without it
 - [ ] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
 

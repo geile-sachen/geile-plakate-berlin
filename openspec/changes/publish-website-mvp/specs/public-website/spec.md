@@ -112,6 +112,13 @@ The site SHALL have an imprint and a privacy page in both languages, linked from
 - **WHEN** the owner changes the imprint text in the settings
 - **THEN** the public imprint shows it without a new version of the app
 
+### Requirement: Credit for the place data
+The imprint page SHALL name the source and licence of the Kiez data in both languages, independent of the owner's own text.
+
+#### Scenario: Owner changes the imprint
+- **WHEN** the owner replaces the whole imprint text
+- **THEN** the credit with source and licence link still stands on the imprint page
+
 ### Requirement: Launch switch
 The public site SHALL stay hidden until the owner switches it on. While it is hidden, only the signed-in owner SHALL see it; everyone else SHALL see the placeholder and search engines SHALL be told not to index it.
 
