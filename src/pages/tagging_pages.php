@@ -119,6 +119,7 @@ function page_poster(int $id): void
             . e(place_choice_by_id($p['place_id'] !== null ? (int)$p['place_id'] : null)) . '"><small>' . e(t('place_private')) . '</small></label>' . place_datalist() : '')
         . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
         . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></form>'
+        . publishing_box($p)
         . '<p class="actions"><a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
         . '<a class="button secondary" href="/poster/' . $id . '/original">' . e(t('download_original')) . '</a></p>'
         . '<form method="post" action="/poster/' . $id . '/delete" class="danger">' . csrf_field()

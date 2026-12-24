@@ -26,6 +26,14 @@ function storage_path(string $key): string
     return storage_dir() . '/' . $key;
 }
 
+/** Removes stored files again, given in the form insert_file_rows() takes. */
+function delete_stored_files(array $files): void
+{
+    foreach ($files as [$key]) {
+        @unlink(storage_path($key));
+    }
+}
+
 /** A new random storage key with the given extension. */
 function storage_new_key(string $ext): string
 {

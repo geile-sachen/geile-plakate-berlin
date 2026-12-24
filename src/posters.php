@@ -92,9 +92,7 @@ function store_upload_files(string $original, ?string $large, ?string $thumb): a
         }
         return $written;
     } catch (Throwable $e) {
-        foreach ($written as [$k]) {
-            @unlink(storage_path($k));
-        }
+        delete_stored_files($written);
         throw $e instanceof UploadError ? $e : new UploadError(t('upload_not_processed'));
     }
 }
@@ -148,9 +146,7 @@ function create_poster_from_upload(array $post): array
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
-        foreach ($files as [$k]) {
-            @unlink(storage_path($k));
-        }
+        delete_stored_files($files);
         throw $e;
     }
     update_poster_place($id);
@@ -168,6 +164,15 @@ function replace_poster_image(int $posterId, array $post): array
         return ['poster' => $dup, 'duplicate' => true];
     }
     $files = store_upload_files($original, uploaded_file('large', false), uploaded_file('thumb', false));
+    // A poster that was ever published also needs new copies for the website.
+    if (find_poster($posterId)['public_no'] !== null) {
+        try {
+            $files += make_web_images($files['large'][0]);
+        } catch (PublishError $e) {
+            delete_stored_files($files);
+            throw new UploadError($e->getMessage());
+        }
+    }
     $pdo = db();
     $pdo->beginTransaction();
     $pdo->prepare('UPDATE poster_files SET replaced_at = UTC_TIMESTAMP() WHERE poster_id = ? AND replaced_at IS NULL')->execute([$posterId]);

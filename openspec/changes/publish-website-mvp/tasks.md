@@ -6,10 +6,10 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 1. Publishing
 
-- [ ] 1.1 Migration `003` (after the repairs, which take `002`): publication columns, number counter, designer tables, `families.is_public`, new file kinds; test first that it applies to a database that already holds phase 1 data and can be run again after stopping halfway; verify that the tests pass
-- [ ] 1.2 Tests first for "Publish", "Still in the Inbox", "Pressed twice", "Title corrected later", "Latest poster deleted", "Publish again" and "New suggestions for a published poster"; then publishing, take-down and number counter; verify that they pass
-- [ ] 1.3 Tests first for web image sizes: made on publishing without metadata, made again when the image is replaced, and a failure leaves the poster unpublished; then the code; verify that they pass
-- [ ] 1.4 Web tests first for "Missing facts", "Very recent photo" and a refused direct request for an Inbox poster; then the page that shows what visitors will see, with Publish and Take down; verify that they pass
+- [x] 1.1 Migration `003` (after the repairs, which take `002`): publication columns, number counter, designer tables, `families.is_public`, new file kinds; test first that it applies to a database that already holds phase 1 data and can be run again after stopping halfway; verify that the tests pass
+- [x] 1.2 Tests first for "Publish", "Still in the Inbox", "Pressed twice", "Title corrected later", "Latest poster deleted", "Publish again" and "New suggestions for a published poster"; then publishing, take-down and number counter; verify that they pass
+- [x] 1.3 Tests first for web image sizes: made on publishing without metadata, made again when the image is replaced, and a failure leaves the poster unpublished; then the code; verify that they pass
+- [x] 1.4 Web tests first for "Missing facts", "Very recent photo" and a refused direct request for an Inbox poster; then the page that shows what visitors will see, with Publish and Take down; verify that they pass
 
 ## 2. Review screen additions
 

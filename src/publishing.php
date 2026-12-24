@@ -1,0 +1,124 @@
+<?php
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Making posters public (spec: poster-publishing). Only reviewed posters can
+// be published; their texts are already fixed as the owner's version.
+
+declare(strict_types=1);
+
+/** Copies for the website: kind => longest edge in pixels. */
+const WEB_IMAGES = ['web_s' => 900, 'web_l' => 1800];
+const RECENT_PHOTO_DAYS = 3;
+
+final class PublishError extends RuntimeException
+{
+}
+
+/**
+ * Makes a poster public and returns its number. Safe to repeat: number and
+ * time of the first publication never change.
+ * @throws PublishError
+ */
+function publish_poster(int $posterId): int
+{
+    $pdo = db();
+    $files = [];
+    $pdo->beginTransaction();
+    try {
+        // The lock makes a second press wait for the first one.
+        $st = $pdo->prepare('SELECT status, public_no, is_public FROM posters WHERE id = ? FOR UPDATE');
+        $st->execute([$posterId]);
+        $poster = $st->fetch();
+        if (!$poster || $poster['status'] !== 'tagged') {
+            throw new PublishError(t('publish_not_reviewed'));
+        }
+        $large = poster_file($posterId, 'large') ?? throw new PublishError(t('publish_no_image'));
+        if (poster_file($posterId, 'web_l') === null) {
+            $files = make_web_images($large['storage_key']);
+            insert_file_rows($posterId, $files);
+        }
+        $number = $poster['public_no'];
+        if ($number === null) {
+            $number = 1 + (int)$pdo->query("SELECT value FROM settings WHERE name = 'last_public_no' FOR UPDATE")->fetchColumn();
+            save_setting('last_public_no', (string)$number);
+        }
+        $pdo->prepare('UPDATE posters SET is_public = 1, public_no = ?, published_at = COALESCE(published_at, UTC_TIMESTAMP()) WHERE id = ?')
+            ->execute([$number, $posterId]);
+        $pdo->commit();
+        return (int)$number;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        delete_stored_files($files);
+        throw $e;
+    }
+}
+
+/** Hides a poster from visitors. Its number stays reserved for it. */
+function take_down_poster(int $posterId): void
+{
+    db()->prepare('UPDATE posters SET is_public = 0 WHERE id = ?')->execute([$posterId]);
+}
+
+/**
+ * Makes the website copies of a cleaned large copy, in the form insert_file_rows() takes.
+ * @throws PublishError
+ */
+function make_web_images(string $largeKey): array
+{
+    $files = [];
+    try {
+        $image = gd_load(storage_path($largeKey), 'image/jpeg');
+        foreach (WEB_IMAGES as $kind => $edge) {
+            $key = storage_new_key('jpg');
+            $files[$kind] = [$key, 'image/jpeg', 0, null, null, null];
+            @mkdir(dirname(storage_path($key)), 0750, true);
+            [$width, $height, $bytes] = gd_write_jpeg($image, $edge, storage_path($key));
+            $files[$kind] = [$key, 'image/jpeg', $bytes, $width, $height, null];
+        }
+        return $files;
+    } catch (Throwable $e) {
+        delete_stored_files($files);
+        app_log('Web images failed: ' . $e->getMessage());
+        throw new PublishError(t('publish_image_failed'));
+    }
+}
+
+/** What visitors see of a poster, in one language. The poster page and social captions both use this. */
+function poster_public_facts(array $poster, string $lang): array
+{
+    $en = $lang === 'en';
+    $st = db()->prepare('SELECT code, name, ortsteil FROM places WHERE id = ?');
+    $st->execute([$poster['place_id']]);
+    $place = $st->fetch() ?: null;
+    $st = db()->prepare('SELECT t.tag_key AS `key`, ' . ($en ? 't.name_en' : 't.name_de') . ' AS name
+        FROM poster_tags pt JOIN tags t ON t.id = pt.tag_id JOIN families f ON f.family_key = t.family_key
+        WHERE pt.poster_id = ? AND pt.confirmed = 1 AND f.is_public = 1 AND t.retired_at IS NULL
+        ORDER BY f.sort, t.sort, t.id');
+    $st->execute([$poster['id']]);
+    return [
+        'title' => (string)$poster['title'],
+        'alt_text' => (string)$poster['alt_text'],
+        'place' => $place,
+        // A date that only comes from the upload is not when the photo was taken.
+        'date' => $poster['spotted_on'] !== null && $poster['spotted_source'] !== 'upload'
+            ? format_date($poster['spotted_on'], $lang) : null,
+        'tags' => $st->fetchAll(),
+    ];
+}
+
+/** "5. März 2026" or "5 March 2026" from "2026-03-05". */
+function format_date(string $date, string $lang): string
+{
+    $months = $lang === 'en'
+        ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+        : ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    [$year, $month, $day] = array_map(intval(...), explode('-', $date));
+    return $day . ($lang === 'en' ? ' ' : '. ') . $months[$month - 1] . ' ' . $year;
+}
+
+/** True when date and Kiez together would show where the photographer was in the last days. */
+function is_recent_photo(array $poster): bool
+{
+    return $poster['spotted_on'] !== null && $poster['spotted_source'] !== 'upload'
+        && $poster['spotted_on'] > date('Y-m-d', strtotime('-' . RECENT_PHOTO_DAYS . ' days'));
+}

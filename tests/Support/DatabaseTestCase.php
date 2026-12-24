@@ -110,6 +110,27 @@ abstract class DatabaseTestCase extends TestCase
         ]);
     }
 
+    /** Gives a poster its large copy, as an upload does. Returns the storage key. */
+    protected static function givenImage(int $posterId, int $width = 2000, int $height = 2500): string
+    {
+        $key = storage_new_key('jpg');
+        @mkdir(dirname(storage_path($key)), 0750, true);
+        $image = imagecreatetruecolor($width, $height);
+        imagefill($image, 0, 0, imagecolorallocate($image, 200, 40, 40));
+        imagejpeg($image, storage_path($key), 60);
+        insert_file_rows($posterId, ['large' => [$key, 'image/jpeg', filesize(storage_path($key)), $width, $height, null]]);
+        return $key;
+    }
+
+    /** A reviewed poster with an image, ready to be published. */
+    protected static function givenReviewedPoster(array $columns = []): int
+    {
+        $poster = self::givenPoster($columns + ['status' => 'tagged', 'reviewed_at' => gmdate('Y-m-d H:i:s'),
+            'spotted_source' => 'photo', 'title' => 'Nacht', 'alt_text' => '']);
+        self::givenImage($poster, 400, 500);
+        return $poster;
+    }
+
     protected static function tagId(string $key): int
     {
         $st = db()->prepare('SELECT id FROM tags WHERE tag_key = ?');

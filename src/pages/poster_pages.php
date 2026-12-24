@@ -72,7 +72,8 @@ function poster_grid(array $posters): string
     foreach ($posters as $p) {
         $img = $p['thumb_key'] ? '<img src="/file/' . e($p['thumb_key']) . '" alt="" loading="lazy">' : '';
         $o .= '<li><a href="/poster/' . (int)$p['id'] . '">' . $img
-            . '<span>' . e($p['title'] ?: ('#' . $p['id'])) . '</span></a></li>';
+            . '<span>' . ($p['is_public'] ? e(t('public_number', ['n' => $p['public_no']])) . ' · ' : '')
+            . e($p['title'] ?: ('#' . $p['id'])) . '</span></a></li>';
     }
     return $o . '</ul>';
 }
