@@ -29,7 +29,7 @@ grows and the vocabulary can be tested on real posters before anything is publis
 - The model test page is removed. The status page stays, because it helps when sign-in is broken.
 
 Not in this change: publishing, the queue and posting times, Pixelfed, the public website,
-designer records and credits, and the monthly offsite export. They follow in later phases.
+and designer records and credits. They follow in later phases.
 
 ## Capabilities
 
@@ -40,6 +40,7 @@ designer records and credits, and the monthly offsite export. They follow in lat
 - `ai-tag-suggestions`: asking the configured model for tag suggestions and text fields per poster, keeping them as suggestions, coping with failures and model changes.
 - `poster-tagging`: reviewing a poster, confirming or correcting tags and text fields, and finding posters by status and tag.
 - `poster-location`: reading date and position from photos, keeping GPS private, working out Kiez and Ortsteil, setting the place by hand.
+- `backup-export`: downloading the database and all photos for a second place, and a monthly reminder.
 
 ### Modified Capabilities
 - None (no specs exist yet).

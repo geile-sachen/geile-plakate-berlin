@@ -25,7 +25,7 @@ function parse_family_rule(string $rule): array
 
 /**
  * Loads the seed vocabulary when its file changed. New families and tags are
- * added; names and definitions of tags the owner never edited are refreshed;
+ * added; family names and rules follow the file; names and definitions of tags the owner never edited are refreshed;
  * edited, retired or merged tags are left alone.
  */
 function seed_vocabulary(): void
@@ -35,8 +35,7 @@ function seed_vocabulary(): void
         return;
     }
     $hash = substr(hash_file('sha256', $file), 0, 16);
-    $marker = var_dir() . '/vocab-seed';
-    if (is_file($marker) && trim((string)file_get_contents($marker)) === $hash) {
+    if (setting('seed_vocabulary') === $hash) {
         return;
     }
     $data = json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
@@ -44,7 +43,7 @@ function seed_vocabulary(): void
     $pdo->beginTransaction();
     $fam = $pdo->prepare('INSERT INTO families (family_key, name_de, name_en, rule_text, min_tags, max_tags, note, sort)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE rule_text = VALUES(rule_text), min_tags = VALUES(min_tags), max_tags = VALUES(max_tags), sort = VALUES(sort)');
+        ON DUPLICATE KEY UPDATE name_de = VALUES(name_de), name_en = VALUES(name_en), rule_text = VALUES(rule_text), min_tags = VALUES(min_tags), max_tags = VALUES(max_tags), sort = VALUES(sort)');
     $tag = $pdo->prepare('INSERT INTO tags (tag_key, family_key, name_de, name_en, definition, sort, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
         ON DUPLICATE KEY UPDATE
@@ -63,8 +62,8 @@ function seed_vocabulary(): void
     $in = implode(',', array_fill(0, count($keys), '?'));
     $pdo->prepare("UPDATE tags SET retired_at = UTC_TIMESTAMP() WHERE retired_at IS NULL AND family_key NOT IN ($in)")
         ->execute($keys);
+    save_setting('seed_vocabulary', $hash);
     $pdo->commit();
-    @file_put_contents($marker, $hash, LOCK_EX);
     app_log('Vocabulary seed loaded: ' . $hash);
 }
 
@@ -94,6 +93,21 @@ function tag_name(array $t): string
 function family_name(array $f): string
 {
     return lang() === 'en' ? $f['name_en'] : $f['name_de'];
+}
+
+/** How many tags a family takes, for people. rule_text is the English wording for the AI. */
+function family_rule_label(array $f): string
+{
+    $min = (int)$f['min_tags'];
+    if ($f['max_tags'] === null) {
+        return t('rule_any');
+    }
+    $max = (int)$f['max_tags'];
+    return match (true) {
+        $min === $max => t('rule_exactly', ['n' => $max]),
+        $min === 0 => t('rule_up_to', ['n' => $max]),
+        default => t('rule_range', ['min' => $min, 'max' => $max]),
+    };
 }
 
 function find_tag(int $id): ?array
@@ -181,11 +195,16 @@ function add_proposal(string $idea, int $posterId): void
             $idea = trim($m[2]);
         }
     }
-    // One open proposal per text and family; the poster is linked to it.
-    $st = db()->prepare("SELECT id FROM tag_proposals WHERE status = 'open' AND text = ? AND family_key <=> ?");
+    // One proposal per text and family; the poster is linked to it while it is
+    // open. An idea the owner has decided on is not proposed again.
+    $st = db()->prepare("SELECT id, status FROM tag_proposals WHERE text = ? AND family_key <=> ? ORDER BY status = 'open' DESC, id DESC LIMIT 1");
     $st->execute([$idea, $family]);
-    $id = $st->fetchColumn();
-    if ($id === false) {
+    $known = $st->fetch();
+    if ($known !== false && $known['status'] !== 'open') {
+        return;
+    }
+    $id = $known['id'] ?? null;
+    if ($id === null) {
         db()->prepare("INSERT INTO tag_proposals (family_key, text, created_at) VALUES (?, ?, UTC_TIMESTAMP())")->execute([$family, $idea]);
         $id = db()->lastInsertId();
     }

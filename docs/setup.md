@@ -73,8 +73,11 @@ applies the missing ones and records them, so no manual step is needed.
    for example when the phone is lost. They are shown only once.
 6. Sign in at `/login`. The setup page now answers "Not found".
 
-After 5 failed sign-in attempts within 15 minutes, sign-in is blocked for 15 minutes and you get
-an email.
+After 5 failed sign-in attempts within 15 minutes, that visitor is blocked for 15 minutes and you get
+an email, at most once a day. After 100 failures from everyone together, sign-in is blocked for all.
+
+Under **Account** you can change the password, connect a new authenticator app (for example on a new
+phone), create new recovery codes and sign out other devices.
 
 ## 5. Upload photos
 
@@ -102,7 +105,20 @@ an email.
   5 US dollars). If a model disappears, you get one email and no further requests are sent until
   you choose another model.
 
-## 7. Place data (Kiez)
+## 7. Backup and restore
+
+**Settings > Backup** offers the database as one file and the photos as one ZIP file per month of
+upload. Keep both in a second place. Earlier months need saving only once. If the last database
+download is more than a month old, you get an email. The files hold exact positions and original
+photos, so keep them private. Sign-in data is left out.
+
+To restore:
+
+1. Import the `.sql.gz` file into the database, for example with phpMyAdmin. It replaces what is there.
+2. Unpack all photo ZIP files into the storage folder (`STORAGE_DIR`). The folders inside fit as they are.
+3. Create the account again as in section 4, with `/setup?token=<SETUP_TOKEN>`.
+
+## 8. Place data (Kiez)
 
 The Kiez is worked out on the server from Berlin's official open data, without any outside
 service. The data file is made once by a workflow:

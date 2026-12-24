@@ -17,6 +17,10 @@ For every new poster the app SHALL ask the configured model once, using the curr
 - **WHEN** the owner opens a poster without suggestions and chooses "Suggest now"
 - **THEN** the suggestions are fetched immediately
 
+#### Scenario: Tagged before the AI answered
+- **WHEN** the owner marks a poster done while it still waits for suggestions
+- **THEN** no request is sent for it any more
+
 ### Requirement: The AI only suggests
 AI results SHALL be stored as suggestions, separate from confirmed tags, and marked as such on screen. Nothing SHALL count as tagged until the owner confirms it.
 
@@ -32,7 +36,7 @@ Suggested tag ids that are not in the active vocabulary SHALL be dropped, and fa
 - **THEN** it is ignored and logged, and the other suggestions are kept
 
 ### Requirement: Model and switch are settings
-The model id, an on/off switch, and a monthly spending stop SHALL be settings the owner changes in the app, without new code.
+The model id, an on/off switch, and a monthly spending stop SHALL be settings the owner changes in the app, without new code. The spending stop SHALL also count requests for posters that were deleted since.
 
 #### Scenario: Switching the model
 - **WHEN** the owner sets another model id
@@ -42,12 +46,20 @@ The model id, an on/off switch, and a monthly spending stop SHALL be settings th
 - **WHEN** the AI step is off
 - **THEN** no requests are sent and tagging by hand works normally
 
+#### Scenario: Poster deleted
+- **WHEN** a poster with AI suggestions is deleted
+- **THEN** its costs still count towards the monthly stop, and the AI's answer is removed
+
 ### Requirement: Failures do not block the archive
 When a request fails (no answer, invalid answer, model withdrawn, spending limit reached), the poster SHALL stay usable, the error SHALL be shown on the poster, and the app SHALL retry at most twice over the following hours.
 
 #### Scenario: Model withdrawn
 - **WHEN** the configured model no longer exists
 - **THEN** the posters show the error, the owner gets one email, and no further requests are sent until the setting changes
+
+#### Scenario: Third request broke off
+- **WHEN** the third request for a poster breaks off without an answer
+- **THEN** the poster shows an error instead of waiting forever
 
 ### Requirement: Privacy towards the AI provider
 Only the cleaned copy SHALL be sent, never the original or its metadata. Requests SHALL ask the router to use only providers that do not store or train on the data.

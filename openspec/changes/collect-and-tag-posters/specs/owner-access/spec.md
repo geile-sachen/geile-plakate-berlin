@@ -44,11 +44,45 @@ When no owner account exists, a setup page protected by the setup token SHALL le
 - **THEN** the page answers "Not found"
 
 ### Requirement: Lockout after failed attempts
-After 5 failed sign-in attempts within 15 minutes, sign-in SHALL be blocked for 15 minutes, and the owner SHALL be notified by email.
+After 5 failed sign-in attempts from one visitor within 15 minutes, sign-in SHALL be blocked for that visitor for 15 minutes. After 100 failures from everyone together within 15 minutes, sign-in SHALL be blocked for everyone. The owner SHALL be notified by email, at most once a day.
 
 #### Scenario: Repeated wrong passwords
 - **WHEN** a sixth attempt follows five failures within 15 minutes
 - **THEN** it is refused without checking the password and an email is sent once
+
+#### Scenario: Someone else fails
+- **WHEN** another visitor has failed many times and the owner signs in correctly
+- **THEN** the owner is signed in
+
+#### Scenario: Attack from many addresses
+- **WHEN** 100 attempts from different addresses failed within 15 minutes
+- **THEN** the next attempt is refused, whoever makes it
+
+### Requirement: Account page
+The signed-in owner SHALL be able to change the password, connect a new authenticator app, create new recovery codes and sign out other devices. All but the last SHALL need the current password, and a wrong one SHALL count as a failed sign-in attempt. A new password or app SHALL sign out all other devices.
+
+#### Scenario: Change the password
+- **WHEN** the owner enters the current password and a new one twice
+- **THEN** the new password works, and only this device stays signed in
+
+#### Scenario: Wrong current password
+- **WHEN** the current password is wrong
+- **THEN** nothing on the account changes
+
+#### Scenario: New phone
+- **WHEN** the owner adds the app on a new phone and enters its code
+- **THEN** codes of the new app work and codes of the old one do not
+
+#### Scenario: New recovery codes
+- **WHEN** the owner creates new recovery codes
+- **THEN** ten new codes are shown once and the old ones stop working
+
+### Requirement: Language of the app
+The owner SHALL be able to switch between German and English on every page and SHALL stay on that page.
+
+#### Scenario: Switch language
+- **WHEN** the owner switches the language on the settings page
+- **THEN** the settings page is shown in the other language
 
 ### Requirement: Sessions end
 A session SHALL end on sign out and after 30 days without use. The owner SHALL stay signed in on the phone between visits within that time.

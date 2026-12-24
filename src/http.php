@@ -27,6 +27,18 @@ function is_https(): bool
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 }
 
+/**
+ * Whether to send the visitor to https. Browsers send Sec-Fetch-Site only over
+ * https, so with it the connection is encrypted even if the hosting hides that
+ * from PHP; redirecting then would go round in circles.
+ */
+function needs_https_redirect(array $server): bool
+{
+    $host = strtolower((string)preg_replace('~:\\d+$~', '', (string)($server['HTTP_HOST'] ?? '')));
+    return !is_https() && $host !== '' && !in_array($host, ['localhost', '127.0.0.1', '[::1]'], true)
+        && !isset($server['HTTP_SEC_FETCH_SITE']) && in_array($server['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true);
+}
+
 /** HTML-escape. */
 function e(mixed $s): string
 {

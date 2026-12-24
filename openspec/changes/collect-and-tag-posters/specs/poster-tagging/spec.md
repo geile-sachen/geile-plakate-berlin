@@ -32,15 +32,27 @@ Family rules SHALL be shown as hints. A poster that breaks a rule (for example n
 - **THEN** it is saved and shown with a "missing occasion" hint
 
 ### Requirement: Text fields are editable
-Title, dates, venue, organiser, languages, poster text and alt text SHALL be editable and SHALL be stored as the owner's version once changed, keeping the AI version for comparison.
+Title, dates, venue, organiser, languages, poster text and alt text SHALL be editable. When a poster is marked done, all of them SHALL be fixed as the owner's version, also those left unchanged or empty. Before that, unchanged fields SHALL follow the latest AI suggestions. Where the AI version differs, it SHALL be shown for comparison.
 
 #### Scenario: Fix a misread word
 - **WHEN** the owner corrects the poster text
 - **THEN** the corrected text is shown from then on
 
+#### Scenario: New suggestions after Done
+- **WHEN** the AI reads a poster again that is already marked done
+- **THEN** its texts stay as approved, and a differing AI version is only shown next to them
+
+#### Scenario: Saved but not done
+- **WHEN** the owner saves a poster without "Done" and the AI reads it again
+- **THEN** changed texts stay, and unchanged ones follow the new suggestions
+
 ### Requirement: Poster lists and filter
-The app SHALL list posters as Inbox (not reviewed) and Tagged, newest first, and SHALL filter by one or more tags.
+The app SHALL list posters as Inbox (not reviewed) and Tagged, newest first, and SHALL filter by one or more tags. Long lists SHALL be split into pages, with the full number of posters in the heading.
 
 #### Scenario: Filter by tag
 - **WHEN** the owner filters by "grotesk" and "two-colour"
 - **THEN** only posters with both confirmed tags are listed
+
+#### Scenario: Many posters
+- **WHEN** a list has more posters than fit on one page
+- **THEN** the heading shows how many there are in total, and the other pages can be opened with the filter kept

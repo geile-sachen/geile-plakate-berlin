@@ -19,6 +19,9 @@ rules:
     - Start every task that changes behaviour with its failing tests, naming the spec scenarios they cover; the code follows in the same task.
     - Mark scenarios that only a person can check (looks, phone handling, quality of AI tags) as manual checks and say who checks them.
 
+  design:
+    - A new database migration must be safe to run again after it stopped halfway; tests/Database/MigrationTest.php checks this for every migration.
+
 operations:
   apply:
     guidance:

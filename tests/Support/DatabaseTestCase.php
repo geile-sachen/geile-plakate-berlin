@@ -43,7 +43,7 @@ abstract class DatabaseTestCase extends TestCase
                 db()->exec("DROP TABLE `$table`");
             }
         });
-        migrate(true);
+        migrate();
         seed_vocabulary();
         seed_places();
         $fresh = [];
@@ -123,5 +123,13 @@ abstract class DatabaseTestCase extends TestCase
     {
         self::insert('poster_tags', ['poster_id' => $posterId, 'tag_id' => self::tagId($key),
             'source' => $confirmed ? 'owner' : 'ai', 'confirmed' => (int)$confirmed, 'created_at' => gmdate('Y-m-d H:i:s')]);
+    }
+
+    /** A successful AI answer with these texts, as ai_suggest() stores it. */
+    protected static function givenAiAnswer(int $posterId, array $text, float $cost = 0.02): int
+    {
+        return self::insert('ai_runs', ['poster_id' => $posterId, 'model' => 'test/model', 'prompt_version' => 'test',
+            'started_at' => gmdate('Y-m-d H:i:s'), 'cost' => $cost,
+            'parsed' => json_encode(['tags' => [], 'text' => $text], JSON_UNESCAPED_UNICODE)]);
     }
 }

@@ -26,18 +26,20 @@ function page(string $title, string $body, bool $nav = true): void
             . '<a href="/upload">' . e(t('upload')) . '</a>'
             . '<a href="/vocabulary">' . e(t('vocabulary')) . '</a>'
             . '<a href="/settings">' . e(t('settings')) . '</a>'
+            . '<a href="/account">' . e(t('account')) . '</a>'
             . '<form method="post" action="/logout">' . csrf_field()
             . '<button class="link">' . e(t('sign_out')) . '</button></form></nav></header>';
     }
+    $here = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     echo '<main>' . $body . '</main>'
-        . '<footer><a href="/lang?to=' . $other . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a></footer>'
+        . '<footer><a href="/lang?to=' . $other . '&amp;back=' . e(rawurlencode($here)) . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a></footer>'
         . '</body></html>';
 }
 
 /** Redirect after a POST (local paths only). */
 function redirect(string $path): never
 {
-    if (!str_starts_with($path, '/') || str_starts_with($path, '//')) {
+    if (!preg_match('~^/(?![/\\\\])[^\\\\\s]*$~', $path)) {
         $path = '/';
     }
     header('Location: ' . $path, true, 303);

@@ -2,7 +2,7 @@
 -- First schema for phase 1 (openspec/changes/collect-and-tag-posters/design.md).
 -- Times are stored in UTC.
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(190) NOT NULL DEFAULT '',
   password_hash VARCHAR(255) NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE users (
   created_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE recovery_codes (
+CREATE TABLE IF NOT EXISTS recovery_codes (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id INT UNSIGNED NOT NULL,
   code_hash VARCHAR(255) NOT NULL,
@@ -20,7 +20,7 @@ CREATE TABLE recovery_codes (
   CONSTRAINT fk_recovery_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
   token_hash CHAR(64) NOT NULL PRIMARY KEY,
   user_id INT UNSIGNED NOT NULL,
   csrf_token CHAR(64) NOT NULL,
@@ -30,7 +30,7 @@ CREATE TABLE sessions (
   CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE login_attempts (
+CREATE TABLE IF NOT EXISTS login_attempts (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   attempted_at DATETIME NOT NULL,
   success TINYINT(1) NOT NULL,
@@ -38,14 +38,14 @@ CREATE TABLE login_attempts (
   KEY idx_attempts_time (attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE settings (
+CREATE TABLE IF NOT EXISTS settings (
   name VARCHAR(64) NOT NULL PRIMARY KEY,
   value TEXT NOT NULL,
   updated_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Vocabulary (ADR-0005): families and tags with German and English names.
-CREATE TABLE families (
+CREATE TABLE IF NOT EXISTS families (
   family_key VARCHAR(40) NOT NULL PRIMARY KEY,
   name_de VARCHAR(100) NOT NULL,
   name_en VARCHAR(100) NOT NULL,
@@ -56,7 +56,7 @@ CREATE TABLE families (
   sort SMALLINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE tags (
+CREATE TABLE IF NOT EXISTS tags (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   tag_key VARCHAR(60) NOT NULL,
   family_key VARCHAR(40) NOT NULL,
@@ -75,7 +75,7 @@ CREATE TABLE tags (
   CONSTRAINT fk_tags_merged FOREIGN KEY (merged_into) REFERENCES tags(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE tag_merges (
+CREATE TABLE IF NOT EXISTS tag_merges (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   from_tag_id INT UNSIGNED NOT NULL,
   from_tag_key VARCHAR(60) NOT NULL,
@@ -86,7 +86,7 @@ CREATE TABLE tag_merges (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Places (ADR-0011): Berlin planning areas (Kiez) with their Ortsteil.
-CREATE TABLE places (
+CREATE TABLE IF NOT EXISTS places (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(20) NOT NULL,
   name VARCHAR(120) NOT NULL,
@@ -103,7 +103,7 @@ CREATE TABLE places (
 
 -- Posters. Text fields hold the owner's version; NULL means "use the AI version".
 -- Exact GPS stays here and is never published (ADR-0011).
-CREATE TABLE posters (
+CREATE TABLE IF NOT EXISTS posters (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   status ENUM('inbox','tagged') NOT NULL DEFAULT 'inbox',
   spotted_on DATE NULL,
@@ -133,7 +133,7 @@ CREATE TABLE posters (
 
 -- Files per poster: the private original and cleaned copies. A replaced image
 -- keeps its rows with replaced_at set.
-CREATE TABLE poster_files (
+CREATE TABLE IF NOT EXISTS poster_files (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   poster_id INT UNSIGNED NOT NULL,
   kind ENUM('original','large','thumb') NOT NULL,
@@ -152,7 +152,7 @@ CREATE TABLE poster_files (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- One row per AI request (ADR-0006). parsed holds the checked answer as JSON.
-CREATE TABLE ai_runs (
+CREATE TABLE IF NOT EXISTS ai_runs (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   poster_id INT UNSIGNED NOT NULL,
   model VARCHAR(100) NOT NULL,
@@ -172,7 +172,7 @@ CREATE TABLE ai_runs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tags on posters: AI suggestions and confirmed tags.
-CREATE TABLE poster_tags (
+CREATE TABLE IF NOT EXISTS poster_tags (
   poster_id INT UNSIGNED NOT NULL,
   tag_id INT UNSIGNED NOT NULL,
   source ENUM('ai','owner') NOT NULL,
@@ -187,7 +187,7 @@ CREATE TABLE poster_tags (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- New tag ideas from the AI, waiting for the owner's decision.
-CREATE TABLE tag_proposals (
+CREATE TABLE IF NOT EXISTS tag_proposals (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   family_key VARCHAR(40) NULL,
   text VARCHAR(255) NOT NULL,
@@ -199,7 +199,7 @@ CREATE TABLE tag_proposals (
   CONSTRAINT fk_proposals_tag FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE tag_proposal_posters (
+CREATE TABLE IF NOT EXISTS tag_proposal_posters (
   proposal_id INT UNSIGNED NOT NULL,
   poster_id INT UNSIGNED NOT NULL,
   PRIMARY KEY (proposal_id, poster_id),

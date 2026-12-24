@@ -49,6 +49,14 @@ The owner SHALL be able to replace a poster's photo with a re-edited version. Ta
 - **WHEN** the owner replaces the image of a tagged poster
 - **THEN** the new copies are shown and all tags remain
 
+#### Scenario: Undo a replacement
+- **WHEN** the owner replaces the image with an earlier version of the same poster
+- **THEN** the earlier version is shown again
+
+#### Scenario: Photo of another poster
+- **WHEN** the owner replaces the image with a photo that belongs to another poster
+- **THEN** nothing changes and the app links to the other poster
+
 ### Requirement: Delete a poster
 The owner SHALL be able to delete a poster, which removes its files and data after a confirmation.
 

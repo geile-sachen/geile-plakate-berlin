@@ -11,14 +11,17 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 install_error_handlers();
 send_security_headers();
 
-// Apply new database migrations after a deploy (no-op when up to date).
+if (needs_https_redirect($_SERVER) && preg_match('~^[a-z0-9.-]+$~i', $_SERVER['HTTP_HOST'])) {
+    header('Location: https://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'], true, 301);
+    exit;
+}
+
+// Apply database updates after a deploy (no-op when up to date).
 if (db_configured()) {
     try {
-        migrate();
-        seed_vocabulary();
-        seed_places();
+        update_app();
     } catch (Throwable $e) {
-        app_log('Migration failed: ' . $e->getMessage());
+        app_log('Update failed: ' . $e->getMessage());
         error_page(503, 'Maintenance', 'The app is being updated. Please try again in a minute.');
     }
 }
@@ -38,6 +41,9 @@ $routes = [
     '/vocabulary' => 'page_vocabulary',
     '/vocabulary/proposals' => 'page_proposals',
     '/settings' => 'page_settings',
+    '/account' => 'page_account',
+    '/backup' => 'page_backup',
+    '/backup/database' => 'page_backup_database',
     '/' => static function (): void {
         header('Content-Type: text/html; charset=utf-8');
         header('X-Robots-Tag: noindex');
@@ -67,6 +73,7 @@ $patterns = [
     '~^/poster/(\d+)/original$~' => static fn($m) => page_original((int)$m[1]),
     '~^/poster/(\d+)/suggest$~' => static fn($m) => page_poster_suggest((int)$m[1]),
     '~^/vocabulary/tag/(\d+)$~' => static fn($m) => page_vocabulary_tag((int)$m[1]),
+    '~^/backup/photos/(\d{4}-\d{2}(?:-\d+)?)$~' => static fn($m) => page_backup_photos($m[1]),
     '~^/file/([a-f0-9]{2}/[a-f0-9]{32}\.jpg)$~' => static fn($m) => page_file($m[1]),
 ];
 foreach ($patterns as $re => $handler) {

@@ -36,8 +36,51 @@ final class PosterTaggingTest extends DatabaseTestCase
         self::givenTag($onlySuggested, 'occasion.club', confirmed: true);
         self::givenTag($onlySuggested, 'type.grotesk', confirmed: false);
 
-        $found = list_tagged_with([self::tagId('occasion.club'), self::tagId('type.grotesk')]);
+        $found = list_posters('tagged', [self::tagId('occasion.club'), self::tagId('type.grotesk')]);
 
         self::assertSame([$both], array_map(intval(...), array_column($found, 'id')));
+    }
+
+    #[TestDox('New suggestions after Done: the approved texts stay')]
+    public function testNewSuggestionsAfterDone(): void
+    {
+        $poster = self::givenPoster();
+        self::givenAiAnswer($poster, ['title' => 'Sommerfest', 'venue' => 'Kanal']);
+        save_review($poster, [], ['title' => 'Sommerfest'], done: true);
+
+        self::givenAiAnswer($poster, ['title' => 'Sommerfeld', 'venue' => 'Kanne']);
+
+        self::assertSame('Sommerfest', self::shownText($poster, 'title'));
+        self::assertSame('Kanal', self::shownText($poster, 'venue'));
+    }
+
+    #[TestDox('Saved but not done: untouched texts still follow the AI')]
+    public function testSavedButNotDone(): void
+    {
+        $poster = self::givenPoster();
+        self::givenAiAnswer($poster, ['title' => 'Sommerfeld', 'venue' => 'Kanal']);
+        save_review($poster, [], ['title' => 'Sommerfest', 'venue' => 'Kanal'], done: false);
+
+        self::givenAiAnswer($poster, ['title' => 'Winterfeld', 'venue' => 'Kanne']);
+
+        self::assertSame('Sommerfest', self::shownText($poster, 'title'));
+        self::assertSame('Kanne', self::shownText($poster, 'venue'));
+    }
+
+    #[TestDox('Many posters: the list has pages and the count is complete')]
+    public function testManyPosters(): void
+    {
+        for ($i = 0; $i < LIST_PAGE + 5; $i++) {
+            self::givenPoster(['status' => 'tagged']);
+        }
+
+        self::assertSame(LIST_PAGE + 5, count_posters('tagged'));
+        self::assertCount(LIST_PAGE, list_posters('tagged'));
+        self::assertCount(5, list_posters('tagged', [], 2));
+    }
+
+    private static function shownText(int $poster, string $field): string
+    {
+        return poster_text_value(find_poster($poster), ai_latest($poster), $field);
     }
 }

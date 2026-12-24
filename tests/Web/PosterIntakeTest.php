@@ -43,11 +43,52 @@ final class PosterIntakeTest extends WebTestCase
         self::assertSame(0, self::countRows('poster_files'));
     }
 
-    private static function photo(): CURLFile
+    #[TestDox('Undo a replacement: an earlier version of the photo can come back')]
+    public function testUndoAReplacement(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = $this->post('/upload', ['csrf' => $csrf, 'original' => self::photo(10)])->json()['poster'];
+        $replace = fn(int $red) => $this->post("/poster/$poster/replace", ['csrf' => $csrf, 'original' => self::photo($red)])->json();
+
+        self::assertFalse($replace(200)['duplicate']);
+        self::assertTrue($replace(200)['duplicate'], 'the current photo again');
+        self::assertFalse($replace(10)['duplicate']);
+
+        self::assertSame(hash_file('sha256', TEST_DIR . '/photo-10.jpg'), poster_file($poster, 'original')['sha256']);
+    }
+
+    #[TestDox('Photo of another poster: it is not used as a replacement')]
+    public function testPhotoOfAnotherPoster(): void
+    {
+        $csrf = $this->signedInOwner();
+        $first = $this->post('/upload', ['csrf' => $csrf, 'original' => self::photo(10)])->json()['poster'];
+        $second = $this->post('/upload', ['csrf' => $csrf, 'original' => self::photo(200)])->json()['poster'];
+
+        $answer = $this->post("/poster/$second/replace", ['csrf' => $csrf, 'original' => self::photo(10)])->json();
+
+        self::assertTrue($answer['duplicate']);
+        self::assertSame($first, $answer['poster']);
+    }
+
+    #[TestDox('Guessing the file address: visitors get no image')]
+    public function testGuessingTheFileAddress(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = $this->post('/upload', ['csrf' => $csrf, 'original' => self::photo()])->json()['poster'];
+        $thumb = '/file/' . poster_file($poster, 'thumb')['storage_key'];
+        self::assertSame('image/jpeg', $this->get($thumb)->header('Content-Type'));
+
+        db()->exec('DELETE FROM sessions');
+
+        self::assertSame('/login', $this->get($thumb)->header('Location'));
+        self::assertSame('/login', $this->get("/poster/$poster/original")->header('Location'));
+    }
+
+    private static function photo(int $red = 200): CURLFile
     {
         $image = imagecreatetruecolor(400, 500);
-        imagefill($image, 0, 0, imagecolorallocate($image, 200, 40, 40));
-        $path = TEST_DIR . '/photo.jpg';
+        imagefill($image, 0, 0, imagecolorallocate($image, $red, 40, 40));
+        $path = TEST_DIR . "/photo-$red.jpg";
         imagejpeg($image, $path);
         return new CURLFile($path, 'image/jpeg');
     }
