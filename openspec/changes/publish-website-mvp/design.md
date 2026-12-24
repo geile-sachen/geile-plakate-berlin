@@ -33,11 +33,11 @@ difference between "reviewed" and "was public".
 transaction. `MAX(public_no) + 1` would reuse a number after a deletion. Deleting a poster removes it
 completely, so its old address answers 404; a poster that was taken down answers 410.
 
-### Freeze texts on publish
-A NULL text field means "use the latest AI version" today, so a new AI run could silently change a
-public page. `publish_poster()` therefore writes the effective texts into the owner columns, and
-`save_review()` stores texts explicitly for any poster that has a `public_no`. Public code reads only
-the owner columns and `poster_tags.confirmed = 1`; it never reads `ai_runs`.
+### Public texts are the owner's version
+A new AI run must never change a public page. The repairs that come before this change store all texts as the
+owner's version when a poster is marked done, and only such posters can be published. So no special case is
+needed here: public code reads only the owner columns and `poster_tags.confirmed = 1`, never `ai_runs`. A
+test covers the scenario from this side too.
 
 ### One module for public queries
 `src/public.php` holds all queries for visitors. Each starts from the same condition
@@ -102,6 +102,11 @@ there is nothing to see, and the site would go live unnoticed with a later deplo
 `poster_public_facts($poster, $lang)` returns title, designers, place, date, tags and address as data. The
 poster page renders it now; social captions will render the same data later, so both always agree.
 
+### Source credit for the place data
+The Kiez areas are CC BY 3.0 DE and need a visible credit: Amt für Statistik Berlin-Brandenburg, LOR
+(01.01.2021), with links to the licence and a note that the areas were simplified. It stands below the owner's
+text on the imprint page as part of the app, so editing the imprint cannot remove it.
+
 ### Look
 Templates in `src/pages/public_pages.php` and a separate `public/assets/site.css`. The visual direction is
 chosen from mock-ups with real posters before the templates are styled. Fonts are system fonts or files
@@ -119,7 +124,8 @@ served by the site itself.
 
 ## Migration Plan
 
-1. Migration `002` adds columns and tables only; existing data stays valid.
+1. Migration `003` adds columns and tables only; existing data stays valid. (`002` belongs to the repairs that
+   come first.) It can be run again safely after stopping halfway.
 2. Deploy with the site hidden. The owner publishes test posters and tries the site while signed in.
 3. The owner enters the legal texts, then switches the site on.
 4. Rollback: switch the site off, or re-run the previous deploy; the added columns are ignored by it.
