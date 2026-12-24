@@ -63,7 +63,7 @@ redirect and `Vary: Accept-Language`. Pages carry `canonical` and `hreflang` lin
 
 ### Web images
 New file kinds `web_s` (long edge 900 px) and `web_l` (1,800 px), made with GD from the 2,500 px copy when
-a poster is published, and again when its image is replaced while it has a `public_no`. JPEG quality 82;
+a poster is published, and again when its image is replaced while it has a `public_no`. JPEG quality 85 like the other copies;
 `srcset` picks the size, and width and height from `poster_files` reserve the space. They are served by
 `/media/{storage_key}`, which checks that the poster is public (or the owner is signed in) and that the
 file was not replaced. Responses may be cached for one day: long enough to be fast, short enough for a
@@ -72,23 +72,31 @@ depend on deleting files reliably.
 
 ### Designers
 Tables `designers` (name, url) and `poster_designers` (poster, designer, sort). The review screen gets
-a name field with a `datalist` of known names; an unknown name creates a record. A small page edits
+one name field per designer with a `datalist` of known names; an unknown name creates a record. Names are
+compared without regard to capital letters but with regard to accents, in PHP, because the database would
+treat "Müller" and "Muller" as the same. A record that loses its last poster and has no link is removed, so
+typing errors do not pile up in the list. A small page edits
 name and link. Links are checked to be http(s) and rendered with `rel="noopener"`. A fediverse account
 for mentions is added with social posting.
 
 ### Visible tag families
-`families.is_public`, set to 1 by the migration for `occasion`, `typography`, `imagery` and `style`. The
-vocabulary seed does not touch the column, so the owner's choice survives updates.
+`families.is_public`, set to 1 at the start for `occasion`, `typography`, `imagery` and `style`: by the
+migration in an existing database, by the vocabulary seed when it adds a family to a new one. The seed
+never changes the column of a family that exists, so the owner's choice survives updates.
 
 ### Date photographed
 Shown in full, and only when `spotted_source` is `photo` or `owner`. The review screen gets a date field;
-saving a date sets the source to `owner`. That field is needed because the date cannot be edited today.
+entering a date sets the source to `owner`. While only the upload date is known the field stays empty and the
+upload date is shown beside it, so saving the form for another reason cannot confirm it by accident.
 
 ### Legal texts and launch switch
 Settings `site_public` (default 0) and the four texts for imprint and privacy. Texts are plain text with
 paragraphs and automatic links, escaped on output. All public routes, including `/media/`, go through one
 gate that shows the placeholder unless `site_public = 1` or the owner is signed in. The answer for a hidden
 site is the same for existing and missing posters. `noindex` is sent while hidden.
+
+The switch is built together with the public pages, not before. Otherwise it could be switched on while
+there is nothing to see, and the site would go live unnoticed with a later deploy.
 
 ### Shared facts for captions
 `poster_public_facts($poster, $lang)` returns title, designers, place, date, tags and address as data. The

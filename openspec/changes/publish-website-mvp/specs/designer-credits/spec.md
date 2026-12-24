@@ -13,6 +13,14 @@ The owner SHALL be able to add, order and remove one or more designers or studio
 - **WHEN** the owner adds two designers to a poster
 - **THEN** both names are shown in the chosen order
 
+#### Scenario: Remove a designer
+- **WHEN** the owner clears the first of two designers and saves
+- **THEN** only the second one is credited
+
+#### Scenario: Known name
+- **WHEN** the owner enters a name that already exists, with different capital letters
+- **THEN** the existing designer is credited and no second record is created
+
 #### Scenario: Credit added later
 - **WHEN** the owner adds a designer to a published poster
 - **THEN** the public page shows the credit without publishing again
@@ -23,6 +31,10 @@ Each designer or studio SHALL be one record with a name and an optional website 
 #### Scenario: Corrected spelling
 - **WHEN** the owner corrects a designer's name
 - **THEN** all their posters show the corrected name
+
+#### Scenario: Name already taken
+- **WHEN** the owner renames a designer to the name of another record
+- **THEN** it is refused with a message and both records stay as they were
 
 #### Scenario: Unsafe link
 - **WHEN** the owner enters a link that is not an http or https address
