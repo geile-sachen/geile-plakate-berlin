@@ -18,9 +18,9 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 3. Settings
 
-- [ ] 3.1 Tests first for "Hide a group" on the poster's public facts, and for a new vocabulary seed keeping the choice; then the choice of visible groups on the vocabulary page; verify that they pass
-- [ ] 3.2 Tests first for storing imprint and privacy texts in both languages; then the form in the settings; verify that they pass
-- [ ] 3.3 Describe publishing, designers, visible groups and legal texts in `docs/setup.md` without personal details; verify that every button named there exists
+- [x] 3.1 Tests first for "Hide a group" on the poster's public facts, and for a new vocabulary seed keeping the choice; then the choice of visible groups on the vocabulary page; verify that they pass
+- [x] 3.2 Tests first for storing imprint and privacy texts in both languages; then the form in the settings; verify that they pass
+- [x] 3.3 Describe publishing, designers, visible groups and legal texts in `docs/setup.md` without personal details; verify that every button named there exists
 
 ## 4. Mock-ups
 

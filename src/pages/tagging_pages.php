@@ -197,6 +197,14 @@ function page_vocabulary(): void
     $proposals = count(open_proposals());
     $o = flash() . '<div class="head"><h1>' . e(t('vocabulary')) . '</h1>'
         . '<a class="button secondary" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></div>';
+    $o .= '<details class="family"><summary><b>' . e(t('visible_groups')) . '</b></summary><p>' . e(t('visible_groups_hint')) . '</p>'
+        . '<form method="post" action="/vocabulary/visible" class="stack">' . csrf_field() . '<div class="chips">';
+    foreach (vocabulary() as $f) {
+        $key = e($f['family_key']);
+        $o .= '<input type="hidden" name="shown[]" value="' . $key . '"><label class="chip"><input type="checkbox" name="visible[]" value="' . $key . '"'
+            . ($f['is_public'] ? ' checked' : '') . '><span>' . e(family_name($f)) . '</span></label>';
+    }
+    $o .= '</div><button>' . e(t('save')) . '</button></form></details>';
     foreach (vocabulary(true) as $f) {
         $o .= '<details class="family"><summary><b>' . e(family_name($f)) . '</b> <small>' . e(family_rule_label($f)) . ' · '
             . count($f['tags']) . '</small></summary><table class="vocab"><tr><th>' . e(t('tag')) . '</th><th>DE / EN</th><th>'
@@ -220,6 +228,18 @@ function page_vocabulary(): void
         $o .= '</ul>';
     }
     page(t('vocabulary'), $o);
+}
+
+/** Stores which tag groups visitors see (spec: public-website). */
+function page_visible_families(): void
+{
+    require_login();
+    if (is_post()) {
+        require_csrf();
+        set_visible_families((array)($_POST['shown'] ?? []), (array)($_POST['visible'] ?? []));
+        flash(t('saved'));
+    }
+    redirect('/vocabulary');
 }
 
 function page_vocabulary_tag(int $id): void
@@ -368,6 +388,6 @@ function page_settings(): void
         . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
         . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
         . '<button>' . e(t('save')) . '</button></form>'
-        . '<p><a class="button secondary" href="/backup">' . e(t('backup')) . '</a></p>';
+        . '<p class="actions"><a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a></p>';
     page(t('settings'), $o);
 }

@@ -28,6 +28,7 @@ require __DIR__ . '/backup.php';
 require __DIR__ . '/pages/auth_pages.php';
 require __DIR__ . '/pages/poster_pages.php';
 require __DIR__ . '/pages/tagging_pages.php';
+require __DIR__ . '/pages/site_pages.php';
 require __DIR__ . '/pages/designer_pages.php';
 require __DIR__ . '/pages/publishing_pages.php';
 require __DIR__ . '/pages/backup_pages.php';

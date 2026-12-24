@@ -88,6 +88,15 @@ function vocabulary(bool $all = false): array
     return $all ? $fams : array_values(array_filter($fams, fn($f) => $f['tags'] !== []));
 }
 
+/** Sets which of the families $shown in a form visitors see. Other families stay as they are. */
+function set_visible_families(array $shown, array $visible): void
+{
+    $st = db()->prepare('UPDATE families SET is_public = ? WHERE family_key = ?');
+    foreach (array_filter($shown, 'is_string') as $key) {
+        $st->execute([(int)in_array($key, $visible, true), $key]);
+    }
+}
+
 function tag_name(array $t): string
 {
     return lang() === 'en' ? $t['name_en'] : $t['name_de'];

@@ -1,0 +1,83 @@
+<?php
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace GeilePlakate\Tests\Web;
+
+use GeilePlakate\Tests\Support\WebTestCase;
+use PHPUnit\Framework\Attributes\TestDox;
+
+/** Spec: public-website, the parts the owner sets */
+final class SiteSettingsTest extends WebTestCase
+{
+    #[TestDox('Hide a group: its tags leave the public facts and stay on the poster')]
+    public function testHideAGroup(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenConfirmedTag($poster, 'occasion');
+        self::givenConfirmedTag($poster, 'style');
+        self::assertCount(2, poster_public_facts(find_poster($poster), 'de')['tags']);
+
+        $this->post('/vocabulary/visible', ['csrf' => $csrf, 'shown[0]' => 'occasion', 'shown[1]' => 'style', 'visible[0]' => 'occasion']);
+
+        $tags = array_column(poster_public_facts(find_poster($poster), 'de')['tags'], 'key');
+        self::assertCount(1, $tags);
+        self::assertSame(2, self::countRows('poster_tags'));
+        self::assertTrue(self::isPublic('occasion'));
+        self::assertFalse(self::isPublic('style'));
+        self::assertTrue(self::isPublic('imagery'), 'a group that was not in the form stays as it was');
+    }
+
+    #[TestDox('New vocabulary file: the choice of visible groups stays')]
+    public function testNewVocabularyKeepsTheChoice(): void
+    {
+        $csrf = $this->signedInOwner();
+        $this->post('/vocabulary/visible', ['csrf' => $csrf, 'shown[0]' => 'style', 'shown[1]' => 'layout', 'visible[0]' => 'layout']);
+        db()->exec("DELETE FROM settings WHERE name = 'seed_vocabulary'");
+
+        seed_vocabulary();
+
+        self::assertFalse(self::isPublic('style'));
+        self::assertTrue(self::isPublic('layout'));
+        self::assertMatchesRegularExpression('~value="layout" checked~', $this->get('/vocabulary')->body);
+    }
+
+    #[TestDox('Imprint and privacy texts: stored in both languages and shown again')]
+    public function testLegalTexts(): void
+    {
+        $csrf = $this->signedInOwner();
+        $texts = ['imprint_de' => "Angaben <b>\r\nMusterweg 1", 'imprint_en' => 'Imprint', 'privacy_de' => 'Datenschutz', 'privacy_en' => ' Privacy '];
+
+        $this->post('/settings/site', ['csrf' => $csrf] + $texts);
+
+        self::assertSame("Angaben <b>\nMusterweg 1", setting('imprint_de'));
+        self::assertSame(['Imprint', 'Datenschutz', 'Privacy'], [setting('imprint_en'), setting('privacy_de'), setting('privacy_en')]);
+        self::assertStringContainsString("Angaben &lt;b&gt;\nMusterweg 1</textarea>", $this->get('/settings/site')->body);
+        self::assertStringContainsString('href="/settings/site"', $this->get('/settings')->body);
+    }
+
+    #[TestDox('Visitor opens the site settings: sent to sign-in, nothing is stored')]
+    public function testVisitor(): void
+    {
+        self::assertSame('/login', $this->get('/settings/site')->header('Location'));
+        $this->post('/settings/site', ['imprint_de' => 'x']);
+        $this->post('/vocabulary/visible', ['shown[0]' => 'style']);
+        self::assertSame('', setting('imprint_de'));
+        self::assertTrue(self::isPublic('style'));
+    }
+
+    private static function givenConfirmedTag(int $poster, string $family): void
+    {
+        db()->prepare("INSERT INTO poster_tags (poster_id, tag_id, source, confirmed, created_at)
+            SELECT ?, MIN(id), 'owner', 1, UTC_TIMESTAMP() FROM tags WHERE family_key = ?")->execute([$poster, $family]);
+    }
+
+    private static function isPublic(string $family): bool
+    {
+        $st = db()->prepare('SELECT is_public FROM families WHERE family_key = ?');
+        $st->execute([$family]);
+        return (bool)$st->fetchColumn();
+    }
+}
