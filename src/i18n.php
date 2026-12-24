@@ -119,7 +119,6 @@ function t(string $key, array $vars = []): string
         'place_set' => ['Kiez festlegen', 'Set Kiez'],
         'place_private' => ['Die genaue Position bleibt privat; veröffentlicht wird nur der Kiez.', 'The exact position stays private; only the Kiez is published.'],
         'inbox' => ['Eingang', 'Inbox'],
-        'inbox_empty' => ['Noch keine Plakate. Upload folgt im nächsten Schritt.', 'No posters yet. Upload comes in the next step.'],
         'lockout_mail_subject' => ['geileplakate: Anmeldung gesperrt', 'geileplakate: sign-in locked'],
         'lockout_mail_body' => ["Es gab 5 fehlgeschlagene Anmeldeversuche in 15 Minuten. Die Anmeldung ist für 15 Minuten gesperrt.\nWarst du das nicht, ändere bald dein Passwort.", "There were 5 failed sign-in attempts within 15 minutes. Sign-in is blocked for 15 minutes.\nIf this was not you, change your password soon."],
     ];

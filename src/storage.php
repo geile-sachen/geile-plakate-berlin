@@ -17,12 +17,6 @@ function storage_dir(): string
     return $dir;
 }
 
-/** True when the configured folder is used, false for the locked fallback. */
-function storage_is_outside_app(): bool
-{
-    return (string)config('storage_dir', '') !== '';
-}
-
 /** Absolute path for a storage key like "ab/abcdef….jpg"; rejects anything else. */
 function storage_path(string $key): string
 {

@@ -4,7 +4,7 @@
 # Needs these repository secrets (Settings > Secrets and variables > Actions):
 #   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD  - the dedicated FTP user
 #   FTP_SERVER_DIR                          - target folder on the server, ending in /
-#   CHECK_TOKEN                             - long random string for public/check.php
+#   CHECK_TOKEN                             - long random string for the status page (public/check.php)
 #   OPENROUTER_API_KEY                      - optional
 #   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD  - database (DB_PASS also accepted)
 #   SETUP_TOKEN                             - long random string for the first-time setup page
@@ -78,7 +78,7 @@ jobs:
       # Upload with lftp over explicit FTPS (TLS on control and data channel).
       # Safety check first: only deploy into a folder that carries our marker
       # file, so a wrong FTP login or FTP_SERVER_DIR cannot write anywhere else.
-      # No --delete: files on the server that are not in the build stay.
+      # tools/deploy.lftp does the copying and says which old files are removed.
       - name: Upload by FTPS
         if: env.HAS_FTP == 'true'
         env:
@@ -100,9 +100,13 @@ jobs:
           LFTP
           marker=$(lftp -f <(cat "$RUNNER_TEMP/lftp-open"; echo 'cat .geileplakate-deploy-target') 2>/dev/null || true)
           if [ "$(printf '%s' "$marker" | tr -d '[:space:]')" != "geile-plakate-berlin" ]; then
-            echo "::error::Marker file .geileplakate-deploy-target with content 'geile-plakate-berlin' not found in the target folder. Check FTP_USERNAME and FTP_SERVER_DIR (see docs/hosting-check.md). Nothing was uploaded."
+            echo "::error::Marker file .geileplakate-deploy-target with content 'geile-plakate-berlin' not found in the target folder. Check FTP_USERNAME and FTP_SERVER_DIR (see docs/setup.md). Nothing was uploaded."
             exit 1
           fi
           echo "Deploy target confirmed."
-          lftp -f <(cat "$RUNNER_TEMP/lftp-open"; echo 'mirror --reverse --verbose --no-perms --parallel=2 build/ ./')
+          # Never delete on the server because of an incomplete build.
+          for f in public/index.php src/bootstrap.php cron/heartbeat.php migrations/001_initial.sql data/berlin-places.json; do
+            [ -s "build/$f" ] || { echo "::error::build/$f is missing. Nothing was uploaded."; exit 1; }
+          done
+          lftp -f <(echo 'set cmd:fail-exit true'; cat "$RUNNER_TEMP/lftp-open" tools/deploy.lftp)
           rm -f "$RUNNER_TEMP/lftp-open"

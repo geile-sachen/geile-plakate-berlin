@@ -102,7 +102,7 @@ function page_poster(int $id): void
     $o .= '</div></fieldset>'
         . '<dl class="facts"><dt>' . e(t('spotted_on')) . '</dt><dd>' . e($p['spotted_on'] ?? '–')
         . ($p['spotted_source'] === 'upload' ? ' <small>(' . e(t('date_from_upload')) . ')</small>' : '') . '</dd>'
-        . '<dt>' . e(t('place')) . '</dt><dd>' . e(poster_place_label($p)) . '</dd></dl>'
+        . '<dt>' . e(t('place')) . '</dt><dd>' . e(place_label($p)) . '</dd></dl>'
         . (places_loaded() ? '<label>' . e(t('place_set')) . '<select name="place">' . place_options($p['place_id'] !== null ? (int)$p['place_id'] : null)
             . '</select><small>' . e(t('place_private')) . '</small></label>' : '')
         . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'

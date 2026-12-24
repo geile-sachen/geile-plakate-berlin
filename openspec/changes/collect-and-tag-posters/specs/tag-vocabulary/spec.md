@@ -18,7 +18,7 @@ The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. L
 
 #### Scenario: First start
 - **WHEN** the app is set up with an empty database
-- **THEN** the 15 families and their tags of draft 2 are available
+- **THEN** the 14 families and their tags of draft 2 are available
 
 ### Requirement: Edit the vocabulary
 The owner SHALL be able to add tags, rename them in either language, change definitions, and retire tags. A retired tag SHALL stay on posters that have it but SHALL no longer be suggested or offered.

@@ -5,14 +5,14 @@
 // deployment from GitHub Actions secrets and is never committed.
 
 return [
-    // Long random string that protects public/check.php.
+    // Long random string that protects the status page (public/check.php).
     'check_token' => '',
     // Long random string that protects the first-time setup page.
     'setup_token' => '',
     // Private folder for original photos, outside the web folders. Empty = var/storage.
     'storage_dir' => '',
-    // OpenRouter API key (optional for the hosting check).
+    // OpenRouter API key. Without it the app works, but gives no AI suggestions.
     'openrouter_key' => '',
-    // Database (optional for the hosting check).
+    // Database.
     'db' => ['host' => 'localhost', 'name' => '', 'user' => '', 'pass' => ''],
 ];

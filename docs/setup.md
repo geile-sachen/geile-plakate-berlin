@@ -1,6 +1,30 @@
 # Setting up the app
 
-Steps for the owner. The hosting check (`docs/hosting-check.md`) must be done first.
+Steps for whoever runs the app on their own shared hosting (see ADR-0003 for what the hosting must offer).
+
+## 0. Hosting and deploy
+
+1. In the hosting control panel, create an FTP user limited to one folder for this project, for example
+   `/geileplakate/`. Log in once with this user and create a text file named
+   `.geileplakate-deploy-target` in that folder, containing only `geile-plakate-berlin`. The deploy
+   refuses to upload anywhere this file is missing, so a wrong login cannot write into the wrong place.
+2. Point a (sub)domain at the `public/` folder inside it and set its PHP version to 8.3 or newer. Only
+   `public/` may be reachable from the web; the other folders sit next to it and are locked.
+3. In GitHub, under Settings > Secrets and variables > Actions, add the secrets `FTP_SERVER`,
+   `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_SERVER_DIR` (the target folder as the FTP user sees it, ending in
+   `/`; `./` when the user is locked to the project folder) and `CHECK_TOKEN` (a long random string, at
+   least 24 characters). `OPENROUTER_API_KEY` is optional; without it there are no AI suggestions.
+4. Start the deploy under Actions > Deploy > Run workflow. From then on it runs on every change to `main`.
+5. Open the status page, `https://<your domain>/check.php?token=<CHECK_TOKEN>`. Green is fine, yellow
+   needs a look, red stops the app from working. Upload limits can usually be raised in the control
+   panel's PHP settings.
+6. In the control panel, add a cron job every 15 minutes that runs `cron/heartbeat.php` with PHP. The
+   status page shows the full path of the script and, after 15 minutes, when it last ran.
+
+**What the deploy deletes.** Files that are no longer in the project are removed from `public/`, `src/`,
+`cron/`, `migrations/` and `data/` on the server. Do not keep files of your own in these folders. Hidden
+files (names starting with a dot) and everything outside these folders stay, including `var/` and the
+private storage folder.
 
 ## 1. Database
 
@@ -60,8 +84,8 @@ an email.
 - On the phone, add the page to the home screen (Share > Add to Home Screen) to use it like an app.
 - The original file is stored privately and unchanged. Only cleaned copies (at most 2,500 px,
   no metadata) are shown in the app or sent to the AI.
-- Date and GPS are read from the photo when present. Whether the iPhone keeps GPS when photos
-  are picked in the browser still has to be checked (task 3.5).
+- Date and GPS are read from the photo when present. An iPhone keeps the GPS of HEIC photos picked in
+  the browser (checked on 2026-12-21).
 
 ## 6. Tagging
 

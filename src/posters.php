@@ -153,7 +153,7 @@ function create_poster_from_upload(array $post): array
         }
         throw $e;
     }
-    poster_after_location_change($id);
+    update_poster_place($id);
     return ['poster' => $id, 'duplicate' => false];
 }
 
@@ -219,12 +219,4 @@ function setting(string $name, string $default = ''): string
     $st->execute([$name]);
     $v = $st->fetchColumn();
     return $v === false ? $default : (string)$v;
-}
-
-/** Hook for the place lookup (task group 7). */
-function poster_after_location_change(int $posterId): void
-{
-    if (function_exists('update_poster_place')) {
-        update_poster_place($posterId);
-    }
 }
