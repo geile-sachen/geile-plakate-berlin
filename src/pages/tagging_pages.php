@@ -31,18 +31,25 @@ function page_poster(int $id): void
     if (is_post()) {
         require_csrf();
         $done = isset($_POST['done']);
-        $unknownPlace = false;
+        $problem = null;
         if (isset($_POST['place']) && places_loaded()) {
             $wanted = trim((string)$_POST['place']);
             $newPlace = find_place_choice($wanted);
-            $unknownPlace = $wanted !== '' && $newPlace === null;
-            if (!$unknownPlace && $newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
+            if ($wanted !== '' && $newPlace === null) {
+                $problem = t('place_unknown', ['place' => mb_substr($wanted, 0, 100)]);
+            } elseif ($newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
                 set_poster_place($id, $newPlace);
             }
         }
-        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done && !$unknownPlace);
-        if ($unknownPlace) {
-            flash(t('place_unknown', ['place' => mb_substr($wanted, 0, 100)]));
+        if (isset($_POST['spotted_on']) && !save_photo_date($p, trim((string)$_POST['spotted_on']))) {
+            $problem = t('date_impossible');
+        }
+        if (is_array($_POST['designers'] ?? null)) {
+            save_poster_designers($id, $_POST['designers']);
+        }
+        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done && $problem === null);
+        if ($problem !== null) {
+            flash($problem);
             redirect('/poster/' . $id);
         }
         if ($done) {
@@ -111,10 +118,11 @@ function page_poster(int $id): void
             . e(poster_text_value($p, $ai, $field)) . '</textarea>'
             . $aiVersion($field) . '</label>';
     }
-    $o .= '</div></fieldset>'
-        . '<dl class="facts"><dt>' . e(t('spotted_on')) . '</dt><dd>' . e($p['spotted_on'] ?? '–')
-        . ($p['spotted_source'] === 'upload' ? ' <small>(' . e(t('date_from_upload')) . ')</small>' : '') . '</dd>'
-        . '<dt>' . e(t('place')) . '</dt><dd>' . e(place_label($p)) . '</dd></dl>'
+    $o .= '</div></fieldset>' . designer_fields($id)
+        . '<label>' . e(t('date_photographed')) . '<input type="date" name="spotted_on" value="'
+        . e($p['spotted_source'] === 'upload' ? '' : $p['spotted_on']) . '">'
+        . ($p['spotted_source'] === 'upload' ? '<small>' . e(t('date_unknown', ['date' => format_date($p['spotted_on'], lang())])) . '</small>' : '')
+        . '</label><dl class="facts"><dt>' . e(t('place')) . '</dt><dd>' . e(place_label($p)) . '</dd></dl>'
         . (places_loaded() ? '<label>' . e(t('place_set')) . '<input name="place" list="places" autocomplete="off" value="'
             . e(place_choice_by_id($p['place_id'] !== null ? (int)$p['place_id'] : null)) . '"><small>' . e(t('place_private')) . '</small></label>' . place_datalist() : '')
         . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'

@@ -31,6 +31,7 @@ function page_poster_publish(int $id): void
     $facts = poster_public_facts($poster, lang());
     $rows = [
         'field_title' => $facts['title'],
+        'designers' => implode(', ', array_column($facts['designers'], 'name')),
         'place' => $facts['place'] ? $facts['place']['name'] . ', ' . $facts['place']['ortsteil'] : '',
         'date_photographed' => (string)$facts['date'],
         'tags' => implode(', ', array_column($facts['tags'], 'name')),

@@ -13,8 +13,8 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 2. Review screen additions
 
-- [ ] 2.1 Tests first for "Two designers", "Remove a designer", "Known name", "Credit added later", "Corrected spelling", "Name already taken", "Unsafe link" and "AI suggestions arrive"; then the designer fields and the page to edit name and link; verify that they pass
-- [ ] 2.2 Tests first for "Enter a missing date", "Save something else" and "Clear a wrong date"; then the date field; verify that they pass
+- [x] 2.1 Tests first for "Two designers", "Remove a designer", "Known name", "Credit added later", "Corrected spelling", "Name already taken", "Unsafe link" and "AI suggestions arrive"; then the designer fields and the page to edit name and link; verify that they pass
+- [x] 2.2 Tests first for "Enter a missing date", "Save something else" and "Clear a wrong date"; then the date field; verify that they pass
 
 ## 3. Settings
 

@@ -76,6 +76,25 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done): voi
     $pdo->commit();
 }
 
+/**
+ * Saves the date photographed from the review form; empty means none. The
+ * upload date is not offered in the form, so an empty field leaves it alone.
+ * Returns false when the text is not a possible date.
+ */
+function save_photo_date(array $poster, string $date): bool
+{
+    $shown = $poster['spotted_source'] === 'upload' ? '' : (string)$poster['spotted_on'];
+    if ($date === $shown) {
+        return true;
+    }
+    if ($date !== '' && clean_date($date) === null) {
+        return false;
+    }
+    db()->prepare("UPDATE posters SET spotted_on = ?, spotted_source = 'owner', updated_at = UTC_TIMESTAMP() WHERE id = ?")
+        ->execute([$date !== '' ? $date : null, $poster['id']]);
+    return true;
+}
+
 /** Families whose rule a poster's confirmed tags break (e.g. no occasion). */
 function rule_hints(int $posterId, array $vocab): array
 {
