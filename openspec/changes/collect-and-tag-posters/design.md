@@ -88,7 +88,10 @@ safely without a library; can be added later.
 The prompt is generated from the active vocabulary (same structure as draft 2's `prompt.txt`), so
 editing tags changes the prompt; its hash is stored as the prompt version. Requests go through
 OpenRouter as in the model test (no JSON mode, low reasoning effort, `data_collection: deny`, lenient
-parser). A cron job every 15 minutes handles up to 5 waiting posters per run, staying far below 180 s;
+parser). A cron job every 15 minutes works through the waiting posters, 5 requests at a time. It starts
+no new ones after 100 s and waits at most 60 s for answers, staying below 180 s. A database lock keeps
+runs from overlapping, and a run ends early when a whole group fails, so an outage does not use up
+every poster's tries. Near the spending stop, only as many requests start together as the rest covers;
 "Suggest now" runs one request inside the page request. The monthly spending stop is checked against
 the sum of `ai_runs.cost` before each request. Default model `anthropic/claude-sonnet-5.5`.
 

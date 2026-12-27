@@ -125,4 +125,184 @@ final class AiSuggestionsTest extends DatabaseTestCase
 
         self::assertSame([$waiting], ai_due_posters());
     }
+
+    #[TestDox('Many uploads at once: one run works through all of them, a few at a time')]
+    public function testManyUploads(): void
+    {
+        for ($i = 0; $i < 12; $i++) {
+            $this->waitingPoster();
+        }
+        $sizes = [];
+
+        self::assertSame(12, ai_process_queue(null, self::service($sizes)));
+
+        self::assertSame([5, 5, 2], $sizes);
+        self::assertSame(12, self::countPosters('done'));
+    }
+
+    #[TestDox('Run nearly out of time: no further requests start, the rest waits for the next run')]
+    public function testOutOfTime(): void
+    {
+        $this->waitingPoster();
+        $sizes = [];
+
+        self::assertSame(0, ai_process_queue(microtime(true) - AI_QUEUE_SECONDS - 1, self::service($sizes)));
+
+        self::assertSame([], $sizes);
+        self::assertSame(1, self::countPosters('waiting'));
+    }
+
+    #[TestDox('Previous run still at work: the next one sends nothing')]
+    public function testRunsDoNotOverlap(): void
+    {
+        $this->waitingPoster();
+        $sizes = [];
+        $other = new \PDO('mysql:host=' . config('db.host') . ';dbname=' . config('db.name'), config('db.user'), config('db.pass'));
+        self::assertSame(1, (int)$other->query("SELECT GET_LOCK('" . AI_QUEUE_LOCK . "', 0)")->fetchColumn());
+
+        self::assertSame(0, ai_process_queue(null, self::service($sizes)));
+        $other->query("SELECT RELEASE_LOCK('" . AI_QUEUE_LOCK . "')")->fetchColumn();
+
+        self::assertSame([], $sizes);
+        self::assertSame(1, ai_process_queue(null, self::service($sizes)), 'the lock is free again');
+    }
+
+    #[TestDox('Spending limit close: only as many requests start as the rest of the money covers')]
+    public function testLimitWithinARun(): void
+    {
+        self::givenAiAnswer(self::givenPoster(), [], cost: 0.02);
+        save_setting('ai_monthly_limit', '0.10');
+        for ($i = 0; $i < 8; $i++) {
+            $this->waitingPoster();
+        }
+        $sizes = [];
+
+        ai_process_queue(null, self::service($sizes, cost: 0.02));
+
+        self::assertSame([4], $sizes);
+        self::assertSame(4, self::countPosters('waiting'));
+        self::assertLessThanOrEqual(0.1001, ai_month_cost());
+    }
+
+    #[TestDox('AI service down: the run stops after the first group and leaves the other posters untouched')]
+    public function testServiceDown(): void
+    {
+        for ($i = 0; $i < 7; $i++) {
+            $this->waitingPoster();
+        }
+        $calls = 0;
+
+        ai_process_queue(null, static function (array $jpegs) use (&$calls): array {
+            $calls++;
+            return array_map(static fn(): array => ['error' => 'HTTP 503', 'http' => 503], $jpegs);
+        });
+
+        self::assertSame(1, $calls);
+        self::assertSame(2, (int)db()->query('SELECT COUNT(*) FROM posters WHERE ai_tries = 0')->fetchColumn());
+    }
+
+    #[TestDox('One request fails: the others keep their suggestions, the failed one is tried again later')]
+    public function testOneOfManyFails(): void
+    {
+        $bad = $this->waitingPoster();
+        $good = $this->waitingPoster();
+
+        ai_process_queue(null, static fn(array $jpegs): array => [$bad => ['error' => 'HTTP 503'], $good => ['raw' => '{"title":"Nacht"}']]);
+
+        self::assertSame('done', find_poster($good)['ai_status']);
+        self::assertSame('waiting', find_poster($bad)['ai_status']);
+        self::assertGreaterThan(gmdate('Y-m-d H:i:s'), find_poster($bad)['ai_next_try_at']);
+    }
+
+    #[TestDox('Poster without an image file: it shows the reason and does not hold up the others')]
+    public function testMissingImage(): void
+    {
+        $missing = self::givenPoster(['ai_status' => 'waiting']);
+        $lost = $this->waitingPoster();
+        unlink(storage_path(poster_file($lost, 'large')['storage_key']));
+        $good = $this->waitingPoster();
+        $sizes = [];
+
+        ai_process_queue(null, self::service($sizes));
+
+        self::assertSame([1], $sizes);
+        self::assertSame(['failed', t('ai_no_image')], [find_poster($missing)['ai_status'], find_poster($missing)['ai_error']]);
+        self::assertSame('failed', find_poster($lost)['ai_status']);
+        self::assertSame('done', find_poster($good)['ai_status']);
+    }
+
+    #[TestDox('Many posters ahead: the page names their number and a wait that matches')]
+    public function testWaitWithManyAhead(): void
+    {
+        $first = self::givenPoster(['ai_status' => 'waiting']);
+        for ($i = 1; $i <= AI_PER_RUN; $i++) {
+            $last = self::givenPoster(['ai_status' => 'waiting']);
+        }
+
+        self::assertSame(t('ai_queued', ['ahead' => 0, 'minutes' => 15]), ai_wait_text(find_poster($first), null));
+        self::assertSame(t('ai_queued', ['ahead' => AI_PER_RUN, 'minutes' => 30]), ai_wait_text(find_poster($last), null));
+    }
+
+    #[TestDox('Requests on hold: the page gives the reason instead of a time')]
+    public function testWaitOnHold(): void
+    {
+        $text = ai_wait_text(find_poster(self::givenPoster(['ai_status' => 'waiting'])), t('ai_limit_reached'));
+
+        self::assertStringContainsString(t('ai_limit_reached'), $text);
+        self::assertStringNotContainsString('15', $text);
+    }
+
+    #[TestDox('Waiting after an error: the page shows the error and the time of the next try')]
+    public function testWaitAfterError(): void
+    {
+        $next = time() + 3600;
+        $poster = self::givenPoster(['ai_status' => 'waiting', 'ai_tries' => 1, 'ai_error' => 'HTTP 503',
+            'ai_next_try_at' => gmdate('Y-m-d H:i:s', $next)]);
+
+        self::assertSame(t('ai_retry_at', ['error' => 'HTTP 503', 'time' => date('H:i', $next)]), ai_wait_text(find_poster($poster), null));
+    }
+
+    #[TestDox('Request under way or broken off: the page says which')]
+    public function testWaitWhileRunning(): void
+    {
+        $now = self::givenPoster(['ai_status' => 'running']);
+        $broken = self::givenPoster(['ai_status' => 'running', 'updated_at' => '2026-12-01 10:00:00']);
+
+        self::assertSame(t('ai_running'), ai_wait_text(find_poster($now), null));
+        self::assertSame(t('ai_interrupted'), ai_wait_text(find_poster($broken), null));
+    }
+
+    #[TestDox('Cron job stopped: the page says since when instead of promising a time')]
+    public function testWaitWithoutCron(): void
+    {
+        $poster = find_poster(self::givenPoster(['ai_status' => 'waiting']));
+        $last = time() - 3 * 3600;
+        file_put_contents(var_dir() . '/cron-heartbeat.json', json_encode(['last' => $last]));
+        try {
+            self::assertSame(t('ai_cron_stopped', ['time' => date('d.m. H:i', $last)]), ai_wait_text($poster, null));
+        } finally {
+            unlink(var_dir() . '/cron-heartbeat.json');
+        }
+    }
+
+    private function waitingPoster(): int
+    {
+        $poster = self::givenPoster(['ai_status' => 'waiting']);
+        self::givenImage($poster, 40, 50);
+        return $poster;
+    }
+
+    /** Stands in for the AI service in a run; notes how many requests were sent together. */
+    private static function service(array &$sizes, float $cost = 0.02): callable
+    {
+        return static function (array $jpegs) use (&$sizes, $cost): array {
+            $sizes[] = count($jpegs);
+            return array_map(static fn(): array => ['raw' => '{"title":"Nacht"}', 'cost' => $cost], $jpegs);
+        };
+    }
+
+    private static function countPosters(string $aiStatus): int
+    {
+        return (int)db()->query("SELECT COUNT(*) FROM posters WHERE ai_status = '$aiStatus' AND id IN (SELECT poster_id FROM poster_files)")->fetchColumn();
+    }
 }

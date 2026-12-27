@@ -87,7 +87,7 @@ function page_poster(int $id): void
         'done' => t('ai_done', ['model' => (string)($ai['model'] ?? ''), 'confidence' => (string)($ai['confidence'] ?? '–')]),
         'failed' => t('ai_failed') . ': ' . (string)$p['ai_error'],
         'off' => t('ai_off'),
-        default => $p['status'] === 'tagged' ? t('ai_not_used') : t('ai_waiting') . ($p['ai_error'] ? ' (' . t('ai_last_error') . ': ' . $p['ai_error'] . ')' : ''),
+        default => $p['status'] === 'tagged' ? t('ai_not_used') : ai_wait_text($p, ai_blocked_reason()),
     };
     // The button sends the review form, so open changes are saved first. The hidden one before it keeps
     // the Enter key on "Save": browsers use a form's first button.
