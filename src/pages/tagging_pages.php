@@ -80,7 +80,8 @@ function page_poster(int $id): void
         default => $p['status'] === 'tagged' ? t('ai_not_used') : t('ai_waiting') . ($p['ai_error'] ? ' (' . t('ai_last_error') . ': ' . $p['ai_error'] . ')' : ''),
     };
     $o .= '<p>' . e($status) . '</p><form method="post" action="/poster/' . $id . '/suggest">' . csrf_field()
-        . '<button class="secondary small">' . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now')) . '</button></form></div>';
+        . '<button class="secondary small" data-busy="' . e(t('ai_busy')) . '">' . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now'))
+        . '</button></form></div><script src="/assets/busy.js" defer></script>';
 
     $hints = $reviewed ? rule_hints($id, $vocab) : [];
     if ($hints) {
