@@ -138,8 +138,8 @@ function page_inbox(): void
         return;
     }
     page(t('inbox'), '<div class="head"><h1>' . e(t('inbox')) . ' (' . $total . ')</h1>'
-        . '<a class="button" href="/upload">' . e(t('upload')) . '</a></div>'
-        . ($total > 1 ? '<p><a class="button secondary small" href="/inbox?select=1&amp;page=' . $page . '">' . e(t('series_define')) . '</a></p>' : '')
+        . ($total > 1 ? '<a class="button secondary small" href="/inbox?select=1&amp;page=' . $page . '">' . e(t('series_define')) . '</a>'
+            : '<a class="button small" href="/upload">' . e(t('upload')) . '</a>') . '</div>'
         . poster_grid($posters) . pager('/inbox', [], $page, $total));
 }
 

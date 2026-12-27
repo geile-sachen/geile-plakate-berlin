@@ -33,6 +33,18 @@ final class DesignPageTest extends WebTestCase
         self::assertSame('/login', $this->get('/design')->header('Location'));
     }
 
+    #[TestDox('Switch the language: found in the menu when signed in, at the bottom of the sign-in page otherwise')]
+    public function testLanguage(): void
+    {
+        $this->signedInOwner();
+        $page = $this->get('/inbox')->body;
+        self::assertSame(1, preg_match('~<div id="more".*?</div>~s', $page, $menu));
+        self::assertStringContainsString('href="/lang?to=en&amp;back=%2Finbox"', $menu[0]);
+        self::assertSame(1, substr_count($page, '/lang?'));
+        $this->signOut();
+        self::assertStringContainsString('<footer><a href="/lang?to=en&amp;back=%2Flogin"', $this->get('/login')->body);
+    }
+
     #[TestDox('Where am I: the menu marks the open page')]
     public function testCurrentPage(): void
     {

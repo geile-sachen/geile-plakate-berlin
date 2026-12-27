@@ -28,6 +28,13 @@ The owner SHALL be able to see all building blocks of the private app on one pag
 - **WHEN** someone who is not signed in opens the address of the overview
 - **THEN** they are sent to the sign-in page
 
+### Requirement: Language in the menu
+The language switch SHALL be in the menu under "More", and at the bottom of pages that have no menu.
+
+#### Scenario: Switch the language
+- **WHEN** the signed-in owner opens "More" on the Inbox
+- **THEN** it offers the other language and leads back to the Inbox
+
 ### Requirement: Menu shows the open page
 The menu SHALL mark the page that is open.
 

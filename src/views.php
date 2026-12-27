@@ -27,16 +27,17 @@ function page(string $title, string $body, bool $nav = true): void
         . '<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"><link rel="apple-touch-icon" href="/assets/icon-192.png">'
         . '<meta name="apple-mobile-web-app-capable" content="yes"></head><body>';
     $here = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    $switch = '<a href="/lang?to=' . $other . '&amp;back=' . e(rawurlencode($here)) . '" lang="' . $other . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a>';
     if ($user !== null) {
-        echo menu($here) . upload_bar();
+        echo menu($here, $switch) . upload_bar();
     }
     echo '<main>' . $body . '</main>'
-        . '<footer><a href="/lang?to=' . $other . '&amp;back=' . e(rawurlencode($here)) . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a></footer>'
+        . ($user === null ? '<footer>' . $switch . '</footer>' : '')
         . '</body></html>';
 }
 
 /** Header of the private app: the four daily pages, everything else under "More". */
-function menu(string $here): string
+function menu(string $here, string $languageSwitch): string
 {
     $link = static function (string $path, string $text) use ($here): string {
         $current = $here === $path ? ' aria-current="page"' : (str_starts_with($here, $path . '/') ? ' aria-current="true"' : '');
@@ -45,7 +46,7 @@ function menu(string $here): string
     return '<header class="bar"><a href="/inbox" class="brand">geileplakate</a><nav>'
         . $link('/inbox', 'inbox') . $link('/tagged', 'tagged') . $link('/upload', 'upload') . $link('/vocabulary', 'vocabulary') . '</nav>'
         . '<button type="button" class="more" popovertarget="more">' . e(t('more')) . '</button>'
-        . '<div id="more" class="menu" popover>' . $link('/settings', 'settings') . $link('/account', 'account')
+        . '<div id="more" class="menu" popover>' . $link('/settings', 'settings') . $link('/account', 'account') . $languageSwitch
         . '<form method="post" action="/logout">' . csrf_field() . '<button>' . e(t('sign_out')) . '</button></form></div></header>';
 }
 

@@ -247,7 +247,7 @@ function page_vocabulary(): void
     }
     $proposals = count(open_proposals());
     $o = flash() . '<div class="head"><h1>' . e(t('vocabulary')) . '</h1>'
-        . '<a class="button secondary" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></div>';
+        . '<a class="button secondary small" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></div>';
     $o .= '<details class="family"><summary><b>' . e(t('visible_groups')) . '</b></summary><p>' . e(t('visible_groups_hint')) . '</p>'
         . '<form method="post" action="/vocabulary/visible" class="stack">' . csrf_field() . '<div class="chips">';
     foreach (vocabulary() as $f) {

@@ -9,8 +9,8 @@ without showing which page is open.
 - A small set of base values for colours, font sizes, distances and corners. The stylesheet uses only these.
 - One look for each building block: buttons, fields, tags, poster tiles and series, messages, progress,
   expandable rows and the header.
-- A calmer header: the four daily pages stay visible, the open one is marked, and settings, account and
-  sign-out are under "More".
+- A calmer header: the four daily pages stay visible, the open one is marked, and settings, account,
+  language and sign-out are under "More".
 - An overview page with all building blocks, linked from the settings, so the look can be judged in one place.
 
 The public website is not part of this. It gets its own design.

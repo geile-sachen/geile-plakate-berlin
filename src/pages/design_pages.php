@@ -18,7 +18,7 @@ function page_design(): void
         $colours .= '<li><i class="' . $name . '"></i>' . e(t('colour_' . $name)) . '</li>';
     }
     $type = '';
-    foreach (['title' => '28', 'large' => '20', 'text' => '16', 'small' => '14'] as $name => $px) {
+    foreach (['title' => '24', 'large' => '20', 'text' => '16', 'small' => '14'] as $name => $px) {
         $type .= '<p class="type-' . $name . '">' . e(t('type_' . $name)) . ' · ' . $px . '</p>';
     }
     $spaces = '<ul class="spaces">';
