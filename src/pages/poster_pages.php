@@ -49,18 +49,34 @@ function page_upload(?int $replaceId = null): void
     $action = $replaceId !== null ? '/poster/' . $replaceId . '/replace' : '/upload';
     $title = $replaceId !== null ? t('replace_image') : t('upload');
     $body = '<h1>' . e($title) . '</h1>'
-        . '<form id="upload" method="post" action="' . e($action) . '" enctype="multipart/form-data" class="stack"'
-        . ' data-max="' . ini_bytes('upload_max_filesize') . '" data-texts="' . e(json_encode(array_combine(
-            ['waiting', 'preparing', 'sending', 'done', 'duplicate', 'failed', 'retry', 'open', 'too_large'],
-            array_map('t', ['upload_waiting', 'upload_preparing', 'upload_sending', 'upload_done', 'upload_duplicate', 'upload_failed', 'upload_retry', 'upload_open', 'upload_too_large'])
-        ), JSON_UNESCAPED_UNICODE)) . '">'
+        . '<form id="upload" method="post" action="' . e($action) . '" enctype="multipart/form-data" class="stack">'
         . csrf_field()
         . '<label class="drop">' . e(t($replaceId === null ? 'upload_pick' : 'upload_pick_one'))
         . '<input type="file" name="files" accept="image/*,.heic,.heif"' . ($replaceId === null ? ' multiple' : '') . '></label>'
         . '<noscript><p class="error">' . e(t('upload_needs_js')) . '</p></noscript>'
-        . '</form><ul id="queue" class="queue"></ul>'
-        . '<script src="/assets/vendor/exifr-lite-7.1.3.js"></script><script src="/assets/upload.js"></script>';
+        . '</form><ul id="queue" class="queue"></ul>';
     page($title, $body);
+}
+
+/** Tells assets/upload.js by checksum whether a photo is here already, before it is sent. */
+function page_upload_known(): void
+{
+    require_login();
+    $id = find_duplicate(strtolower((string)($_GET['sha256'] ?? '')));
+    json_reply(['poster' => $id, 'url' => $id !== null ? '/poster/' . $id : null]);
+}
+
+/** Total progress of the uploads and the script that goes on with them; part of every page. */
+function upload_bar(): string
+{
+    $keys = ['waiting', 'preparing', 'sending', 'done', 'duplicate', 'failed', 'retry', 'remove', 'open', 'too_large', 'network',
+        'signed_out', 'unreadable', 'total', 'finished', 'some_failed', 'saving', 'stay', 'leave', 'details', 'inbox'];
+    $texts = array_combine($keys, array_map(static fn(string $k): string => t('upload_' . $k), $keys));
+    return '<div id="uploads" class="uploads" hidden data-max="' . ini_bytes('upload_max_filesize')
+        . '" data-texts="' . e(json_encode($texts, JSON_UNESCAPED_UNICODE)) . '">'
+        . '<progress max="1" value="0" aria-label="' . e(t('upload_progress')) . '"></progress>'
+        . '<p class="text" role="status"></p></div>'
+        . '<script src="' . e(asset('upload.js')) . '" defer></script>';
 }
 
 function poster_grid(array $posters): string

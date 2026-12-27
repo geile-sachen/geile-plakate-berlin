@@ -19,7 +19,8 @@ with `Require all denied`.
 **Non-Goals:**
 - No framework, no JavaScript build step, no background workers.
 - No multi-user roles; the data model allows more users later but the UI has one owner.
-- No offline upload queue in this change (the PWA only needs to be installable and fast).
+- No upload while the app is closed or in the background (Safari does not support it). The queue of picked
+  photos is kept on the device and goes on whenever a page of the app is open.
 
 ## Decisions
 
@@ -56,6 +57,19 @@ original. The server re-encodes every received copy with GD (decode and encode a
 drops metadata) and checks size and type. If the browser could not make a copy, the server makes it
 from JPEG/PNG/WebP originals. Duplicate detection uses a SHA-256 of the original. Alternative:
 server-only resizing; rejected because HEIC is common and GD cannot decode it.
+
+### Upload queue
+Picked photos are copied into the browser's IndexedDB and `assets/upload.js` runs on every page of the
+private area, so whichever page is open goes on sending. Things to know when changing it:
+- Photos are stored as plain bytes: Safari refuses to store files in private windows.
+- Before a page is left, its open transactions are aborted. Safari may keep the old page asleep, and an
+  unfinished transaction there blocks the next page (seen in WebKitGTK 2.52).
+- A photo broken off by leaving the page is sent again. The checksum question before sending
+  (`/upload/known`) and a database lock per photo keep it from becoming two posters.
+- A Web Lock lets only one tab send; the tabs tell each other about progress.
+
+Alternative: sending from a service worker; rejected because Safari has no background fetch and stops
+service workers soon after the page is gone.
 
 ### Metadata
 Date, GPS and orientation are read in the browser with the small MIT-licensed `exifr` library

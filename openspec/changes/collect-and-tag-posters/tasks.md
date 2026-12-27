@@ -20,6 +20,8 @@
 - [ ] 3.3 Inbox and Tagged lists with thumbnails, protected file delivery; verify files are not reachable without a session
 - [x] 3.4 Replace image and delete poster; verify tags remain after replace and files are gone after delete
 - [x] 3.5 Check on the owner's phone whether GPS survives the browser upload and record the result in `docs/setup.md`
+- [x] 3.6 Keep the upload going across pages, with total progress at the top (scenarios "Leaving the upload page", "Known photo", "Same file sent twice at once"); browser behaviour checked by hand in Chromium and WebKitGTK
+- [ ] 3.7 Manual check by the owner: upload a batch on the iPhone and on the Mac, open other pages meanwhile, close and reopen the app
 
 ## 4. Vocabulary
 
