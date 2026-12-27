@@ -34,5 +34,6 @@ require __DIR__ . '/pages/designer_pages.php';
 require __DIR__ . '/pages/publishing_pages.php';
 require __DIR__ . '/pages/series_pages.php';
 require __DIR__ . '/pages/backup_pages.php';
+require __DIR__ . '/pages/design_pages.php';
 
 date_default_timezone_set('Europe/Berlin');

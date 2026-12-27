@@ -78,7 +78,7 @@ function page_poster(int $id): void
     $large = poster_file($id, 'large');
     $reviewed = $p['reviewed_at'] !== null;
 
-    $o = flash() . '<p><a href="/' . ($p['status'] === 'tagged' ? 'tagged' : 'inbox') . '">← '
+    $o = flash() . '<p class="back-link"><a href="/' . ($p['status'] === 'tagged' ? 'tagged' : 'inbox') . '">← '
         . e(t($p['status'] === 'tagged' ? 'tagged' : 'inbox')) . '</a></p>'
         . '<h1>' . e(poster_text_value($p, $ai, 'title') ?: ('#' . $id)) . '</h1>';
 
@@ -224,7 +224,7 @@ function page_tagged(): void
         }
         $o .= '</div></fieldset>';
     }
-    $o .= '<p><button>' . e(t('filter_apply')) . '</button> <a href="/tagged">' . e(t('filter_reset')) . '</a></p></form></details>'
+    $o .= '<p class="actions"><button>' . e(t('filter_apply')) . '</button><a class="button secondary" href="/tagged">' . e(t('filter_reset')) . '</a></p></form></details>'
         . poster_grid(list_posters('tagged', $selected, $page)) . pager('/tagged', $selected ? ['tag' => $selected] : [], $page, $total);
     page(t('tagged'), $o);
 }
@@ -315,7 +315,7 @@ function page_vocabulary_tag(int $id): void
         }
         redirect('/vocabulary/tag/' . $id);
     }
-    $o = flash() . '<p><a href="/vocabulary">← ' . e(t('vocabulary')) . '</a></p><h1><code>' . e($t['tag_key']) . '</code></h1>';
+    $o = flash() . '<p class="back-link"><a href="/vocabulary">← ' . e(t('vocabulary')) . '</a></p><h1><code>' . e($t['tag_key']) . '</code></h1>';
     if ($t['merged_into'] !== null) {
         $o .= '<p class="hint">' . e(t('was_merged')) . ' <a href="/vocabulary/tag/' . (int)$t['merged_into'] . '">→</a></p>';
         page($t['tag_key'], $o);
@@ -383,7 +383,7 @@ function page_proposals(): void
         }
         $tagOpts .= '</optgroup>';
     }
-    $o = flash() . '<p><a href="/vocabulary">← ' . e(t('vocabulary')) . '</a></p><h1>' . e(t('proposals')) . '</h1>';
+    $o = flash() . '<p class="back-link"><a href="/vocabulary">← ' . e(t('vocabulary')) . '</a></p><h1>' . e(t('proposals')) . '</h1>';
     $list = open_proposals();
     if (!$list) {
         $o .= '<p>' . e(t('list_empty')) . '</p>';
@@ -439,6 +439,7 @@ function page_settings(): void
         . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
         . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
         . '<button>' . e(t('save')) . '</button></form>'
-        . '<p class="actions"><a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a></p>';
+        . '<p class="actions"><a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a>'
+        . ' <a class="button secondary" href="/design">' . e(t('design')) . '</a></p>';
     page(t('settings'), $o);
 }

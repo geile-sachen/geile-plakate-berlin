@@ -158,6 +158,11 @@ abstract class WebTestCase extends DatabaseTestCase
         return $csrf;
     }
 
+    protected function signOut(): void
+    {
+        unset($this->cookies['gp_session']);
+    }
+
     /** The hidden csrf field of the form on a page. */
     protected static function csrfFrom(Response $page): string
     {

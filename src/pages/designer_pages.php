@@ -39,7 +39,7 @@ function page_designer(int $id): void
         }
         http_response_code(422);
     }
-    page(t('designers'), '<p><a href="/designers">← ' . e(t('designers')) . '</a></p><h1>' . e(find_designer($id)['name']) . '</h1>'
+    page(t('designers'), '<p class="back-link"><a href="/designers">← ' . e(t('designers')) . '</a></p><h1>' . e(find_designer($id)['name']) . '</h1>'
         . ($error !== null ? '<p class="error" role="alert">' . e($error) . '</p>' : '')
         . '<form method="post" action="/designers/' . $id . '" class="stack">' . csrf_field()
         . '<label>' . e(t('designer_name')) . '<input name="name" maxlength="190" value="' . e($designer['name']) . '" required></label>'
