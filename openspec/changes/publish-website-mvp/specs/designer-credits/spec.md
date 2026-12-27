@@ -76,3 +76,10 @@ Designers and organisers SHALL appear as ticked chips; unticking one and saving 
 #### Scenario: Two links
 - **WHEN** the owner enters a website and an Instagram link for a designer
 - **THEN** both are kept, and the first one is the main link
+
+### Requirement: Posters on the page of a designer or organiser
+The page of a designer or organiser SHALL list all posters credited to them, newest photo first. Each picture SHALL open full screen with zoom, so the owner can check the credit; each name SHALL lead to the poster.
+
+#### Scenario: Checking an organiser
+- **WHEN** the owner opens the organiser SO36, credited on two posters
+- **THEN** both posters are listed, and tapping one shows it full screen

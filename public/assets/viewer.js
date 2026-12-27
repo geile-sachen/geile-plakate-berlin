@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A poster full screen with zoom. Without this script the link opens the image.
+// A poster full screen with zoom, for every .enlarge link on the page. Without this script the link opens the image.
 'use strict';
 (function () {
-  const link = document.querySelector('.enlarge');
   const viewer = document.querySelector('.viewer');
-  if (!link || !viewer || !viewer.showModal) return;
+  if (!viewer || !viewer.showModal) return;
   const image = viewer.querySelector('img');
   const MAX = 8;
   const fingers = new Map();
@@ -39,8 +38,9 @@
     return { x: (p[0].x + q.x) / 2, y: (p[0].y + q.y) / 2, d: Math.hypot(p[0].x - q.x, p[0].y - q.y) };
   }
 
-  link.addEventListener('click', function (event) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('.enlarge');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     image.src = link.href;
     fingers.clear();
