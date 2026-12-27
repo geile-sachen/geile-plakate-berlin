@@ -245,16 +245,42 @@ function posters_where(string $status, array $tagIds): string
         AND pt.confirmed = 1 AND pt.tag_id IN (' . implode(',', $tagIds) . ')) = ' . count($tagIds) : '');
 }
 
-function count_posters(string $status, array $tagIds = []): int
+/**
+ * SQL for what makes one entry of a list. A series is one entry once it is
+ * tagged, because it is published as one; in the Inbox each motif is tagged by itself.
+ */
+function list_entry(string $status): string
 {
-    return (int)db()->query('SELECT COUNT(*) FROM posters p WHERE ' . posters_where($status, $tagIds))->fetchColumn();
+    return $status === 'tagged' ? "COALESCE(CONCAT('series ', p.series_id), p.id)" : 'p.id';
 }
 
-/** One page of posters, newest first, with their thumbnail key. */
+function count_posters(string $status, array $tagIds = []): int
+{
+    return (int)db()->query('SELECT COUNT(DISTINCT ' . list_entry($status) . ') FROM posters p WHERE ' . posters_where($status, $tagIds))->fetchColumn();
+}
+
+/**
+ * One page of entries, newest first, with their thumbnail key. A series is
+ * represented by its first motif that matches. For motifs, series_place,
+ * series_size, series_ready and series_public tell about the whole series.
+ */
 function list_posters(string $status, array $tagIds = [], int $page = 1): array
 {
-    return db()->query("SELECT p.*, f.storage_key AS thumb_key FROM posters p
+    $entry = list_entry($status);
+    $motifs = 'SELECT COUNT(*) FROM posters m WHERE m.series_id = p.series_id';
+    return db()->query("SELECT p.*, f.storage_key AS thumb_key, ($motifs) AS series_size,
+            ($motifs AND (m.series_sort, m.id) <= (p.series_sort, p.id)) AS series_place,
+            ($motifs AND m.status = 'tagged') AS series_ready, ($motifs AND m.is_public = 1) AS series_public
+        FROM (SELECT p.*, ROW_NUMBER() OVER (PARTITION BY $entry ORDER BY p.series_sort, p.id) AS nth,
+                MAX(p.created_at) OVER (PARTITION BY $entry) AS newest
+            FROM posters p WHERE " . posters_where($status, $tagIds) . ") p
         LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
-        WHERE " . posters_where($status, $tagIds) . ' ORDER BY p.created_at DESC, p.id DESC
-        LIMIT ' . LIST_PAGE . ' OFFSET ' . (max(1, $page) - 1) * LIST_PAGE)->fetchAll();
+        WHERE p.nth = 1 ORDER BY p.newest DESC, p.id DESC
+        LIMIT " . LIST_PAGE . ' OFFSET ' . (max(1, $page) - 1) * LIST_PAGE)->fetchAll();
+}
+
+/** What the owner's pages call a poster. */
+function poster_name(array $poster): string
+{
+    return $poster['title'] ?: '#' . $poster['id'];
 }

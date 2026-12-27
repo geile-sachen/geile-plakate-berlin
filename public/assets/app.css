@@ -114,3 +114,11 @@ form.inline input { flex: 1 1 8rem; padding: .5rem; }
 .grid form { margin: .3rem 0 0; }
 .grid form button { width: 100%; min-height: 44px; }
 button:disabled { opacity: .4; cursor: default; }
+.grid a, .grid .select { position: relative; }
+.grid .select { display: block; font-weight: 400; cursor: pointer; }
+.grid .select input { position: absolute; top: .4rem; right: .4rem; width: 28px; height: 28px; margin: 0; }
+.grid .select:has(input:checked) img { outline: 4px solid var(--fg); outline-offset: -4px; }
+.grid .badge { position: absolute; top: .4rem; left: .4rem; padding: .1rem .5rem; border-radius: 999px; font-size: .75rem; background: #000c; color: #fff; }
+.grid .stacked { padding: 0 10px 0 0; }
+.grid .stacked img { margin-bottom: 14px; box-shadow: 4px 4px 0 -1px var(--bg), 5px 5px 0 0 var(--muted), 9px 9px 0 -1px var(--bg), 10px 10px 0 0 var(--muted); }
+.savebar .button { flex: 1; display: grid; place-items: center; }

@@ -107,8 +107,10 @@ phone), create new recovery codes and sign out other devices.
   offered while typing. **Edit names and links** changes a name on all its posters and adds a website.
 - **Date photographed**: filled from the photo. If the photo has no date, the field is empty; enter
   the date if you know it. An upload date is never published.
-- **Series**: links posters whose motifs belong together, such as one campaign. **Add** a motif,
-  **Move forward** changes the order, **Remove** takes it out. The website will show a series as one
+- **Inbox > Make a series**: select posters whose motifs belong together, such as one campaign, and link
+  them. Then tag each motif; after **Done, next** the next motif of the same series opens. Tagged shows
+  the series as one entry with its progress.
+- **Series** on a poster or in Tagged: **Add** a motif, **Move forward** changes the order, **Remove** takes it out. The website will show a series as one
   entry to browse through.
   Motifs that lack them take over the occasion, designers, venue and organiser from each other.
 - **Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
@@ -127,6 +129,9 @@ The public website does not exist yet. Publishing already prepares posters for i
 
 - A poster marked as done has a **Publish …** button. It opens a page with everything visitors will
   see and a list of what is missing. **Publish** gives the poster its permanent number.
+- A series is published and taken down as a whole, on its page. All its motifs must be done first. A motif
+  added later is published by pressing **Publish series** again. To hide a single motif, remove it from the
+  series and then take it down.
 - Later corrections to texts, tags, designers, date or image apply at once. There is no need to
   publish again.
 - **Take down** hides a poster from visitors. It keeps its number, also when it is published again.

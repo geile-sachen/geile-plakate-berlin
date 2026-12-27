@@ -5,6 +5,31 @@
 
 declare(strict_types=1);
 
+/** Links the posters selected in the Inbox. */
+function page_series_define(): void
+{
+    require_login();
+    if (!is_post()) {
+        redirect('/inbox?select=1');
+    }
+    require_csrf();
+    $ids = array_values(array_filter(array_unique(array_map(intval(...), (array)($_POST['posters'] ?? []))),
+        static fn($id) => find_poster($id) !== null));
+    if (count($ids) < 2) {
+        flash(t('series_define_too_few'));
+        redirect('/inbox?select=1');
+    }
+    flash(series_saved(link_series($ids)));
+    redirect('/poster/' . $ids[0] . '/series');
+}
+
+/** @param list<string> $taken names from SHARED_FACTS */
+function series_saved(array $taken): string
+{
+    $names = ['occasion' => t('series_occasion'), 'designers' => t('designers'), 'venue' => t('field_venue'), 'organiser' => t('field_organiser')];
+    return t('saved') . ($taken ? ' ' . t('series_taken', ['facts' => implode(', ', array_map(static fn($name) => $names[$name], $taken))]) : '');
+}
+
 function page_poster_series(int $id): void
 {
     require_login();
@@ -23,16 +48,16 @@ function page_poster_series(int $id): void
                 default => null,
             };
         }
-        $names = ['occasion' => t('series_occasion'), 'designers' => t('designers'), 'venue' => t('field_venue'), 'organiser' => t('field_organiser')];
-        flash(t('saved') . ($taken ? ' ' . t('series_taken', ['facts' => implode(', ', array_map(static fn($name) => $names[$name], $taken))]) : ''));
+        flash(series_saved($taken));
         redirect('/poster/' . $id . '/series');
     }
     $motifs = series_motifs($poster);
-    $o = flash() . '<p><a href="/poster/' . $id . '">← ' . e(t('publish_back')) . '</a></p><h1>' . e(t('series')) . '</h1><p>' . e(t('series_intro')) . '</p>';
+    $o = flash() . '<p><a href="' . ($motifs ? '/tagged">← ' . e(t('tagged')) : '/poster/' . $id . '">← ' . e(t('publish_back'))) . '</a></p><h1>' . e(t('series')) . '</h1>'
+        . ($motifs ? '' : '<p>' . e(t('series_intro')) . '</p>');
     if ($motifs) {
-        $o .= '<ol class="grid">';
+        $o .= series_publishing_box($id, $motifs) . '<ol class="grid">';
         foreach ($motifs as $i => $m) {
-            $o .= '<li>' . motif_link($m, ($i + 1) . ' / ' . count($motifs))
+            $o .= '<li>' . motif_link($m, ($i + 1) . ' / ' . count($motifs) . ($m['status'] === 'tagged' ? ' ✓' : ''))
                 . motif_button($id, $m, 'forward', t('series_forward'), $i === 0) . motif_button($id, $m, 'remove', t('series_remove')) . '</li>';
         }
         $o .= '</ol>';
@@ -45,7 +70,8 @@ function page_poster_series(int $id): void
         LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
         WHERE p.id NOT IN ($own) ORDER BY p.created_at DESC, p.id DESC
         LIMIT " . LIST_PAGE . ' OFFSET ' . ($page - 1) * LIST_PAGE)->fetchAll();
-    $o .= '<h2>' . e(t('series_add')) . '</h2>';
+    // On a finished series the long list of other posters is in the way.
+    $o .= '<details class="filter"' . (!$motifs || isset($_GET['page']) ? ' open' : '') . '><summary>' . e(t('series_add')) . '</summary>';
     if (!$others) {
         $o .= '<p>' . e(t('list_empty')) . '</p>';
     }
@@ -53,21 +79,21 @@ function page_poster_series(int $id): void
     foreach ($others as $m) {
         $o .= '<li>' . motif_link($m, $m['series_id'] !== null ? t('series') : '') . motif_button($id, $m, 'link', t('series_link')) . '</li>';
     }
-    page(t('series'), $o . '</ul>' . pager('/poster/' . $id . '/series', [], $page, $total));
+    page(t('series'), $o . '</ul>' . pager('/poster/' . $id . '/series', [], $page, $total) . '</details>');
 }
 
 function motif_link(array $motif, string $note): string
 {
     return '<a href="/poster/' . (int)$motif['id'] . '">'
         . ($motif['thumb_key'] ? '<img src="/file/' . e($motif['thumb_key']) . '" alt="" loading="lazy">' : '')
-        . '<span>' . ($note !== '' ? e($note) . ' · ' : '') . e($motif['title'] ?: '#' . $motif['id']) . '</span></a>';
+        . '<span>' . ($note !== '' ? e($note) . ' · ' : '') . e(poster_name($motif)) . '</span></a>';
 }
 
 function motif_button(int $posterId, array $motif, string $action, string $label, bool $disabled = false): string
 {
     return '<form method="post" action="/poster/' . $posterId . '/series">' . csrf_field()
         . '<input type="hidden" name="action" value="' . $action . '"><input type="hidden" name="motif" value="' . (int)$motif['id'] . '">'
-        . '<button class="secondary small"' . ($disabled ? ' disabled' : '') . ' aria-label="' . e($label . ': ' . ($motif['title'] ?: '#' . $motif['id'])) . '">'
+        . '<button class="secondary small"' . ($disabled ? ' disabled' : '') . ' aria-label="' . e($label . ': ' . poster_name($motif)) . '">'
         . e($label) . '</button></form>';
 }
 

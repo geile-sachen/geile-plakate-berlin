@@ -159,8 +159,11 @@ function rule_hints(int $posterId, array $vocab): array
 /** The newest other poster in the Inbox, or null. */
 function next_inbox_poster(int $afterId): ?int
 {
-    $st = db()->prepare("SELECT id FROM posters WHERE status = 'inbox' AND id <> ? ORDER BY created_at DESC, id DESC LIMIT 1");
-    $st->execute([$afterId]);
+    // The rest of the series comes first, so that a series is finished in one go.
+    $seriesId = (int)(find_poster($afterId)['series_id'] ?? 0);
+    $st = db()->prepare("SELECT id FROM posters WHERE status = 'inbox' AND id <> ?
+        ORDER BY IF(series_id = ?, series_sort, 65535), created_at DESC, id DESC LIMIT 1");
+    $st->execute([$afterId, $seriesId]);
     $id = $st->fetchColumn();
     return $id === false ? null : (int)$id;
 }

@@ -108,4 +108,126 @@ final class PosterSeriesPageTest extends WebTestCase
 
         self::assertNull(find_poster($a)['series_id']);
     }
+
+    #[TestDox('Define a series in the Inbox: select posters, link them, see the mark')]
+    public function testSelectInTheInbox(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b, $c] = [self::givenPoster(), self::givenPoster(), self::givenPoster()];
+        self::assertStringContainsString('href="/inbox?select=1', $this->get('/inbox')->body);
+        self::assertStringContainsString("name=\"posters[]\" value=\"$b\"", $this->get('/inbox?select=1')->body);
+
+        $answer = $this->post('/series', ['csrf' => $csrf, 'posters[0]' => (string)$a, 'posters[1]' => (string)$b]);
+
+        self::assertSame("/poster/$a/series", $answer->header('Location'));
+        self::assertCount(2, series_motifs(find_poster($a)));
+        self::assertNull(find_poster($c)['series_id']);
+        $inbox = $this->get('/inbox')->body;
+        self::assertStringContainsString('Serie 1/2', $inbox);
+        self::assertStringContainsString('Serie 2/2', $inbox);
+    }
+
+    #[TestDox('Fewer than two selected, or no form token: no series')]
+    public function testSelectTooFew(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b] = [self::givenPoster(), self::givenPoster()];
+
+        self::assertSame('/inbox?select=1', $this->post('/series', ['csrf' => $csrf, 'posters[0]' => (string)$a])->header('Location'));
+        self::assertSame(400, $this->post('/series', ['posters[0]' => (string)$a, 'posters[1]' => (string)$b])->status);
+
+        self::assertSame(0, self::countRows('series'));
+    }
+
+    #[TestDox('Series in the Tagged list: one entry that opens the series')]
+    public function testOneEntryInTagged(): void
+    {
+        $this->signedInOwner();
+        [$a, $b] = [self::givenReviewedPoster(), self::givenPoster()];
+        link_posters($a, $b);
+
+        $page = $this->get('/tagged')->body;
+
+        self::assertStringContainsString("href=\"/poster/$a/series\"", $page);
+        self::assertStringContainsString('2 Motive, 1 fertig', $page);
+        self::assertStringNotContainsString("href=\"/poster/$a\"", $page);
+    }
+
+    #[TestDox('Publish a series: one step, numbers in the order of the motifs')]
+    public function testPublishSeries(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b] = [self::givenReviewedPoster(['title' => 'Eins']), self::givenReviewedPoster(['title' => 'Zwei'])];
+        link_posters($b, $a);
+        self::assertStringContainsString("/poster/$a/publish", $this->get("/poster/$a/series")->body);
+        $preview = $this->get("/poster/$a/publish")->body;
+        self::assertStringContainsString('Eins', $preview);
+        self::assertStringContainsString('Zwei', $preview);
+
+        $answer = $this->post("/poster/$a/publish", ['csrf' => $csrf]);
+
+        self::assertSame("/poster/$a/series", $answer->header('Location'));
+        self::assertEquals([1, 2], [find_poster($b)['public_no'], find_poster($a)['public_no']]);
+        self::assertStringContainsString('2 Motive, veröffentlicht', $this->get('/tagged')->body);
+    }
+
+    #[TestDox('Unfinished motif: the series cannot be published, also not by a direct request')]
+    public function testPublishUnfinishedSeries(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b] = [self::givenReviewedPoster(), self::givenPoster(['title' => 'Offen'])];
+        link_posters($a, $b);
+
+        self::assertStringNotContainsString("/poster/$a/publish", $this->get("/poster/$a/series")->body);
+        self::assertStringNotContainsString("/poster/$a/publish", $this->get("/poster/$a")->body);
+        self::assertStringContainsString('Offen', $this->get("/poster/$a/publish")->body);
+        self::assertSame(422, $this->post("/poster/$a/publish", ['csrf' => $csrf])->status);
+        self::assertSame(0, (int)find_poster($a)['is_public']);
+    }
+
+    #[TestDox('Motif found later: publishing again adds it and keeps the other numbers')]
+    public function testLaterMotif(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b, $c] = [self::givenReviewedPoster(), self::givenReviewedPoster(), self::givenReviewedPoster()];
+        link_posters($a, $b);
+        $this->post("/poster/$a/publish", ['csrf' => $csrf]);
+        link_posters($a, $c);
+        self::assertStringContainsString('3 Motive, 2 veröffentlicht', $this->get('/tagged')->body);
+
+        $this->post("/poster/$a/publish", ['csrf' => $csrf]);
+
+        self::assertEquals([1, 2, 3], array_column(series_motifs(find_poster($a)), 'public_no'));
+        self::assertEquals([1, 1, 1], array_column(series_motifs(find_poster($a)), 'is_public'));
+    }
+
+    #[TestDox('One motif without photo: the others stay unpublished, the page says which one')]
+    public function testMotifWithoutPhoto(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b] = [self::givenReviewedPoster(), self::givenPoster(['status' => 'tagged', 'title' => 'Ohne Foto'])];
+        link_posters($a, $b);
+
+        $answer = $this->post("/poster/$a/publish", ['csrf' => $csrf]);
+
+        self::assertSame(422, $answer->status);
+        self::assertMatchesRegularExpression('~role="alert">[^<]*Ohne Foto~', $answer->body);
+        self::assertEquals([0, 0], array_column(series_motifs(find_poster($a)), 'is_public'));
+        self::assertNull(find_poster($a)['public_no']);
+    }
+
+    #[TestDox('Take a series down: all motifs in one step')]
+    public function testTakeDownSeries(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b] = [self::givenReviewedPoster(), self::givenReviewedPoster()];
+        link_posters($a, $b);
+        $this->post("/poster/$a/publish", ['csrf' => $csrf]);
+        self::assertStringContainsString("/poster/$a/take-down", $this->get("/poster/$a/series")->body);
+
+        $this->post("/poster/$b/take-down", ['csrf' => $csrf]);
+
+        self::assertEquals([0, 0], array_column(series_motifs(find_poster($a)), 'is_public'));
+        self::assertEquals([1, 2], array_column(series_motifs(find_poster($a)), 'public_no'));
+    }
 }
