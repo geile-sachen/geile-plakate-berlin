@@ -11,7 +11,19 @@ For every new poster the app SHALL ask the configured model once, using the curr
 
 #### Scenario: New upload
 - **WHEN** a photo is uploaded and the AI step is switched on
-- **THEN** within about 15 minutes the poster shows AI suggestions, without the owner doing anything
+- **THEN** the next run, at most about 15 minutes later, fetches its suggestions without the owner doing anything, unless more posters are waiting than one run can handle
+
+#### Scenario: Many uploads at once
+- **WHEN** 12 posters are waiting and a run starts
+- **THEN** all 12 have suggestions after that run, with at most 5 requests at the same time
+
+#### Scenario: Run nearly out of time
+- **WHEN** a run has used up its time and posters are still waiting
+- **THEN** it starts no further requests, and the rest waits for the next run
+
+#### Scenario: Previous run still at work
+- **WHEN** a run starts while the previous one is still working
+- **THEN** the new run sends no requests
 
 #### Scenario: Ask now
 - **WHEN** the owner opens a poster without suggestions and chooses "Suggest now"
@@ -36,6 +48,29 @@ For every new poster the app SHALL ask the configured model once, using the curr
 #### Scenario: Tagged before the AI answered
 - **WHEN** the owner marks a poster done while it still waits for suggestions
 - **THEN** no request is sent for it any more
+
+### Requirement: An honest word about the wait
+A poster without suggestions SHALL say what it is waiting for: how many posters are ahead and roughly how long that takes, that its request is under way or was interrupted, the last error and when the next try follows, or why no requests are sent at all.
+
+#### Scenario: Many posters ahead
+- **WHEN** more posters are ahead of a poster than one run surely handles
+- **THEN** its page shows their number and a wait of more than one run
+
+#### Scenario: Requests on hold
+- **WHEN** the spending limit is reached, the AI is off, the key is missing or the model is withdrawn
+- **THEN** the page of a waiting poster gives that reason and no time
+
+#### Scenario: Waiting after an error
+- **WHEN** the last request failed and another try is due later
+- **THEN** the page shows the error and the time of the next try
+
+#### Scenario: Request under way or broken off
+- **WHEN** a request for the poster is running, or stopped without an answer
+- **THEN** the page says which of the two it is
+
+#### Scenario: Cron job stopped
+- **WHEN** the cron job has not run for 45 minutes
+- **THEN** the page of a waiting poster says when it last ran, and gives no waiting time
 
 ### Requirement: The AI only suggests
 AI results SHALL be stored as suggestions, separate from confirmed tags, and marked as such on screen. Nothing SHALL count as tagged until the owner confirms it.
@@ -66,6 +101,10 @@ The model id, an on/off switch, and a monthly spending stop SHALL be settings th
 - **WHEN** the AI step is off
 - **THEN** no requests are sent and tagging by hand works normally
 
+#### Scenario: Spending limit close
+- **WHEN** the rest of the monthly limit covers fewer requests than would start together
+- **THEN** only that many start
+
 #### Scenario: Poster deleted
 - **WHEN** a poster with AI suggestions is deleted
 - **THEN** its costs still count towards the monthly stop, and the AI's answer is removed
@@ -80,6 +119,18 @@ When a request fails (no answer, invalid answer, model withdrawn, spending limit
 #### Scenario: Third request broke off
 - **WHEN** the third request for a poster breaks off without an answer
 - **THEN** the poster shows an error instead of waiting forever
+
+#### Scenario: AI service down
+- **WHEN** every request of a group fails
+- **THEN** the run stops, and the posters not asked about yet keep all their tries
+
+#### Scenario: One of several requests fails
+- **WHEN** one of the requests sent together fails
+- **THEN** the others keep their suggestions, and only the failed one is tried again later
+
+#### Scenario: Image file missing
+- **WHEN** a waiting poster has no image file
+- **THEN** it shows that reason, no request is sent for it, and the posters behind it are not held up
 
 ### Requirement: Privacy towards the AI provider
 Only the cleaned copy SHALL be sent, never the original or its metadata. Requests SHALL ask the router to use only providers that do not store or train on the data.

@@ -99,7 +99,8 @@ phone), create new recovery codes and sign out other devices.
 ## 6. Tagging
 
 - New photos get AI suggestions from the existing cron job (the same one that writes the
-  heartbeat) within about 15 minutes. **Suggest now** on a poster asks immediately.
+  heartbeat), usually within 15 minutes. After a large upload it can take a few runs; each poster says
+  how many are ahead of it, or why nothing is coming. **Suggest now** on a poster asks immediately.
 - On a poster, AI suggestions start ticked and are marked **AI**. Untick what does not fit, tap
   what is missing, correct the texts, then **Done, next**. The poster moves to Tagged and the next
   Inbox poster opens. **Save** keeps it in the Inbox.

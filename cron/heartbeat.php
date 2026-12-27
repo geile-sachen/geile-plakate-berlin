@@ -23,5 +23,5 @@ if (db_configured()) {
     update_missing_places();
     backup_remind();
     @set_time_limit(170);
-    ai_process_queue();
+    ai_process_queue((float)$_SERVER['REQUEST_TIME_FLOAT']);
 }

@@ -9,7 +9,17 @@ declare(strict_types=1);
 const AI_DEFAULT_MODEL = 'anthropic/claude-sonnet-5.5';
 const AI_DEFAULT_MONTHLY_LIMIT = '5';
 const AI_TEXT_FIELDS = ['title' => 255, 'dates' => 255, 'venue' => 255, 'organiser' => 255, 'poster_text' => 5000, 'alt_text' => 1000];
-const AI_BATCH = 5;
+/** Requests sent to the AI service at the same time. */
+const AI_PARALLEL = 5;
+/** A cron run starts no further requests after this many seconds; with the longest answer it stays below the hosting's 180. */
+const AI_QUEUE_SECONDS = 100;
+const AI_QUEUE_TIMEOUT = 60;
+/** Posters one run surely gets through, for the announced wait: 5 at a time, up to about 12 s each time. */
+const AI_PER_RUN = 40;
+const AI_CRON_MINUTES = 15;
+const AI_QUEUE_LOCK = 'geileplakate_ai_queue';
+/** Expected dollars per request while there are no earlier ones to go by. */
+const AI_COST_GUESS = 0.03;
 
 function ai_model(): string
 {
@@ -24,13 +34,13 @@ function ai_month_cost(): float
         WHERE started_at >= DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-01')")->fetchColumn();
 }
 
-/** Why no request may be sent now, or null when it may. */
-function ai_blocked_reason(): ?string
+/** Why no request may be sent now, or null when it may. Without $needsKey a missing key is no reason (tests). */
+function ai_blocked_reason(bool $needsKey = true): ?string
 {
     if (setting('ai_enabled', '1') !== '1') {
         return t('ai_off');
     }
-    if ((string)config('openrouter_key', '') === '') {
+    if ($needsKey && (string)config('openrouter_key', '') === '') {
         return t('ai_no_key');
     }
     if (ai_month_cost() >= (float)setting('ai_monthly_limit', AI_DEFAULT_MONTHLY_LIMIT)) {
@@ -168,6 +178,45 @@ function ai_check_answer(array $answer, array $vocab): array
 /** One request to OpenRouter with the cleaned copy. */
 function ai_request(string $jpeg, string $prompt, string $model): array
 {
+    return ai_request_many([$jpeg], $prompt, $model, 120)[0];
+}
+
+/**
+ * Sends one request per cleaned copy, all at the same time, and waits for the answers.
+ *
+ * @param array<int, string> $jpegs
+ * @return array<int, array<string, mixed>> the results under the same keys
+ */
+function ai_request_many(array $jpegs, string $prompt, string $model, int $timeout = AI_QUEUE_TIMEOUT): array
+{
+    $multi = curl_multi_init();
+    $handles = [];
+    foreach ($jpegs as $key => $jpeg) {
+        $handles[$key] = ai_curl($jpeg, $prompt, $model, $timeout);
+        curl_multi_add_handle($multi, $handles[$key]);
+    }
+    do {
+        $state = curl_multi_exec($multi, $running);
+        if ($running && curl_multi_select($multi, 1.0) === -1) {
+            usleep(50_000);
+        }
+    } while ($running && $state === CURLM_OK);
+    $failed = [];
+    while ($info = curl_multi_info_read($multi)) {
+        if ($info['result'] !== CURLE_OK) {
+            $failed[(int)array_search($info['handle'], $handles, true)] = curl_strerror($info['result']);
+        }
+    }
+    $results = [];
+    foreach ($handles as $key => $ch) {
+        $results[$key] = ai_read_response($ch, isset($failed[$key]) ? null : (string)curl_multi_getcontent($ch), $failed[$key] ?? '');
+        curl_multi_remove_handle($multi, $ch);
+    }
+    return $results;
+}
+
+function ai_curl(string $jpeg, string $prompt, string $model, int $timeout): CurlHandle
+{
     $body = [
         'model' => $model,
         'messages' => [['role' => 'user', 'content' => [
@@ -184,7 +233,7 @@ function ai_request(string $jpeg, string $prompt, string $model): array
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST => true,
-        CURLOPT_TIMEOUT => 120,
+        CURLOPT_TIMEOUT => $timeout,
         CURLOPT_CONNECTTIMEOUT => 10,
         CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
         CURLOPT_HTTPHEADER => [
@@ -194,13 +243,17 @@ function ai_request(string $jpeg, string $prompt, string $model): array
         ],
         CURLOPT_POSTFIELDS => json_encode($body, JSON_THROW_ON_ERROR),
     ]);
-    $t = microtime(true);
-    $raw = curl_exec($ch);
-    $res = ['ms' => (int)round((microtime(true) - $t) * 1000), 'http' => (int)curl_getinfo($ch, CURLINFO_HTTP_CODE)];
-    if ($raw === false) {
-        return $res + ['error' => 'Connection failed: ' . curl_error($ch)];
+    return $ch;
+}
+
+/** @param string|null $raw what the service answered; null when the connection failed */
+function ai_read_response(CurlHandle $ch, ?string $raw, string $connectionError): array
+{
+    $res = ['ms' => (int)round(curl_getinfo($ch, CURLINFO_TOTAL_TIME) * 1000), 'http' => (int)curl_getinfo($ch, CURLINFO_HTTP_CODE)];
+    if ($raw === null) {
+        return $res + ['error' => 'Connection failed: ' . $connectionError];
     }
-    $data = json_decode((string)$raw, true);
+    $data = json_decode($raw, true);
     if ($res['http'] !== 200 || !is_array($data) || isset($data['error'])) {
         $msg = (string)($data['error']['message'] ?? ('HTTP ' . $res['http']));
         return $res + ['error' => mb_substr($msg, 0, 200), 'model_gone' => $res['http'] === 404
@@ -222,16 +275,35 @@ function ai_suggest(int $posterId, ?callable $request = null, array $unwanted = 
     if ($request === null && ($why = ai_blocked_reason()) !== null) {
         return $why;
     }
-    $large = poster_file($posterId, 'large');
-    if ($large === null) {
+    $jpeg = ai_image($posterId);
+    if ($jpeg === null) {
         return t('ai_no_image');
     }
-    $pdo = db();
-    $pdo->prepare("UPDATE posters SET ai_status = 'running', ai_tries = ai_tries + 1, updated_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$posterId]);
+    db()->prepare("UPDATE posters SET ai_status = 'running', ai_tries = ai_tries + 1, updated_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$posterId]);
     $prompt = ai_prompt();
     $model = ai_model();
     $vocab = vocabulary();
-    $res = ($request ?? 'ai_request')((string)file_get_contents(storage_path($large['storage_key'])), $prompt, $model);
+    return ai_store_result($posterId, ($request ?? 'ai_request')($jpeg, $prompt, $model), $prompt, $model, $vocab, $unwanted);
+}
+
+/** The cleaned copy of a poster. Without one a waiting poster shows the reason, as asking again would not help. */
+function ai_image(int $posterId): ?string
+{
+    $large = poster_file($posterId, 'large');
+    $path = $large !== null ? storage_path($large['storage_key']) : '';
+    $jpeg = $path !== '' && is_file($path) ? (string)file_get_contents($path) : '';
+    if ($jpeg !== '') {
+        return $jpeg;
+    }
+    db()->prepare("UPDATE posters SET ai_status = 'failed', ai_error = ? WHERE id = ? AND ai_status = 'waiting'")
+        ->execute([t('ai_no_image'), $posterId]);
+    return null;
+}
+
+/** Stores what the model answered about one poster. Returns null on success or an error text. */
+function ai_store_result(int $posterId, array $res, string $prompt, string $model, array $vocab, array $unwanted = []): ?string
+{
+    $pdo = db();
     $parsed = isset($res['raw']) ? ai_parse($res['raw']) : null;
     if (!isset($res['error']) && $parsed === null) {
         $res['error'] = trim($res['raw'] ?? '') === '' ? t('ai_no_text') : t('ai_bad_answer');
@@ -304,30 +376,126 @@ function ai_latest(int $posterId): ?array
     return $r;
 }
 
-/** Cron step: up to AI_BATCH waiting posters from the Inbox. Returns the number handled. */
-function ai_process_queue(): int
+/**
+ * Cron step: asks about the waiting posters in the Inbox, AI_PARALLEL at a time, until none
+ * is left or the time since $started is used up. Returns the number of requests sent.
+ */
+function ai_process_queue(?float $started = null, ?callable $requestMany = null): int
 {
-    // Requests that died mid-way (timeout) are tried again later, three tries in total.
-    db()->prepare("UPDATE posters SET ai_error = IF(ai_tries < 3, ai_error, ?), ai_next_try_at = UTC_TIMESTAMP() + INTERVAL 1 HOUR,
-        ai_status = IF(ai_tries < 3, 'waiting', 'failed') WHERE ai_status = 'running' AND updated_at < UTC_TIMESTAMP() - INTERVAL 10 MINUTE")
-        ->execute([t('ai_died')]);
-    if (ai_blocked_reason() !== null) {
+    $started ??= microtime(true);
+    // The database frees the lock by itself when a run is cut off.
+    if ((int)db()->query("SELECT GET_LOCK('" . AI_QUEUE_LOCK . "', 0)")->fetchColumn() !== 1) {
         return 0;
     }
-    $ids = ai_due_posters();
-    foreach ($ids as $id) {
-        if (ai_blocked_reason() !== null) {
-            break;
+    try {
+        // Requests that died mid-way (timeout) are tried again later, three tries in total.
+        db()->prepare("UPDATE posters SET ai_error = IF(ai_tries < 3, ai_error, ?), ai_next_try_at = UTC_TIMESTAMP() + INTERVAL 1 HOUR,
+            ai_status = IF(ai_tries < 3, 'waiting', 'failed') WHERE ai_status = 'running' AND updated_at < UTC_TIMESTAMP() - INTERVAL 10 MINUTE")
+            ->execute([t('ai_died')]);
+        $sent = 0;
+        while (microtime(true) - $started < AI_QUEUE_SECONDS && ai_blocked_reason($requestMany === null) === null) {
+            $ids = ai_due_posters(ai_affordable(AI_PARALLEL));
+            if (!$ids) {
+                break;
+            }
+            [$asked, $failed] = ai_suggest_many($ids, $requestMany ?? 'ai_request_many');
+            $sent += $asked;
+            // Nothing but errors: the service has a problem, so the other posters keep their tries.
+            if ($asked > 0 && $failed === $asked) {
+                break;
+            }
         }
-        ai_suggest($id);
+        return $sent;
+    } finally {
+        db()->query("SELECT RELEASE_LOCK('" . AI_QUEUE_LOCK . "')")->fetchColumn();
     }
-    return count($ids);
 }
 
-/** @return list<int> the next posters to ask about; one that is already tagged needs no suggestions */
-function ai_due_posters(): array
+/**
+ * Asks about several waiting posters at the same time.
+ *
+ * @param list<int> $ids
+ * @return array{int, int} requests sent, and how many of them failed
+ */
+function ai_suggest_many(array $ids, callable $requestMany): array
 {
-    return array_map(intval(...), db()->query("SELECT id FROM posters WHERE ai_status = 'waiting' AND status = 'inbox'
-        AND (ai_next_try_at IS NULL OR ai_next_try_at <= UTC_TIMESTAMP()) ORDER BY created_at LIMIT " . AI_BATCH)
+    $claim = db()->prepare("UPDATE posters SET ai_status = 'running', ai_tries = ai_tries + 1, updated_at = UTC_TIMESTAMP()
+        WHERE id = ? AND ai_status = 'waiting'");
+    $jpegs = [];
+    foreach ($ids as $id) {
+        $jpeg = ai_image($id);
+        // The owner may have asked about this poster in the meantime.
+        if ($jpeg !== null && $claim->execute([$id]) && $claim->rowCount() === 1) {
+            $jpegs[$id] = $jpeg;
+        }
+    }
+    if (!$jpegs) {
+        return [0, 0];
+    }
+    $prompt = ai_prompt();
+    $model = ai_model();
+    $vocab = vocabulary();
+    $failed = 0;
+    foreach ($requestMany($jpegs, $prompt, $model) as $id => $res) {
+        try {
+            $failed += ai_store_result($id, $res, $prompt, $model, $vocab) === null ? 0 : 1;
+        } catch (Throwable $e) {
+            // One answer that cannot be stored must not lose the others, which are paid for too.
+            if (db()->inTransaction()) {
+                db()->rollBack();
+            }
+            app_log("AI answer for poster $id not stored: " . $e->getMessage());
+            $failed++;
+        }
+    }
+    return [count($jpegs), $failed];
+}
+
+/** How many of $wanted requests the rest of the monthly limit covers; at least one, as the limit itself is checked before. */
+function ai_affordable(int $wanted): int
+{
+    $each = (float)db()->query('SELECT MAX(cost) FROM (SELECT cost FROM ai_runs WHERE cost > 0 ORDER BY id DESC LIMIT 20) recent')->fetchColumn();
+    $left = (float)setting('ai_monthly_limit', AI_DEFAULT_MONTHLY_LIMIT) - ai_month_cost();
+    return max(1, min($wanted, (int)floor($left / ($each ?: AI_COST_GUESS) + 0.001)));
+}
+
+const AI_DUE = "ai_status = 'waiting' AND status = 'inbox' AND (ai_next_try_at IS NULL OR ai_next_try_at <= UTC_TIMESTAMP())";
+
+/** @return list<int> the next posters to ask about; one that is already tagged needs no suggestions */
+function ai_due_posters(int $limit = AI_PARALLEL): array
+{
+    return array_map(intval(...), db()->query('SELECT id FROM posters WHERE ' . AI_DUE . ' ORDER BY created_at, id LIMIT ' . $limit)
         ->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/** What a poster without suggestions says about them. $blocked: the answer of ai_blocked_reason(). */
+function ai_wait_text(array $poster, ?string $blocked): string
+{
+    if ($poster['ai_status'] === 'running') {
+        return t(strtotime($poster['updated_at'] . ' UTC') < time() - 600 ? 'ai_interrupted' : 'ai_running');
+    }
+    if ($blocked !== null) {
+        return t('ai_on_hold', ['reason' => $blocked]);
+    }
+    $error = (string)$poster['ai_error'];
+    $nextTry = $poster['ai_next_try_at'] !== null ? (int)strtotime($poster['ai_next_try_at'] . ' UTC') : 0;
+    $lastRun = ai_last_cron_run();
+    if ($lastRun !== null && $lastRun < time() - 3 * AI_CRON_MINUTES * 60) {
+        return t('ai_cron_stopped', ['time' => date('d.m. H:i', $lastRun)]);
+    }
+    if ($nextTry > time()) {
+        return $error === '' ? t('ai_interrupted') : t('ai_retry_at', ['error' => $error, 'time' => date('H:i', $nextTry)]);
+    }
+    $st = db()->prepare('SELECT COUNT(*) FROM posters WHERE ' . AI_DUE . ' AND (created_at, id) < (?, ?)');
+    $st->execute([$poster['created_at'], $poster['id']]);
+    $ahead = (int)$st->fetchColumn();
+    return t('ai_queued', ['ahead' => $ahead, 'minutes' => (intdiv($ahead, AI_PER_RUN) + 1) * AI_CRON_MINUTES])
+        . ($error !== '' ? ' (' . t('ai_last_error') . ': ' . $error . ')' : '');
+}
+
+/** When the cron job last started, or null when that is unknown. */
+function ai_last_cron_run(): ?int
+{
+    $data = json_decode((string)@file_get_contents(var_dir() . '/cron-heartbeat.json'), true);
+    return isset($data['last']) ? (int)$data['last'] : null;
 }
