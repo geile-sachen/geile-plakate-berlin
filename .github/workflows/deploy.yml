@@ -40,6 +40,8 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_FTP == 'true'
+        with:
+          fetch-depth: 0 # the dates of all files, see below
 
       - name: Build deploy folder
         if: env.HAS_FTP == 'true'
@@ -54,7 +56,12 @@ jobs:
           STORAGE_DIR: ${{ secrets.STORAGE_DIR }}
         run: |
           mkdir -p build
-          cp -R public cron src migrations data build/
+          # Give every file the date of its last change, so that only changed files
+          # are uploaded and old and new code are mixed as briefly as possible.
+          git ls-files -z public cron src migrations data | while IFS= read -r -d '' f; do
+            touch -d "@$(git log -1 --format=%ct -- "$f")" "$f"
+          done
+          cp -R --preserve=timestamps public cron src migrations data build/
           mkdir -p build/config build/var
           cp config/.htaccess build/config/
           cp var/.htaccess build/var/

@@ -1,18 +1,23 @@
 # lftp commands that copy build/ to the server. Run by .github/workflows/deploy.yml
 # after it has logged in and confirmed the target folder.
 
+# A request can arrive at any moment. So each file is uploaded under a temporary
+# name and then renamed: the old version stays complete until the new one is.
+set xfer:use-temp-file true
+set xfer:temp-file-name .in.*
+
 # 1. Upload everything new or changed.
-mirror --reverse --verbose --no-perms --parallel=2 --exclude "^REVISION$" build/ ./
+mirror --reverse --overwrite --verbose --no-perms --parallel=2 --exclude "^REVISION$" build/ ./
 
 # 2. Remove files that are no longer in the project, only inside these five code
 #    folders. config/, var/ (photos, logs) and everything else on the server are
 #    never touched. Hidden files such as .well-known/ (certificates) and
 #    .user.ini (PHP settings) belong to the hosting and stay.
-mirror --reverse --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/public/ ./public/
-mirror --reverse --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/src/ ./src/
-mirror --reverse --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/cron/ ./cron/
-mirror --reverse --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/migrations/ ./migrations/
-mirror --reverse --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/data/ ./data/
+mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/public/ ./public/
+mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/src/ ./src/
+mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/cron/ ./cron/
+mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/migrations/ ./migrations/
+mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/data/ ./data/
 
 # 3. Last: the revision, which says that the deploy is complete.
 put build/REVISION -o REVISION
