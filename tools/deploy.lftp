@@ -6,8 +6,11 @@
 set xfer:use-temp-file true
 set xfer:temp-file-name .in.*
 
-# 1. Upload everything new or changed.
-mirror --reverse --overwrite --verbose --no-perms --parallel=2 --exclude "^REVISION$" build/ ./
+# 1. Upload what is missing or has another size, then all files that changed
+#    according to git (made by tools/changed-files.sh), and the configuration.
+mirror --reverse --overwrite --ignore-time --verbose --no-perms --parallel=2 --exclude "^REVISION$" build/ ./
+source changed.lftp
+put build/config/config.php -o config/config.php
 
 # 2. Remove files that are no longer in the project, only inside these five code
 #    folders. config/, var/ (photos, logs) and everything else on the server are
