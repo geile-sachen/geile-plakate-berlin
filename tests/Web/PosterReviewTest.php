@@ -46,6 +46,17 @@ final class PosterReviewTest extends WebTestCase
         self::assertStringContainsString('Ohne KI-Vorschläge getaggt', $this->get("/poster/$poster")->body);
     }
 
+    #[TestDox('Waiting for the answer: the suggest button carries its waiting text and the page loads the spinner script')]
+    public function testWaitingForTheAnswer(): void
+    {
+        $this->signedInOwner();
+        $page = $this->get('/poster/' . self::givenPoster())->body;
+
+        self::assertStringContainsString('data-busy="Schlage vor …"', $page);
+        self::assertStringContainsString('<script src="/assets/busy.js" defer></script>', $page);
+        self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/busy.js');
+    }
+
     #[TestDox('German interface: the tag rules are in German')]
     public function testGermanRules(): void
     {

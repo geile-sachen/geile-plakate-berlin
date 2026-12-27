@@ -70,6 +70,7 @@ function t(string $key, array $vars = []): string
         'ai_last_error' => ['letzter Fehler', 'last error'],
         'ai_now' => ['Jetzt vorschlagen', 'Suggest now'],
         'ai_again' => ['Neu vorschlagen', 'Suggest again'],
+        'ai_busy' => ['Schlage vor …', 'Suggesting …'],
         'rule_hint' => ['Regel nicht erfüllt', 'Rule not met'],
         'review_intro' => ['KI-Vorschläge sind vorausgewählt (markiert mit AI). Abwählen, was nicht passt, ergänzen, dann „Fertig“.', 'AI suggestions are preselected (marked AI). Untick what does not fit, add what is missing, then "Done".'],
         'texts' => ['Texte', 'Texts'],
