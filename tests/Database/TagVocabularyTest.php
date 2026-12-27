@@ -87,6 +87,20 @@ final class TagVocabularyTest extends DatabaseTestCase
         self::assertSame('typesetting', find_tag(self::tagId('type.caps'))['family_key']);
     }
 
+    #[TestDox('Clip mounting: only Klapprahmen; Kabelbinder from the earlier list is retired')]
+    public function testOnlySnapFrames(): void
+    {
+        $ties = self::insert('tags', ['tag_key' => 'mount.cable_tie', 'family_key' => 'mounting', 'name_de' => 'Kabelbinder',
+            'name_en' => 'Cable ties', 'definition' => '', 'sort' => 0,
+            'created_at' => gmdate('Y-m-d H:i:s'), 'updated_at' => gmdate('Y-m-d H:i:s')]);
+        save_setting('seed_vocabulary', 'older file');
+
+        seed_vocabulary();
+
+        self::assertNotNull(find_tag($ties)['retired_at']);
+        self::assertSame(['Kleister', 'Klebeband', 'Klapprahmen'], array_column(array_column(vocabulary(), 'tags', 'family_key')['mounting'], 'name_de'));
+    }
+
     #[TestDox('No "Typo" for type: German tag and group names say "Schrift"')]
     public function testNoTypo(): void
     {

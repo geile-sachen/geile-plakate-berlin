@@ -5,6 +5,9 @@
 
 declare(strict_types=1);
 
+/** Characters of the owner's sentence about a poster. */
+const POSTER_NOTE_LENGTH = 300;
+
 /** tag_id => ['source' => ai|owner, 'confirmed' => bool] for a poster. */
 function poster_tag_state(int $posterId): array
 {
@@ -28,6 +31,17 @@ function retired_tags_on_poster(int $posterId): array
         $out[$t['family_key']][] = $t;
     }
     return $out;
+}
+
+/** Saves the owner's optional sentence about the poster, in the languages sent. Empty means none. */
+function save_poster_note(int $posterId, array $given): void
+{
+    foreach (['note_de', 'note_en'] as $field) {
+        if (array_key_exists($field, $given) && is_string($given[$field])) {
+            $v = mb_substr(trim(str_replace("\r\n", "\n", $given[$field])), 0, POSTER_NOTE_LENGTH);
+            db()->prepare("UPDATE posters SET $field = ? WHERE id = ?")->execute([$v === '' ? null : $v, $posterId]);
+        }
+    }
 }
 
 /** A text field as shown: the owner's version if set, else the AI's. */

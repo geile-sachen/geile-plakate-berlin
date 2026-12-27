@@ -9,6 +9,7 @@ declare(strict_types=1);
 const AI_DEFAULT_MODEL = 'anthropic/claude-sonnet-5.5';
 const AI_DEFAULT_MONTHLY_LIMIT = '5';
 const AI_TEXT_FIELDS = ['title' => 255, 'dates' => 255, 'venue' => 255, 'organiser' => 255, 'poster_text' => 5000, 'alt_text' => 1000];
+const AI_MAX_OBSERVATIONS = 5;
 /** Requests sent to the AI service at the same time. */
 const AI_PARALLEL = 5;
 /** A cron run starts no further requests after this many seconds; with the longest answer it stays below the hosting's 180. */
@@ -64,7 +65,10 @@ function ai_prompt(): string
         . "short phrase in \"new_tag_ideas\" as \"family: idea - reason\".\n"
         . "Describe first, then tag: write poster_text and alt_text before you choose any tags.\n"
         . "The tags must agree with your alt_text: whatever it names (a photograph, a drawing, a pattern)\n"
-        . "is also tagged where an id fits.\n\n"
+        . "is also tagged where an id fits.\n"
+        . "Then write 4 to 5 observations, in German: what is striking about this poster's design, each a short\n"
+        . "phrase of at most 12 words. Concrete and specific to this poster (\"Die Ziffer 3 füllt fast die ganze Fläche\"),\n"
+        . "not a list of tags, no praise, no guesses about the designer or what they meant.\n\n"
         . "VOCABULARY (id - meaning). The rule after each family says how many ids to pick.\n";
     $format = [];
     foreach (vocabulary() as $f) {
@@ -81,6 +85,7 @@ function ai_prompt(): string
     $o .= "\nANSWER FORMAT (exactly these keys, in this order; single-choice families are strings, the rest lists of ids):\n{\n"
         . "  \"poster_text\": \"\",       // all legible text, line by line, as printed\n"
         . "  \"alt_text\": \"\",          // one or two English sentences describing the poster for blind readers\n"
+        . "  \"observations\": [],      // 4 to 5 short German phrases\n"
         . implode(",\n", $format) . ",\n"
         . "  \"new_tag_ideas\": [],     // strings\n"
         . "  \"title\": \"\",             // event, act or campaign name as printed\n"
@@ -143,7 +148,7 @@ function ai_parse(string $text): ?array
  */
 function ai_check_answer(array $answer, array $vocab): array
 {
-    $out = ['tags' => [], 'ideas' => [], 'text' => [], 'dropped' => [], 'confidence' => null];
+    $out = ['tags' => [], 'ideas' => [], 'text' => [], 'observations' => [], 'dropped' => [], 'confidence' => null];
     foreach ($vocab as $f) {
         $known = array_column($f['tags'], 'tag_key');
         $given = $answer[$f['family_key']] ?? [];
@@ -171,6 +176,12 @@ function ai_check_answer(array $answer, array $vocab): array
     foreach (array_slice((array)($answer['new_tag_ideas'] ?? []), 0, 10) as $idea) {
         if (is_string($idea) && trim($idea) !== '') {
             $out['ideas'][] = mb_substr(trim($idea), 0, 255);
+        }
+    }
+    $observations = is_array($answer['observations'] ?? null) ? $answer['observations'] : [];
+    foreach ($observations as $obs) {
+        if (is_string($obs) && trim($obs) !== '' && count($out['observations']) < AI_MAX_OBSERVATIONS) {
+            $out['observations'][] = mb_substr(trim($obs), 0, 200);
         }
     }
     $c = $answer['confidence'] ?? null;

@@ -94,6 +94,8 @@ function show_finished_poster(array $p): void
         'field_venue' => (string)$p['venue'],
         'field_organiser' => (string)$p['organiser'],
         'tags' => implode(', ', $tags),
+        'note_de' => (string)$p['note_de'],
+        'note_en' => (string)$p['note_en'],
     ];
     $needed = ['field_title' => $facts['title'], 'field_alt_text' => $facts['alt_text']] + $rows;
     $missing = array_filter(['field_title', 'designers', 'place', 'date_photographed', 'field_alt_text'], static fn($name) => $needed[$name] === '');
