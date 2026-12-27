@@ -115,14 +115,36 @@ function find_duplicate(string $sha, int $exceptPoster = 0): ?int
     return $id === false ? null : (int)$id;
 }
 
+/** Name of the database lock for one photo (MySQL allows 64 characters). */
+function upload_lock(string $sha): string
+{
+    return 'geileplakate_upload_' . substr($sha, 0, 40);
+}
+
 /**
- * Handles one uploaded photo. Returns ['poster' => id, 'duplicate' => bool].
+ * Handles one uploaded photo. A page that is left while sending makes the next
+ * page send the photo again, maybe while the first request is still at work, so
+ * requests for the same photo wait for each other. Returns ['poster' => id, 'duplicate' => bool].
  * @throws UploadError
  */
 function create_poster_from_upload(array $post): array
 {
     $original = (string)uploaded_file('original', true);
     $sha = hash_file('sha256', $original);
+    $lock = db()->quote(upload_lock($sha));
+    if ((int)db()->query("SELECT GET_LOCK($lock, 60)")->fetchColumn() !== 1) {
+        throw new RuntimeException('The same photo is still being processed');
+    }
+    try {
+        return create_poster_from_file($original, $sha, $post);
+    } finally {
+        db()->query("SELECT RELEASE_LOCK($lock)")->fetchColumn();
+    }
+}
+
+/** @throws UploadError */
+function create_poster_from_file(string $original, string $sha, array $post): array
+{
     if (($dup = find_duplicate($sha)) !== null) {
         return ['poster' => $dup, 'duplicate' => true];
     }

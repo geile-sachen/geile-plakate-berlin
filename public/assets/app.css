@@ -26,6 +26,10 @@ footer { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: var(--mute
 .drop { border: 2px dashed var(--muted); border-radius: 10px; padding: 2rem 1rem; text-align: center; cursor: pointer; }
 .drop.over { border-color: var(--fg); }
 .drop input { margin-top: 1rem; }
+.uploads { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--muted); padding: .6rem 1rem; }
+.uploads[hidden] { display: none; }
+.uploads progress { display: block; width: 100%; height: .6rem; accent-color: var(--accent); }
+.uploads p { margin: .3rem 0 0; font-size: .9rem; }
 .queue { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
 .queue li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem; border-bottom: 1px solid var(--muted); word-break: break-all; }
 .queue li.ok .status { color: green; } .queue li.failed .status { color: var(--err); }

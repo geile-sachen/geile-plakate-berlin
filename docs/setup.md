@@ -84,6 +84,9 @@ phone), create new recovery codes and sign out other devices.
 - Open `/upload` (or **Upload** in the menu), pick several photos at once on the phone, or drag
   them onto the page on a computer. Each photo shows its progress; failed ones have a
   **Retry** button. A photo that was uploaded before is reported, not added again.
+- You can open other pages of the app during an upload; the bar at the top shows the total progress.
+  Closing the app, switching to another app on the phone or losing the connection pauses the upload.
+  It goes on when the app is open again in the same browser.
 - On the phone, add the page to the home screen (Share > Add to Home Screen) to use it like an app.
 - The original file is stored privately and unchanged. Only cleaned copies (at most 2,500 px,
   no metadata) are shown in the app or sent to the AI.

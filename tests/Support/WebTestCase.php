@@ -6,6 +6,7 @@ declare(strict_types=1);
 namespace GeilePlakate\Tests\Support;
 
 use CURLFile;
+use CurlHandle;
 use RuntimeException;
 
 /**
@@ -66,8 +67,20 @@ abstract class WebTestCase extends DatabaseTestCase
         return $this->request('POST', $path, $fields);
     }
 
+    /**
+     * Sends a form and, while the app is working on it, runs $meanwhile (which
+     * is told whether the app has answered already).
+     *
+     * @param array<string, string|CURLFile> $fields
+     * @param callable(bool): void $meanwhile
+     */
+    protected function postWhile(string $path, array $fields, callable $meanwhile): Response
+    {
+        return $this->request('POST', $path, $fields, $meanwhile);
+    }
+
     /** Sends one request; cookies are kept for the rest of the test, redirects are not followed. */
-    private function request(string $method, string $path, array $fields = []): Response
+    private function request(string $method, string $path, array $fields = [], ?callable $meanwhile = null): Response
     {
         $headers = [];
         $curl = curl_init(self::$baseUrl . $path);
@@ -94,7 +107,7 @@ abstract class WebTestCase extends DatabaseTestCase
         if ($method === 'POST') {
             curl_setopt($curl, CURLOPT_POSTFIELDS, $fields);
         }
-        $body = curl_exec($curl);
+        $body = $meanwhile === null ? curl_exec($curl) : self::execWhile($curl, $meanwhile);
         if ($body === false) {
             throw new RuntimeException("$method $path failed: " . curl_error($curl));
         }
@@ -103,6 +116,25 @@ abstract class WebTestCase extends DatabaseTestCase
             throw new RuntimeException("$method $path crashed:\n" . @file_get_contents(TEST_DIR . '/log/app.log'));
         }
         return new Response($status, $headers, $body);
+    }
+
+    private static function execWhile(CurlHandle $curl, callable $meanwhile): string|false
+    {
+        $multi = curl_multi_init();
+        curl_multi_add_handle($multi, $curl);
+        $run = static function (float $seconds) use ($multi): bool {
+            $end = microtime(true) + $seconds;
+            do {
+                curl_multi_exec($multi, $running);
+                curl_multi_select($multi, 0.05);
+            } while ($running && microtime(true) < $end);
+            return !$running;
+        };
+        $meanwhile($run(1));
+        $done = $run(30);
+        $body = $done && curl_errno($curl) === 0 ? curl_multi_getcontent($curl) : false;
+        curl_multi_remove_handle($multi, $curl);
+        return $body;
     }
 
     /** Signs the owner in without going through the sign-in form. Returns the token forms need. */
