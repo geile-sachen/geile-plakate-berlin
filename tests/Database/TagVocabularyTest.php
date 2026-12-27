@@ -11,13 +11,13 @@ use PHPUnit\Framework\Attributes\TestDox;
 /** Spec: tag-vocabulary */
 final class TagVocabularyTest extends DatabaseTestCase
 {
-    #[TestDox('Site tags: six places, a plain wall included')]
+    #[TestDox('Site tags: seven places, a plain wall and indoors included')]
     public function testSiteTags(): void
     {
         $site = array_values(array_filter(vocabulary(), static fn($f) => $f['family_key'] === 'site'))[0];
 
         self::assertSame(
-            ['site.wall', 'site.ad_column', 'site.utility_box', 'site.post', 'site.fence', 'site.window'],
+            ['site.wall', 'site.ad_column', 'site.utility_box', 'site.post', 'site.fence', 'site.window', 'site.indoors'],
             array_column($site['tags'], 'tag_key')
         );
         self::assertSame([0, 1], [(int)$site['min_tags'], (int)$site['max_tags']]);
