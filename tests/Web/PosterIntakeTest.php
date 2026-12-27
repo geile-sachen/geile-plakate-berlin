@@ -72,7 +72,7 @@ final class PosterIntakeTest extends WebTestCase
         $this->signedInOwner();
         $poster = self::givenPoster();
 
-        foreach (['/upload', '/inbox', '/tagged', "/poster/$poster", '/vocabulary', '/settings', '/account'] as $path) {
+        foreach (['/upload', '/inbox', '/collection', "/poster/$poster", '/vocabulary', '/settings', '/account'] as $path) {
             $page = $this->get($path);
             self::assertSame(200, $page->status, $path);
             self::assertStringContainsString('id="uploads"', $page->body, $path);

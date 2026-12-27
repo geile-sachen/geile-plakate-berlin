@@ -157,12 +157,12 @@ function rule_hints(int $posterId, array $vocab): array
 }
 
 /** The newest other poster in the Inbox, or null. */
-function next_inbox_poster(int $afterId): ?int
+function next_inbox_poster(int $afterId = 0): ?int
 {
-    // The rest of the series comes first, so that a series is finished in one go.
+    // The rest of the series comes first, so that a series is finished in one go. Then those that are ready.
     $seriesId = (int)(find_poster($afterId)['series_id'] ?? 0);
     $st = db()->prepare("SELECT id FROM posters WHERE status = 'inbox' AND id <> ?
-        ORDER BY IF(series_id = ?, series_sort, 65535), created_at DESC, id DESC LIMIT 1");
+        ORDER BY IF(series_id = ?, series_sort, 65535), ai_status IN ('waiting', 'running'), created_at DESC, id DESC LIMIT 1");
     $st->execute([$afterId, $seriesId]);
     $id = $st->fetchColumn();
     return $id === false ? null : (int)$id;

@@ -37,13 +37,13 @@ function page_poster_publish(int $id): void
     if ($unfinished) {
         $message = t($isSeries ? 'publish_series_unfinished' : 'publish_not_reviewed');
         page(t('publish'), $o . ($error === '' ? '<p class="hint">' . e($message) . '</p>' : '') . ($isSeries ? '<ul>' . implode('', array_map(static fn($m) => '<li><a href="/poster/' . (int)$m['id'] . '">'
-            . e(poster_name($m)) . '</a></li>', $unfinished)) . '</ul>' : ''));
+            . e(poster_name($m)) . '</a></li>', $unfinished)) . '</ul>' : ''), true, poster_area($poster));
         return;
     }
     // Motifs that are public already need no check; a single poster can always be looked at.
     $new = $isSeries ? array_filter($motifs, static fn($m) => !$m['is_public']) : $motifs;
     if (!$new) {
-        page(t('publish'), $o . '<p class="hint">' . e(t('publish_series_complete')) . '</p>');
+        page(t('publish'), $o . '<p class="hint">' . e(t('publish_series_complete')) . '</p>', true, poster_area($poster));
         return;
     }
     $o .= '<p>' . e(t('publish_preview')) . '</p>';
@@ -52,7 +52,7 @@ function page_poster_publish(int $id): void
     }
     page(t('publish'), $o . '<p class="meta">' . e(t('publish_hidden_site')) . '</p>'
         . '<form method="post" action="/poster/' . $id . '/publish">' . csrf_field()
-        . '<button>' . e(t($isSeries ? 'publish_series' : 'publish')) . '</button></form>');
+        . '<button>' . e(t($isSeries ? 'publish_series' : 'publish')) . '</button></form>', true, poster_area($poster));
 }
 
 /** One poster as visitors will see it, and what it lacks. */
@@ -94,25 +94,6 @@ function page_poster_take_down(int $id): void
     take_down_poster($id);
     flash(t($poster['series_id'] !== null ? 'take_down_series_done' : 'take_down_done'));
     redirect('/poster/' . $id . ($poster['series_id'] !== null ? '/series' : ''));
-}
-
-/** Publishing part of the poster page; empty until the poster is reviewed. A motif is published on the page of its series. */
-function publishing_box(array $poster): string
-{
-    if ($poster['status'] !== 'tagged') {
-        return '';
-    }
-    $number = $poster['public_no'] === null ? ''
-        : t($poster['is_public'] ? 'published_as' : 'taken_down', ['n' => $poster['public_no']]);
-    if ($poster['series_id'] !== null) {
-        return $number !== '' ? '<p class="meta">' . e($number) . '</p>' : '';
-    }
-    $id = (int)$poster['id'];
-    return $poster['is_public']
-        ? '<form method="post" action="/poster/' . $id . '/take-down" class="actions">' . csrf_field()
-            . '<span>' . e($number) . '</span><button class="secondary small">' . e(t('take_down')) . '</button></form>'
-        : '<p class="actions"><a class="button" href="/poster/' . $id . '/publish">' . e(t('publish_open')) . '</a>'
-            . ($number !== '' ? ' <span class="meta">' . e($number) . '</span>' : '') . '</p>';
 }
 
 /** Progress of a series, and publishing or taking it down once possible. */

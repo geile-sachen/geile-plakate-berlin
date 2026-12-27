@@ -84,7 +84,7 @@ phone), create new recovery codes and sign out other devices.
 
 ## 5. Upload photos
 
-- Open `/upload` (or **Upload** in the menu), pick several photos at once on the phone, or drag
+- Open `/upload` (or the **+** in the menu), pick several photos at once on the phone, or drag
   them onto the page on a computer. Each photo shows its progress; failed ones have a
   **Retry** button. A photo that was uploaded before is reported, not added again.
 - You can open other pages of the app during an upload; the bar at the top shows the total progress.
@@ -105,19 +105,22 @@ phone), create new recovery codes and sign out other devices.
   heartbeat), usually within 15 minutes. After a large upload it can take a few runs; each poster says
   how many are ahead of it, or why nothing is coming. **Suggest now** on a poster asks immediately.
 - On a poster, AI suggestions start ticked and are marked **AI**. Untick what does not fit, tap
-  what is missing, correct the texts, then **Done, next**. The poster moves to Tagged and the next
-  Inbox poster opens. **Save** keeps it in the Inbox.
+  what is missing, correct the texts, then **Done, next**. The poster moves to the Collection and the next
+  Inbox poster opens. **Save** keeps it in the Inbox. **Continue tagging** in the Inbox opens the next poster.
+- **Collection**: all finished posters. Each is done, online or offline (taken down). Choose a state, search for
+  a title, number, Kiez, designer or words on the poster, or filter by tags. A poster opens with its facts;
+  **Edit** opens the form, and rare actions are under **More actions**.
 - **Design**: enter one designer or studio per field, in the order of the credit. Known names are
   offered while typing. **Edit names and links** changes a name on all its posters and adds a website.
 - **Date photographed**: filled from the photo. If the photo has no date, the field is empty; enter
   the date if you know it. An upload date is never published.
 - **Inbox > Make a series**: select posters whose motifs belong together, such as one campaign, and link
-  them. Then tag each motif; after **Done, next** the next motif of the same series opens. Tagged shows
+  them. Then tag each motif; after **Done, next** the next motif of the same series opens. The Collection shows
   the series as one entry with its progress.
-- **Series** on a poster or in Tagged: **Add** a motif, **Move forward** changes the order, **Remove** takes it out. The website will show a series as one
+- **Series** on a poster or in the Collection: **Add** a motif, **Move forward** changes the order, **Remove** takes it out. The website will show a series as one
   entry to browse through.
   Motifs that lack them take over the occasion, designers, venue and organiser from each other.
-- **Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
+- **More > Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
   rename it, change its definition, retire it, or merge it into another tag.
 - **Vocabulary > Visible on the website**: the tag groups visitors will see. Hidden groups stay on
   the posters.

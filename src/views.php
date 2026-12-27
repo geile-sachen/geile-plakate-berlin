@@ -11,8 +11,8 @@ function asset(string $name): string
     return '/assets/' . $name . '?v=' . substr((string)hash_file('sha256', APP_ROOT . '/public/assets/' . $name), 0, 12);
 }
 
-/** Prints a full page. $body is already-escaped HTML. */
-function page(string $title, string $body, bool $nav = true): void
+/** Prints a full page. $body is already-escaped HTML. $area is the menu entry a page without its own entry belongs to. */
+function page(string $title, string $body, bool $nav = true, string $area = ''): void
 {
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
@@ -29,24 +29,24 @@ function page(string $title, string $body, bool $nav = true): void
     $here = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     $switch = '<a href="/lang?to=' . $other . '&amp;back=' . e(rawurlencode($here)) . '" lang="' . $other . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a>';
     if ($user !== null) {
-        echo menu($here, $switch) . upload_bar();
+        echo menu($here, $switch, $area) . upload_bar();
     }
     echo '<main>' . $body . '</main>'
         . ($user === null ? '<footer>' . $switch . '</footer>' : '')
         . '</body></html>';
 }
 
-/** Header of the private app: the four daily pages, everything else under "More". */
-function menu(string $here, string $languageSwitch): string
+/** Header of the private app: the daily pages, everything else under "More", and the button to upload. */
+function menu(string $here, string $languageSwitch, string $area = ''): string
 {
-    $link = static function (string $path, string $text) use ($here): string {
-        $current = $here === $path ? ' aria-current="page"' : (str_starts_with($here, $path . '/') ? ' aria-current="true"' : '');
-        return '<a href="' . $path . '"' . $current . '>' . e(t($text)) . '</a>';
+    $link = static function (string $path, string $text, bool $plus = false) use ($here, $area): string {
+        $current = $here === $path ? ' aria-current="page"' : ($area === $path || str_starts_with($here, $path . '/') ? ' aria-current="true"' : '');
+        return '<a href="' . $path . '"' . $current . ($plus ? ' class="plus" title="' . e(t($text)) . '" aria-label="' . e(t($text)) . '">+' : '>' . e(t($text))) . '</a>';
     };
     return '<header class="bar"><a href="/inbox" class="brand">geileplakate</a><nav>'
-        . $link('/inbox', 'inbox') . $link('/tagged', 'tagged') . $link('/upload', 'upload') . $link('/vocabulary', 'vocabulary') . '</nav>'
+        . $link('/inbox', 'inbox') . $link('/collection', 'collection') . '</nav>' . $link('/upload', 'upload', true)
         . '<button type="button" class="more" popovertarget="more">' . e(t('more')) . '</button>'
-        . '<div id="more" class="menu" popover>' . $link('/settings', 'settings') . $link('/account', 'account') . $languageSwitch
+        . '<div id="more" class="menu" popover>' . $link('/vocabulary', 'vocabulary') . $link('/designers', 'designers') . $link('/settings', 'settings') . $link('/account', 'account') . $languageSwitch
         . '<form method="post" action="/logout">' . csrf_field() . '<button>' . e(t('sign_out')) . '</button></form></div></header>';
 }
 

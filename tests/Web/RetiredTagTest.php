@@ -27,7 +27,7 @@ final class RetiredTagTest extends WebTestCase
         $this->signedInOwner();
         $id = self::givenRetiredTagOn(self::givenPoster(['status' => 'tagged']));
 
-        $page = $this->get('/tagged')->body;
+        $page = $this->get('/collection')->body;
 
         self::assertStringContainsString('name="tag[]" value="' . $id . '"', $page);
         self::assertStringContainsString('Säule &amp; Kasten <em>(stillgelegt)</em>', $page);
@@ -40,7 +40,7 @@ final class RetiredTagTest extends WebTestCase
         $poster = self::givenPoster(['status' => 'tagged']);
         self::givenRetiredTagOn($poster);
 
-        $page = $this->get("/poster/$poster")->body;
+        $page = $this->get("/poster/$poster/edit")->body;
 
         self::assertStringContainsString('Stillgelegt, bitte neu wählen: Säule &amp; Kasten', $page);
         self::assertStringNotContainsString('name="tags[]" value="' . self::tagId('site.column') . '"', $page);

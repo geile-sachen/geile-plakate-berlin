@@ -26,7 +26,7 @@ final class PosterPublishingPageTest extends WebTestCase
         $page = $this->get("/poster/$poster")->body;
         self::assertStringContainsString('Nr. 1', $page);
         self::assertStringContainsString("/poster/$poster/take-down", $page);
-        self::assertStringContainsString('Nr. 1', $this->get('/tagged')->body);
+        self::assertStringContainsString('Nr. 1', $this->get('/collection')->body);
     }
 
     #[TestDox('Take down: the poster is no longer public')]

@@ -52,7 +52,7 @@ function page_poster_series(int $id): void
         redirect('/poster/' . $id . '/series');
     }
     $motifs = series_motifs($poster);
-    $o = flash() . '<p class="back-link"><a href="' . ($motifs ? '/tagged">← ' . e(t('tagged')) : '/poster/' . $id . '">← ' . e(t('publish_back'))) . '</a></p><h1>' . e(t('series')) . '</h1>'
+    $o = flash() . '<p class="back-link"><a href="' . ($motifs ? poster_area($poster) . '">← ' . e(t(substr(poster_area($poster), 1))) : '/poster/' . $id . '">← ' . e(t('publish_back'))) . '</a></p><h1>' . e(t('series')) . '</h1>'
         . ($motifs ? '' : '<p>' . e(t('series_intro')) . '</p>');
     if ($motifs) {
         $o .= series_publishing_box($id, $motifs) . '<ol class="grid">';
@@ -79,7 +79,7 @@ function page_poster_series(int $id): void
     foreach ($others as $m) {
         $o .= '<li>' . motif_link($m, $m['series_id'] !== null ? t('series') : '') . motif_button($id, $m, 'link', t('series_link')) . '</li>';
     }
-    page(t('series'), $o . '</ul>' . pager('/poster/' . $id . '/series', [], $page, $total) . '</details>');
+    page(t('series'), $o . '</ul>' . pager('/poster/' . $id . '/series', [], $page, $total) . '</details>', true, poster_area($poster));
 }
 
 function motif_link(array $motif, string $note): string
