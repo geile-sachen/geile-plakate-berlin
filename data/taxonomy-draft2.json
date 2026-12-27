@@ -3,7 +3,7 @@
   "key": "occasion",
   "de": "Anlass",
   "en": "Occasion",
-  "rule": "exactly one",
+  "rule": "1 to 2; the main occasion first",
   "note": "",
   "terms": [
    {
@@ -453,44 +453,6 @@
     "definition": "Visible halftone dots, dithering or bitmap threshold."
    }
   ]
- },
- {
-  "key": "sender",
-  "de": "Absender",
-  "en": "Sender",
-  "rule": "0 to 1; who speaks, only when clear",
-  "note": "On trial.",
-  "terms": [
-   {
-    "id": "sender.institution",
-    "de": "Institution",
-    "en": "Institution",
-    "definition": "Museum, theatre, festival house, university, city: logo strip or house style."
-   },
-   {
-    "id": "sender.independent",
-    "de": "Freie Szene & DIY",
-    "en": "Independent & DIY",
-    "definition": "Collectives, project spaces, bands, small clubs, self-made look."
-   },
-   {
-    "id": "sender.commercial",
-    "de": "Kommerziell",
-    "en": "Commercial",
-    "definition": "Brand, company, promoter with a commercial product."
-   },
-   {
-    "id": "sender.activist",
-    "de": "Aktivistisch",
-    "en": "Activist",
-    "definition": "Protest, campaign, political group."
-   }
-  ],
-  "merged": {
-   "scene.institution": "sender.institution",
-   "scene.diy": "sender.independent",
-   "scene.activist": "sender.activist"
-  }
  },
  {
   "key": "mounting",

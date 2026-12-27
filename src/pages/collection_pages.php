@@ -92,7 +92,7 @@ function show_finished_poster(array $p): void
         'date_photographed' => (string)$facts['date'],
         'field_dates' => (string)$p['dates'],
         'field_venue' => (string)$p['venue'],
-        'field_organiser' => (string)$p['organiser'],
+        'organisers' => implode(', ', array_column($facts['organisers'], 'name')),
         'tags' => implode(', ', $tags),
         'note_de' => (string)$p['note_de'],
         'note_en' => (string)$p['note_en'],

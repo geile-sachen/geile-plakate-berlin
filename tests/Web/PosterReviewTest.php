@@ -220,4 +220,25 @@ final class PosterReviewTest extends WebTestCase
         self::assertSame('', poster_public_facts(find_poster($empty), 'de')['note']);
         self::assertStringContainsString('Ein Satz.', $this->get("/poster/$poster")->body, 'on the finished poster page');
     }
+
+    #[TestDox('Organisers on the review page: what the AI read comes first; saved names become records with their own page')]
+    public function testOrganisers(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster(['ai_status' => 'done']);
+        self::givenAiAnswer($poster, ['organiser' => 'SO36 <Kreuzberg>']);
+
+        self::assertStringContainsString('name="organisers[0]" value="SO36 &lt;Kreuzberg&gt;" checked>',
+            $this->get("/poster/$poster")->body);
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'organisers[1]' => 'HAU', 'done' => '1']);
+
+        self::assertSame(['HAU'], array_column(poster_organisers($poster), 'name'));
+        $list = $this->get('/organisers')->body;
+        self::assertStringContainsString('>HAU</a>', $list);
+        $id = (int)find_organiser_by_name('HAU')['id'];
+        $this->post("/organisers/$id", ['csrf' => $csrf, 'name' => 'HAU Hebbel am Ufer', 'links[0]' => 'hebbel-am-ufer.de']);
+        self::assertSame('https://hebbel-am-ufer.de', find_organiser($id)['url']);
+        self::assertStringContainsString('HAU Hebbel am Ufer', $this->get("/poster/$poster")->body);
+    }
 }

@@ -218,6 +218,15 @@ img.poster { width: 100%; height: auto; display: block; border-radius: var(--cor
 .savebar button, .savebar .button { flex: 1; padding: var(--s2) var(--s3); }
 .ai { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); margin: var(--s4) 0; }
 .chip.ai { margin: 0; }
+
+/* Designers and organisers on the review page: names as chips, "+ add" opens a field. */
+.credits .chips { margin: 0 0 var(--s3); }
+.credits .chip input:checked + span::after { content: "×"; margin-left: var(--s2); opacity: .7; }
+details.add > summary { display: inline-flex; align-items: center; min-height: var(--control-small); padding: var(--s2) var(--s4); border-radius: var(--corner); background: var(--soft); font-size: var(--text-small); font-weight: 600; }
+details.add > summary::after { content: none; }
+details.add[open] > summary { display: none; }
+details.add input { width: 100%; }
+details.add small { display: block; margin-top: var(--s2); }
 .ai p { margin: 0; font-size: var(--text-small); color: var(--muted); }
 .ai button { flex: none; }
 /* While typing on a phone, the keyboard leaves no room for the poster. */

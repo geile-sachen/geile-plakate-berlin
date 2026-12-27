@@ -111,22 +111,24 @@ final class PosterSeriesTest extends DatabaseTestCase
         self::assertSame(0, self::countRows('series'));
     }
 
-    #[TestDox('Shared facts: a motif without them takes over occasion, designers, venue and organiser')]
+    #[TestDox('Shared facts: a motif without them takes over occasion, designers, venue and organisers')]
     public function testSharedFacts(): void
     {
         $a = self::givenPoster(['title' => 'A', 'venue' => 'Kino', 'organiser' => 'Verein', 'dates' => '1. Mai', 'poster_text' => 'x']);
         self::givenTag($a, 'occasion.music', confirmed: true);
         self::givenTag($a, 'type.grotesk', confirmed: true);
         save_poster_designers($a, ['Zora Beispiel', 'Studio Muster']);
+        save_poster_organisers($a, ['Verein']);
         $b = self::givenPoster();
         self::givenTag($b, 'occasion.film', confirmed: false);
 
-        self::assertSame(['occasion', 'designers', 'venue', 'organiser'], link_posters($a, $b));
+        self::assertSame(['occasion', 'designers', 'venue', 'organisers'], link_posters($a, $b));
 
         self::assertSame([self::tagId('occasion.music') => ['source' => 'owner', 'confirmed' => true]], poster_tag_state($b));
         self::assertSame(['Zora Beispiel', 'Studio Muster'], array_column(poster_designers($b), 'name'));
         $poster = find_poster($b);
-        self::assertSame(['Kino', 'Verein'], [$poster['venue'], $poster['organiser']]);
+        self::assertSame('Kino', $poster['venue']);
+        self::assertSame(['Verein'], array_column(poster_organisers($b), 'name'));
         self::assertSame([null, null, null], [$poster['title'], $poster['dates'], $poster['poster_text']]);
     }
 
@@ -143,7 +145,8 @@ final class PosterSeriesTest extends DatabaseTestCase
     #[TestDox('Shared facts: what a motif has already stays, also what the AI read')]
     public function testOwnFactsStay(): void
     {
-        $a = self::givenPoster(['venue' => 'Kino', 'organiser' => 'Verein']);
+        $a = self::givenPoster(['venue' => 'Kino']);
+        save_poster_organisers($a, ['Verein']);
         self::givenTag($a, 'occasion.music', confirmed: true);
         save_poster_designers($a, ['Zora Beispiel']);
         $b = self::givenPoster(['venue' => 'Theater']);
@@ -155,8 +158,22 @@ final class PosterSeriesTest extends DatabaseTestCase
 
         self::assertSame([self::tagId('occasion.film')], array_keys(poster_tag_state($b)));
         self::assertSame(['Studio Muster'], array_column(poster_designers($b), 'name'));
-        self::assertSame(['Theater', null], [find_poster($b)['venue'], find_poster($b)['organiser']]);
+        self::assertSame('Theater', find_poster($b)['venue']);
+        self::assertSame([], poster_organisers($b));
+        self::assertSame(['Bühne e.V.'], organiser_names($b));
         self::assertSame('Kino', find_poster($a)['venue']);
+    }
+
+    #[TestDox('Shared facts: an organiser the AI read is not passed on until the owner saved it')]
+    public function testOrganiserReadByTheAi(): void
+    {
+        [$a, $b] = [self::givenPoster(), self::givenPoster()];
+        self::givenAiAnswer($a, ['organiser' => 'SO36']);
+
+        self::assertSame([], link_posters($a, $b));
+
+        self::assertSame([], organiser_names($b));
+        self::assertSame(['SO36'], organiser_names($a));
     }
 
     #[TestDox('Shared facts: unconfirmed suggestions are not passed on')]

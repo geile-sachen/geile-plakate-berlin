@@ -73,7 +73,10 @@ final class DesignerCreditsTest extends DatabaseTestCase
 
         save_poster_designers($poster, ['Zora Beispiel']);
 
-        self::assertSame([['name' => 'Zora Beispiel', 'url' => '']], poster_public_facts(find_poster($poster), 'de')['designers']);
+        self::assertSame([['name' => 'Zora Beispiel', 'url' => '', 'links' => []]], poster_public_facts(find_poster($poster), 'de')['designers']);
+        update_designer((int)find_designer_by_name('Zora Beispiel')['id'], 'Zora Beispiel', ['zora.example', 'instagram.com/zora']);
+        self::assertSame([['name' => 'Zora Beispiel', 'url' => 'https://zora.example', 'links' => ['https://zora.example', 'https://instagram.com/zora']]],
+            poster_public_facts(find_poster($poster), 'de')['designers'], 'url is the first link');
     }
 
     #[TestDox('Corrected spelling: all posters show the new name')]

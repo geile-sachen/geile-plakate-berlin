@@ -46,9 +46,17 @@ final class TagVocabularyTest extends DatabaseTestCase
     public function testFamilies(): void
     {
         self::assertSame(
-            ['occasion', 'typography', 'typesetting', 'layout', 'colour_scheme', 'colours', 'imagery', 'sender', 'mounting', 'site', 'condition'],
+            ['occasion', 'typography', 'typesetting', 'layout', 'colour_scheme', 'colours', 'imagery', 'mounting', 'site', 'condition'],
             array_column(vocabulary(), 'family_key')
         );
+    }
+
+    #[TestDox('Anlass: one or two, the main one first')]
+    public function testOneOrTwoOccasions(): void
+    {
+        $occasion = array_column(vocabulary(), null, 'family_key')['occasion'];
+        self::assertSame([1, 2], [(int)$occasion['min_tags'], (int)$occasion['max_tags']]);
+        self::assertStringContainsString('"occasion": []', ai_prompt(), 'a list, no longer a single id');
     }
 
     #[TestDox('Tags merged in the seed file: posters carry the new tag, confirmed as before')]
