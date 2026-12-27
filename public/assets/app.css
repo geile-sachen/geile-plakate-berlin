@@ -47,7 +47,7 @@ footer { max-width: 40rem; margin: var(--s6) auto; padding: 0 var(--s4); color: 
 
 /* ---- Header ---- */
 .bar { display: flex; align-items: stretch; gap: 0 var(--s5); padding: 0 var(--s4); border-bottom: 1px solid var(--line); font-size: var(--text-small); }
-.bar a, .bar button { display: flex; align-items: center; min-height: var(--control-small); padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: var(--text-small); font-weight: 400; text-decoration: none; }
+.bar a, .bar button { display: flex; align-items: center; min-height: var(--control-small); padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: var(--text-small); font-weight: 400; line-height: 1.5; text-decoration: none; }
 .bar a:hover, .bar button:hover { color: var(--ink); }
 .bar .brand { color: var(--ink); font-size: var(--text); font-weight: 700; }
 .bar nav { display: flex; gap: var(--s4); }
