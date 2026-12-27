@@ -164,6 +164,18 @@ final class PosterSeriesTest extends DatabaseTestCase
         self::assertSame('Kino', find_poster($a)['venue']);
     }
 
+    #[TestDox('Shared facts: an organiser the AI read is not passed on until the owner saved it')]
+    public function testOrganiserReadByTheAi(): void
+    {
+        [$a, $b] = [self::givenPoster(), self::givenPoster()];
+        self::givenAiAnswer($a, ['organiser' => 'SO36']);
+
+        self::assertSame([], link_posters($a, $b));
+
+        self::assertSame([], organiser_names($b));
+        self::assertSame(['SO36'], organiser_names($a));
+    }
+
     #[TestDox('Shared facts: unconfirmed suggestions are not passed on')]
     public function testSuggestionsAreNotPassedOn(): void
     {

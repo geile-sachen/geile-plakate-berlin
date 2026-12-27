@@ -61,3 +61,18 @@ Organisers SHALL work like designers: one record per name, linked to posters in 
 #### Scenario: Search
 - **WHEN** the owner searches the Collection for an organiser's name
 - **THEN** its posters are found
+
+### Requirement: Easy to enter on the review page
+Designers and organisers SHALL appear as ticked chips; unticking one and saving removes it. A button "+ Gestalter hinzufügen" or "+ Veranstalter hinzufügen" SHALL open a field that suggests known names; without any name only the button is shown. The organiser the AI read SHALL appear as a ticked chip marked AI, under the spelling of a known organiser where there is one. Each designer and organiser SHALL take several links, for example website and Instagram.
+
+#### Scenario: No designer yet
+- **WHEN** the owner opens a poster without designers
+- **THEN** only the button to add one is shown
+
+#### Scenario: Organiser read by the AI
+- **WHEN** the AI read "so36" and the organiser SO36 exists
+- **THEN** SO36 is offered ticked and marked AI, and is saved with "Fertig" unless unticked
+
+#### Scenario: Two links
+- **WHEN** the owner enters a website and an Instagram link for a designer
+- **THEN** both are kept, and the first one is the main link

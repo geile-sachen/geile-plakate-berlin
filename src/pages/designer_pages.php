@@ -21,7 +21,7 @@ function page_credits(string $kind): void
         $o .= '<table class="vocab"><tr><th>' . e(t('designer_name')) . '</th><th>' . e(t('uses')) . '</th></tr>';
         foreach ($records as $d) {
             $o .= '<tr><td><a href="/' . $kind . '/' . (int)$d['id'] . '">' . e($d['name']) . '</a>'
-                . ($d['url'] !== '' ? '<br><small>' . e($d['url']) . '</small>' : '') . '</td><td>' . (int)$d['posters'] . '</td></tr>';
+                . (credit_links($d) ? '<br><small>' . e(implode(' · ', credit_links($d))) . '</small>' : '') . '</td><td>' . (int)$d['posters'] . '</td></tr>';
         }
         $o .= '</table>';
     }
@@ -36,8 +36,9 @@ function page_credit(string $kind, int $id): void
     if (is_post()) {
         require_csrf();
         $record['name'] = (string)($_POST['name'] ?? '');
-        $record['url'] = (string)($_POST['url'] ?? '');
-        $error = update_credit($kind, $id, $record['name'], $record['url']);
+        $links = is_array($_POST['links'] ?? null) ? array_values(array_filter($_POST['links'], is_string(...))) : [];
+        $error = update_credit($kind, $id, $record['name'], $links);
+        $record['url'] = implode("\n", $links);
         if ($error === null) {
             flash(t('saved'));
             redirect('/' . $kind);
@@ -48,34 +49,58 @@ function page_credit(string $kind, int $id): void
         . ($error !== null ? '<p class="error" role="alert">' . e($error) . '</p>' : '')
         . '<form method="post" action="/' . $kind . '/' . $id . '" class="stack">' . csrf_field()
         . '<label>' . e(t('designer_name')) . '<input name="name" maxlength="190" value="' . e($record['name']) . '" required></label>'
-        . '<label>' . e(t('designer_link')) . '<input name="url" inputmode="url" maxlength="500" value="' . e($record['url']) . '"></label>'
-        . '<button>' . e(t('save')) . '</button></form>');
+        . link_fields(explode("\n", $record['url'])) . '<button>' . e(t('save')) . '</button></form>');
 }
 
-/** Fields for the review page: one per designer and two empty ones. */
+/** One field per link and one empty field for another, up to the maximum. @param list<string> $links */
+function link_fields(array $links): string
+{
+    $links = array_values(array_filter($links, static fn($l) => trim($l) !== ''));
+    $o = '<fieldset><legend>' . e(t('designer_links')) . '</legend><div class="stack">';
+    foreach (array_slice([...$links, ''], 0, MAX_CREDIT_LINKS) as $i => $link) {
+        $o .= '<input name="links[' . $i . ']" inputmode="url" maxlength="500" value="' . e($link) . '" aria-label="'
+            . e(t('designer_link_n', ['n' => (string)($i + 1)])) . '">';
+    }
+    return $o . '<small class="meta">' . e(t('designer_links_hint')) . '</small></div></fieldset>';
+}
+
+/** Designers on the review page. */
 function designer_fields(int $posterId): string
 {
-    return credit_fields('designers', array_column(poster_designers($posterId), 'name'), t('designer_name'));
+    return credit_fields('designers', array_column(poster_designers($posterId), 'name'), null);
 }
 
-/** Fields for the review page: one per organiser and an empty one. */
+/** Organisers on the review page; what the AI read comes as a ticked suggestion. */
 function organiser_fields(int $posterId): string
 {
-    return credit_fields('organisers', organiser_names($posterId), t('field_organiser'));
+    $suggestion = organiser_suggestion($posterId);
+    return credit_fields('organisers', $suggestion !== null ? [$suggestion] : array_column(poster_organisers($posterId), 'name'), $suggestion);
 }
 
-/** @param list<string> $names */
-function credit_fields(string $kind, array $names, string $label): string
+/**
+ * Names as ticked chips (unticking removes one) and a button that opens a field for another name.
+ * @param list<string> $names
+ */
+function credit_fields(string $kind, array $names, ?string $suggestion): string
 {
-    $o = '<fieldset><legend>' . e(t($kind)) . '</legend><div class="stack">';
-    $empty = $kind === 'designers' ? ['', ''] : [''];
-    foreach (array_slice([...$names, ...$empty], 0, MAX_DESIGNERS) as $i => $name) {
-        $o .= '<input name="' . $kind . '[' . $i . ']" list="' . $kind . '" autocomplete="off" maxlength="190" aria-label="'
-            . e($label . ' ' . ($i + 1)) . '" value="' . e($name) . '">';
+    $o = '<fieldset class="credits"><legend>' . e(t($kind)) . '</legend>';
+    if ($names) {
+        $o .= '<div class="chips">';
+        foreach ($names as $i => $name) {
+            $ai = $name === $suggestion;
+            $o .= '<label class="chip' . ($ai ? ' ai' : '') . '"><input type="checkbox" name="' . $kind . '[' . $i . ']" value="' . e($name) . '" checked>'
+                . '<span>' . e($name) . ($ai ? ' <i>AI</i>' : '') . '</span></label>';
+        }
+        $o .= '</div>';
+    }
+    if (count($names) < MAX_DESIGNERS) {
+        $o .= '<details class="add"><summary>+ ' . e(t($kind . '_add')) . '</summary>'
+            . '<input name="' . $kind . '[' . count($names) . ']" list="' . $kind . '" autocomplete="off" maxlength="190" aria-label="' . e(t($kind . '_add')) . '">'
+            . '<small class="meta">' . e(t($kind . '_hint')) . ' <a href="/' . $kind . '">' . e(t('designers_edit')) . '</a></small></details>';
     }
     $o .= '<datalist id="' . $kind . '">';
     foreach (list_credits($kind) as $d) {
         $o .= '<option value="' . e($d['name']) . '">';
     }
-    return $o . '</datalist><small class="meta">' . e(t($kind . '_hint')) . ' <a href="/' . $kind . '">' . e(t('designers_edit')) . '</a></small></div></fieldset>';
+    return $o . '</datalist></fieldset>';
 }

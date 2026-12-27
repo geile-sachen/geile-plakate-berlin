@@ -7,6 +7,8 @@
 declare(strict_types=1);
 
 const MAX_DESIGNERS = 10;
+/** Links per designer or organiser, e.g. website and Instagram. */
+const MAX_CREDIT_LINKS = 5;
 
 /**
  * Credited names: designers, and organisers (who put the poster up). Both work the same way,
@@ -97,8 +99,12 @@ function save_poster_credits(string $kind, int $posterId, array $names): void
     $pdo->commit();
 }
 
-/** Changes name and link. Returns an error text, or null when saved. */
-function update_credit(string $kind, int $id, string $name, string $url): ?string
+/**
+ * Changes name and links (one string or a list; empty ones are left out). Returns an error text,
+ * or null when saved.
+ * @param string|list<string> $links
+ */
+function update_credit(string $kind, int $id, string $name, string|array $links): ?string
 {
     $name = clean_designer_name($name);
     if ($name === '') {
@@ -107,12 +113,32 @@ function update_credit(string $kind, int $id, string $name, string $url): ?strin
     if ((int)(find_credit_by_name($kind, $name)['id'] ?? $id) !== $id) {
         return t('designer_taken');
     }
-    $url = clean_web_link($url);
-    if ($url === null) {
-        return t('designer_bad_link');
+    $clean = [];
+    foreach (array_slice((array)$links, 0, MAX_CREDIT_LINKS) as $link) {
+        $link = clean_web_link(is_string($link) ? $link : '');
+        if ($link === null) {
+            return t('designer_bad_link');
+        }
+        if ($link !== '' && !in_array($link, $clean, true)) {
+            $clean[] = $link;
+        }
     }
-    db()->prepare('UPDATE ' . credit_kind($kind)['table'] . ' SET name = ?, url = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$name, $url, $id]);
+    db()->prepare('UPDATE ' . credit_kind($kind)['table'] . ' SET name = ?, url = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?')
+        ->execute([$name, implode("\n", $clean), $id]);
     return null;
+}
+
+/** The links of a designer or organiser, stored one per line. @return list<string> */
+function credit_links(array $record): array
+{
+    return array_values(array_filter(explode("\n", (string)$record['url']), static fn($l) => $l !== ''));
+}
+
+/** How visitors see a designer or organiser: name, first link and all links. */
+function public_credit(array $record): array
+{
+    $links = credit_links($record);
+    return ['name' => $record['name'], 'url' => $links[0] ?? '', 'links' => $links];
 }
 
 function poster_designers(int $posterId): array { return poster_credits('designers', $posterId); }
@@ -120,7 +146,7 @@ function list_designers(): array { return list_credits('designers'); }
 function find_designer(int $id): ?array { return find_credit('designers', $id); }
 function find_designer_by_name(string $name): ?array { return find_credit_by_name('designers', $name); }
 function save_poster_designers(int $posterId, array $names): void { save_poster_credits('designers', $posterId, $names); }
-function update_designer(int $id, string $name, string $url): ?string { return update_credit('designers', $id, $name, $url); }
+function update_designer(int $id, string $name, string|array $links): ?string { return update_credit('designers', $id, $name, $links); }
 
 function poster_organisers(int $posterId): array { return poster_credits('organisers', $posterId); }
 function find_organiser(int $id): ?array { return find_credit('organisers', $id); }
@@ -128,19 +154,27 @@ function find_organiser_by_name(string $name): ?array { return find_credit_by_na
 function save_poster_organisers(int $posterId, array $names): void { save_poster_credits('organisers', $posterId, $names); }
 
 /**
- * Organisers to show for a poster: its records, or before the first review what the AI read
- * (one name, to be checked by the owner).
+ * The organiser the AI read, to be confirmed by the owner: only for a poster without organisers
+ * before its first review. A known organiser is offered under its own spelling.
+ */
+function organiser_suggestion(int $posterId): ?string
+{
+    $poster = find_poster($posterId);
+    if ($poster === null || $poster['reviewed_at'] !== null || poster_organisers($posterId)) {
+        return null;
+    }
+    $read = clean_designer_name(poster_text_value($poster, ai_latest($posterId), 'organiser'));
+    return $read !== '' ? (find_organiser_by_name($read)['name'] ?? $read) : null;
+}
+
+/**
+ * Organisers to show for a poster: its records, or the AI's suggestion.
  * @return list<string>
  */
 function organiser_names(int $posterId): array
 {
-    $names = array_column(poster_organisers($posterId), 'name');
-    $poster = find_poster($posterId);
-    if ($names || $poster === null || $poster['reviewed_at'] !== null) {
-        return $names;
-    }
-    $read = clean_designer_name(poster_text_value($poster, ai_latest($posterId), 'organiser'));
-    return $read !== '' ? [$read] : [];
+    $suggestion = organiser_suggestion($posterId);
+    return $suggestion !== null ? [$suggestion] : array_column(poster_organisers($posterId), 'name');
 }
 
 /** An http(s) address, '' for none, or null when it is not one. "example.org" becomes "https://example.org". */

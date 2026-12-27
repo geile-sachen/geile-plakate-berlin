@@ -20,8 +20,52 @@ final class PosterCreditsAndDateTest extends WebTestCase
         $this->post("/poster/$poster", ['csrf' => $csrf, 'designers[0]' => 'Zora <b>', 'designers[1]' => 'Studio Muster', 'save' => '1']);
 
         self::assertSame(['Zora <b>', 'Studio Muster'], array_column(poster_designers($poster), 'name'));
-        self::assertStringContainsString('value="Zora &lt;b&gt;"', $this->get("/poster/$poster/edit")->body);
+        self::assertStringContainsString('<input type="checkbox" name="designers[0]" value="Zora &lt;b&gt;" checked>', $this->get("/poster/$poster/edit")->body);
         self::assertStringContainsString('Zora &lt;b&gt;, Studio Muster', $this->get("/poster/$poster/publish")->body);
+    }
+
+    #[TestDox('No designer yet: only a button to add one, which opens a field with the known names')]
+    public function testAddButton(): void
+    {
+        $this->signedInOwner();
+        save_poster_designers(self::givenPoster(), ['Zora Beispiel']);
+        $poster = self::givenPoster();
+
+        $page = $this->get("/poster/$poster")->body;
+
+        self::assertStringContainsString('<details class="add"><summary>+ Gestalter hinzufügen</summary>'
+            . '<input name="designers[0]" list="designers" autocomplete="off" maxlength="190" aria-label="Gestalter hinzufügen">', $page);
+        self::assertStringContainsString('<option value="Zora Beispiel">', $page);
+        self::assertStringNotContainsString('type="checkbox" name="designers', $page);
+    }
+
+    #[TestDox('Designer unticked: removed; a name in the add field is added behind the others')]
+    public function testUntickAndAdd(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        save_poster_designers($poster, ['Zora Beispiel', 'Studio Muster']);
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'designers[1]' => 'Studio Muster', 'designers[2]' => 'Neu', 'save' => '1']);
+
+        self::assertSame(['Studio Muster', 'Neu'], array_column(poster_designers($poster), 'name'));
+        self::assertStringContainsString('<input name="designers[2]"', $this->get("/poster/$poster")->body, 'the add field comes after the two names');
+    }
+
+    #[TestDox('Organiser read by the AI: offered ticked and marked AI, as the known record if there is one')]
+    public function testOrganiserFromTheAi(): void
+    {
+        $this->signedInOwner();
+        save_poster_organisers(self::givenPoster(), ['SO36']);
+        $poster = self::givenPoster(['ai_status' => 'done']);
+        self::givenAiAnswer($poster, ['organiser' => 'so36']);
+        $unknown = self::givenPoster(['ai_status' => 'done']);
+        self::givenAiAnswer($unknown, ['organiser' => 'Neuer Verein']);
+
+        self::assertStringContainsString('<label class="chip ai"><input type="checkbox" name="organisers[0]" value="SO36" checked><span>SO36 <i>AI</i></span></label>',
+            $this->get("/poster/$poster")->body);
+        self::assertStringContainsString('value="Neuer Verein" checked><span>Neuer Verein <i>AI</i></span>', $this->get("/poster/$unknown")->body);
+        self::assertStringContainsString('<summary>+ Veranstalter hinzufügen</summary>', $this->get("/poster/$unknown")->body);
     }
 
     #[TestDox('AI suggestions arrive: the designer stays as it was')]
@@ -45,12 +89,17 @@ final class PosterCreditsAndDateTest extends WebTestCase
         $id = (int)find_designer_by_name('Zora Beispil')['id'];
 
         self::assertStringContainsString("/designers/$id", $this->get('/designers')->body);
-        $refused = $this->post("/designers/$id", ['csrf' => $csrf, 'name' => 'Zora Beispiel', 'url' => 'javascript:alert(1)']);
+        $refused = $this->post("/designers/$id", ['csrf' => $csrf, 'name' => 'Zora Beispiel', 'links[0]' => 'example.org', 'links[1]' => 'javascript:alert(1)']);
         self::assertSame(422, $refused->status);
         self::assertStringContainsString('role="alert"', $refused->body);
-        $this->post("/designers/$id", ['csrf' => $csrf, 'name' => 'Zora Beispiel', 'url' => 'https://example.org']);
+        self::assertSame('', find_designer($id)['url'], 'nothing is saved');
+        $this->post("/designers/$id", ['csrf' => $csrf, 'name' => 'Zora Beispiel', 'links[0]' => 'https://example.org', 'links[1]' => '', 'links[2]' => 'instagram.com/zora']);
 
-        self::assertSame(['Zora Beispiel', 'https://example.org'], [find_designer($id)['name'], find_designer($id)['url']]);
+        self::assertSame('Zora Beispiel', find_designer($id)['name']);
+        self::assertSame(['https://example.org', 'https://instagram.com/zora'], credit_links(find_designer($id)));
+        $form = $this->get("/designers/$id")->body;
+        self::assertStringContainsString('name="links[1]" inputmode="url" maxlength="500" value="https://instagram.com/zora"', $form);
+        self::assertStringContainsString('name="links[2]" inputmode="url" maxlength="500" value=""', $form, 'one empty field for another link');
     }
 
     #[TestDox('Visitor opens the designer pages: sent to sign-in')]

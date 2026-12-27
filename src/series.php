@@ -92,7 +92,7 @@ function shared_facts(array $posterIds): array
             'occasion' => $tags->fetchAll(PDO::FETCH_COLUMN),
             'designers' => array_column(poster_designers($id), 'name'),
             'venue' => (string)$poster['venue'],
-            'organisers' => organiser_names($id),
+            'organisers' => array_column(poster_organisers($id), 'name'),
         ]);
     }
     return $facts;
@@ -117,6 +117,10 @@ function take_over_facts(array $posterIds, array $facts): array
             } elseif ($name === 'designers') {
                 save_poster_designers($id, $value);
             } elseif ($name === 'organisers') {
+                // What the AI read stays as the suggestion for this motif.
+                if (organiser_names($id)) {
+                    continue;
+                }
                 save_poster_organisers($id, $value);
             } elseif (poster_text_value($poster, $ai, $name) === '') {
                 db()->prepare("UPDATE posters SET $name = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$value, $id]);

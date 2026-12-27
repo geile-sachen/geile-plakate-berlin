@@ -22,7 +22,7 @@ final class OrganiserCreditsTest extends DatabaseTestCase
         self::assertSame(['HAU', 'Verein Süd'], array_column(poster_organisers($a), 'name'));
         self::assertSame(['HAU'], array_column(poster_organisers($b), 'name'));
         self::assertSame(2, self::countRows('organisers'));
-        self::assertSame([['name' => 'HAU', 'url' => '']], poster_public_facts(find_poster($b), 'de')['organisers']);
+        self::assertSame([['name' => 'HAU', 'url' => '', 'links' => []]], poster_public_facts(find_poster($b), 'de')['organisers']);
         self::assertSame(0, self::countRows('designers'), 'designers are kept apart');
     }
 

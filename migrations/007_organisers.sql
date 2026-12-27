@@ -5,7 +5,7 @@
 CREATE TABLE IF NOT EXISTS organisers (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(190) NOT NULL,
-  url VARCHAR(500) NOT NULL DEFAULT '',
+  url VARCHAR(2600) NOT NULL DEFAULT '',
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS poster_organisers (
   CONSTRAINT fk_porganisers_poster FOREIGN KEY (poster_id) REFERENCES posters(id) ON DELETE CASCADE,
   CONSTRAINT fk_porganisers_organiser FOREIGN KEY (organiser_id) REFERENCES organisers(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Several links per designer, one per line (website, Instagram ...).
+ALTER TABLE designers MODIFY url VARCHAR(2600) NOT NULL DEFAULT '';
 
 INSERT INTO organisers (name, created_at, updated_at)
 SELECT MIN(LEFT(TRIM(p.organiser), 190)), UTC_TIMESTAMP(), UTC_TIMESTAMP() FROM posters p
