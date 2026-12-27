@@ -34,9 +34,9 @@ function poster_text_value(array $poster, ?array $ai, string $field): string
  *
  * $keepSuggestions is for saving before asking the AI again: until the first
  * review, suggestions still ticked stay suggestions, so new ones can replace
- * them. Returns the ids of the suggestions the owner unticked.
+ * them.
  */
-function save_review(int $posterId, array $tagIds, array $text, bool $done, bool $keepSuggestions = false): array
+function save_review(int $posterId, array $tagIds, array $text, bool $done, bool $keepSuggestions = false): void
 {
     $tagIds = array_values(array_unique(array_map('intval', $tagIds)));
     $ai = ai_latest($posterId);
@@ -81,7 +81,28 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done, bool
     $vals[] = $posterId;
     $pdo->prepare('UPDATE posters SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
     $pdo->commit();
-    return array_values(array_diff($undecided, $valid));
+}
+
+/**
+ * Confirms one family of a poster: its given tags become confirmed, its other
+ * tags are removed. Everything else about the poster stays as it is.
+ */
+function confirm_family(int $posterId, string $familyKey, array $tagIds): void
+{
+    $tagIds = array_map('intval', $tagIds);
+    $pdo = db();
+    $st = $pdo->prepare('SELECT id FROM tags WHERE family_key = ? AND merged_into IS NULL');
+    $st->execute([$familyKey]);
+    $family = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    $pdo->beginTransaction();
+    $drop = $pdo->prepare('DELETE FROM poster_tags WHERE poster_id = ? AND tag_id = ?');
+    $keep = $pdo->prepare("INSERT INTO poster_tags (poster_id, tag_id, source, confirmed, created_at)
+        VALUES (?, ?, 'owner', 1, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE confirmed = 1");
+    foreach ($family as $tagId) {
+        (in_array($tagId, $tagIds, true) ? $keep : $drop)->execute([$posterId, $tagId]);
+    }
+    $pdo->prepare('UPDATE posters SET updated_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$posterId]);
+    $pdo->commit();
 }
 
 /**

@@ -17,6 +17,32 @@ The owner SHALL see per poster: the photo, AI suggestions per family, confirmed 
 - **WHEN** the owner removes a suggested tag and picks another one from the same family
 - **THEN** only the chosen tag is confirmed
 
+### Requirement: Review one category at a time
+A poster that has not been reviewed SHALL open one category at a time: each tag family, then the texts, then designers, date and place. Moving on SHALL confirm the ticked tags of that family at once and drop its other suggestions. Going back, jumping to any category and showing all categories together SHALL be possible at any time. A poster that was reviewed before SHALL open with all categories together. Without JavaScript all categories SHALL be shown together.
+
+#### Scenario: Confirm one category
+- **WHEN** the owner confirms a category in which one suggestion was removed and another tag added
+- **THEN** the ticked tags of this category are confirmed, the removed one is gone, and suggestions in other categories are still unconfirmed
+
+#### Scenario: Confirm a category of a poster in the Inbox
+- **WHEN** the owner confirms a category without choosing "Done"
+- **THEN** the poster stays in the Inbox
+
+#### Scenario: Come back later
+- **WHEN** the owner confirmed some categories, left the page and opens the poster again
+- **THEN** the review continues at the first category with open suggestions, and the confirmed ones are kept
+
+#### Scenario: Last category
+- **WHEN** the owner reaches the last category
+- **THEN** "Done, next" is offered there and opens the next poster in the Inbox
+
+### Requirement: Poster in view while reviewing
+The poster SHALL stay visible at a reduced size while tags are checked, next to or above them. Tapping it SHALL show it full screen, where it can be enlarged with two fingers, a double tap or the mouse wheel, and moved. Closing SHALL return to the same place in the review.
+
+#### Scenario: Check a detail
+- **WHEN** the owner taps the poster, enlarges it with two fingers and closes it
+- **THEN** the review shows the same category with the same ticks as before
+
 ### Requirement: Works well on a phone
 The review screen SHALL be usable one-handed on a phone: tags as large tap targets grouped by family, German or English names as the owner chooses, and saving without losing input when the connection is slow.
 

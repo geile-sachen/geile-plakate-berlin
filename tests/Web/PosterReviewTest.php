@@ -53,7 +53,7 @@ final class PosterReviewTest extends WebTestCase
         $page = $this->get('/poster/' . self::givenPoster())->body;
 
         self::assertStringContainsString('data-busy="Schlage vor …"', $page);
-        self::assertStringContainsString('<script src="/assets/busy.js" defer></script>', $page);
+        self::assertStringContainsString('<script src="' . asset('busy.js') . '" defer></script>', $page);
         self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/busy.js');
     }
 
@@ -128,5 +128,64 @@ final class PosterReviewTest extends WebTestCase
         self::assertSame(1, preg_match('~href="(/tagged\?tag[^"]*page=2)"~', $first, $m));
 
         self::assertSame(1, substr_count($this->get(html_entity_decode($m[1]))->body, '<li><a href="/poster/'));
+    }
+
+    #[TestDox('Confirm one category: its ticked tags are confirmed, other categories stay suggestions')]
+    public function testConfirmOneCategory(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenTag($poster, 'occasion.club', confirmed: false);
+        self::givenTag($poster, self::otherFamilyTag(), confirmed: false);
+        $festival = self::tagId('occasion.festival');
+
+        $answer = $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'occasion',
+            'tags[0]' => (string)$festival, 'tags[1]' => (string)self::tagId(self::otherFamilyTag())]);
+
+        self::assertSame(200, $answer->status);
+        self::assertEquals([
+            $festival => ['source' => 'owner', 'confirmed' => true],
+            self::tagId(self::otherFamilyTag()) => ['source' => 'ai', 'confirmed' => false],
+        ], poster_tag_state($poster));
+    }
+
+    #[TestDox('Confirm a category of a poster in the Inbox: it stays in the Inbox')]
+    public function testConfirmKeepsPosterInInbox(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenTag($poster, 'occasion.club', confirmed: false);
+
+        $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'occasion', 'tags[0]' => (string)self::tagId('occasion.club')]);
+
+        self::assertTrue(poster_tag_state($poster)[self::tagId('occasion.club')]['confirmed']);
+        self::assertSame('inbox', find_poster($poster)['status']);
+        self::assertNull(find_poster($poster)['reviewed_at']);
+    }
+
+    #[TestDox('Confirm without the form token, or an unknown category: nothing changes')]
+    public function testConfirmRefused(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenTag($poster, 'occasion.club', confirmed: false);
+
+        self::assertSame(400, $this->post("/poster/$poster/confirm", ['family' => 'occasion'])->status);
+        self::assertSame(404, $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'nonsense'])->status);
+        self::assertCount(1, poster_tag_state($poster));
+    }
+
+    #[TestDox('Poster not reviewed yet: it opens step by step; a reviewed one shows all categories')]
+    public function testStepsOnlyBeforeTheFirstReview(): void
+    {
+        $this->signedInOwner();
+
+        self::assertStringContainsString(' data-steps>', $this->get('/poster/' . self::givenPoster())->body);
+        self::assertStringNotContainsString(' data-steps>', $this->get('/poster/' . self::givenReviewedPoster())->body);
+    }
+
+    private static function otherFamilyTag(): string
+    {
+        return (string)db()->query("SELECT tag_key FROM tags WHERE family_key <> 'occasion' ORDER BY id LIMIT 1")->fetchColumn();
     }
 }
