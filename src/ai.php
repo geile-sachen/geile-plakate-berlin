@@ -260,12 +260,15 @@ function ai_suggest(int $posterId, ?callable $request = null, array $unwanted = 
     }
     $pdo->beginTransaction();
     // Replace earlier unconfirmed AI suggestions; confirmed and owner tags stay.
+    // Groups that take one tag get no suggestion when that tag is confirmed.
     $pdo->prepare("DELETE FROM poster_tags WHERE poster_id = ? AND source = 'ai' AND confirmed = 0")->execute([$posterId]);
     $ins = $pdo->prepare("INSERT IGNORE INTO poster_tags (poster_id, tag_id, source, confirmed, ai_run_id, created_at)
-        SELECT ?, id, 'ai', 0, ?, UTC_TIMESTAMP() FROM tags WHERE tag_key = ?"
+        SELECT ?, id, 'ai', 0, ?, UTC_TIMESTAMP() FROM tags WHERE tag_key = ?
+        AND family_key NOT IN (SELECT t.family_key FROM poster_tags pt JOIN tags t ON t.id = pt.tag_id JOIN families f ON f.family_key = t.family_key
+            WHERE pt.poster_id = ? AND pt.confirmed = 1 AND f.max_tags = 1)"
         . ($unwanted ? ' AND id NOT IN (' . implode(',', array_map('intval', $unwanted)) . ')' : ''));
     foreach ($checked['tags'] as $key) {
-        $ins->execute([$posterId, $runId, $key]);
+        $ins->execute([$posterId, $runId, $key, $posterId]);
     }
     $pdo->prepare("UPDATE posters SET ai_status = 'done', ai_error = NULL, ai_next_try_at = NULL, updated_at = UTC_TIMESTAMP() WHERE id = ?")
         ->execute([$posterId]);

@@ -13,8 +13,9 @@ function page_poster_series(int $id): void
         require_csrf();
         $motif = (int)($_POST['motif'] ?? 0);
         $action = $_POST['action'] ?? '';
+        $taken = [];
         if ($action === 'link') {
-            link_posters($id, $motif);
+            $taken = link_posters($id, $motif);
         } elseif (in_array($motif, motif_ids($poster), true)) {
             match ($action) {
                 'forward' => move_motif_forward($motif),
@@ -22,7 +23,8 @@ function page_poster_series(int $id): void
                 default => null,
             };
         }
-        flash(t('saved'));
+        $names = ['occasion' => t('series_occasion'), 'designers' => t('designers'), 'venue' => t('field_venue'), 'organiser' => t('field_organiser')];
+        flash(t('saved') . ($taken ? ' ' . t('series_taken', ['facts' => implode(', ', array_map(static fn($name) => $names[$name], $taken))]) : ''));
         redirect('/poster/' . $id . '/series');
     }
     $motifs = series_motifs($poster);

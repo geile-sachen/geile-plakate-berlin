@@ -57,6 +57,18 @@ final class AiSuggestionsTest extends DatabaseTestCase
         self::assertSame([2], array_map(intval(...), array_column(open_proposals(), 'posters')));
     }
 
+    #[TestDox('Occasion confirmed already: the AI suggests no second one')]
+    public function testNoSecondTagInAGroupForOne(): void
+    {
+        $poster = self::givenPoster();
+        self::givenImage($poster);
+        self::givenTag($poster, 'occasion.club', confirmed: true);
+
+        self::assertNull(ai_suggest($poster, self::answer(['occasion.concert', 'type.grotesk'], 'Nacht')));
+
+        self::assertEqualsCanonicalizing([self::tagId('occasion.club'), self::tagId('type.grotesk')], array_keys(poster_tag_state($poster)));
+    }
+
     #[TestDox('Unsaved changes before asking again: added tags and changed texts are still there with the new answer')]
     public function testChangesSurviveNewSuggestions(): void
     {
@@ -89,7 +101,7 @@ final class AiSuggestionsTest extends DatabaseTestCase
     {
         $answer = ['title' => $title];
         foreach ($tagKeys as $key) {
-            $answer[explode('.', $key)[0]][] = $key;
+            $answer[find_tag(self::tagId($key))['family_key']][] = $key;
         }
         return static fn(): array => ['raw' => json_encode($answer)];
     }

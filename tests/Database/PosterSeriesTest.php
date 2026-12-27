@@ -15,7 +15,7 @@ final class PosterSeriesTest extends DatabaseTestCase
     public function testLinkTwoPosters(): void
     {
         [$a, $b] = [self::givenPoster(['title' => 'A']), self::givenPoster(['title' => 'B'])];
-        self::givenTag($a, 'occasion.club', confirmed: true);
+        self::givenTag($a, 'type.grotesk', confirmed: true);
 
         link_posters($a, $b);
         link_posters($a, $b);
@@ -109,6 +109,80 @@ final class PosterSeriesTest extends DatabaseTestCase
         delete_poster($a);
         self::assertNull(find_poster($c)['series_id']);
         self::assertSame(0, self::countRows('series'));
+    }
+
+    #[TestDox('Shared facts: a motif without them takes over occasion, designers, venue and organiser')]
+    public function testSharedFacts(): void
+    {
+        $a = self::givenPoster(['title' => 'A', 'venue' => 'Kino', 'organiser' => 'Verein', 'dates' => '1. Mai', 'poster_text' => 'x']);
+        self::givenTag($a, 'occasion.club', confirmed: true);
+        self::givenTag($a, 'type.grotesk', confirmed: true);
+        save_poster_designers($a, ['Zora Beispiel', 'Studio Muster']);
+        $b = self::givenPoster();
+        self::givenTag($b, 'occasion.festival', confirmed: false);
+
+        self::assertSame(['occasion', 'designers', 'venue', 'organiser'], link_posters($a, $b));
+
+        self::assertSame([self::tagId('occasion.club') => ['source' => 'owner', 'confirmed' => true]], poster_tag_state($b));
+        self::assertSame(['Zora Beispiel', 'Studio Muster'], array_column(poster_designers($b), 'name'));
+        $poster = find_poster($b);
+        self::assertSame(['Kino', 'Verein'], [$poster['venue'], $poster['organiser']]);
+        self::assertSame([null, null, null], [$poster['title'], $poster['dates'], $poster['poster_text']]);
+    }
+
+    #[TestDox('Shared facts: they also go from the added motif to the series')]
+    public function testSharedFactsFromTheAddedMotif(): void
+    {
+        [$a, $b] = [self::givenPoster(), self::givenPoster(['venue' => 'Kino'])];
+
+        self::assertSame(['venue'], link_posters($a, $b));
+
+        self::assertSame('Kino', find_poster($a)['venue']);
+    }
+
+    #[TestDox('Shared facts: what a motif has already stays, also what the AI read')]
+    public function testOwnFactsStay(): void
+    {
+        $a = self::givenPoster(['venue' => 'Kino', 'organiser' => 'Verein']);
+        self::givenTag($a, 'occasion.club', confirmed: true);
+        save_poster_designers($a, ['Zora Beispiel']);
+        $b = self::givenPoster(['venue' => 'Theater']);
+        self::givenAiAnswer($b, ['organiser' => 'Bühne e.V.']);
+        self::givenTag($b, 'occasion.festival', confirmed: true);
+        save_poster_designers($b, ['Studio Muster']);
+
+        self::assertSame([], link_posters($a, $b));
+
+        self::assertSame([self::tagId('occasion.festival')], array_keys(poster_tag_state($b)));
+        self::assertSame(['Studio Muster'], array_column(poster_designers($b), 'name'));
+        self::assertSame(['Theater', null], [find_poster($b)['venue'], find_poster($b)['organiser']]);
+        self::assertSame('Kino', find_poster($a)['venue']);
+    }
+
+    #[TestDox('Shared facts: unconfirmed suggestions are not passed on')]
+    public function testSuggestionsAreNotPassedOn(): void
+    {
+        [$a, $b] = [self::givenPoster(), self::givenPoster()];
+        self::givenTag($a, 'occasion.club', confirmed: false);
+        self::givenAiAnswer($a, ['venue' => 'Kino']);
+
+        self::assertSame([], link_posters($a, $b));
+
+        self::assertSame([], poster_tag_state($b));
+        self::assertNull(find_poster($b)['venue']);
+    }
+
+    #[TestDox('Field emptied on purpose: adding another motif fills it only from that motif')]
+    public function testEmptiedFieldStaysEmpty(): void
+    {
+        $a = self::givenPoster(['venue' => 'Kino']);
+        $b = self::givenPoster();
+        link_posters($a, $b);
+        db()->prepare("UPDATE posters SET venue = '' WHERE id = ?")->execute([$b]);
+
+        link_posters($a, self::givenPoster());
+
+        self::assertSame('', find_poster($b)['venue']);
     }
 
     /** @return array{int, int, int} */

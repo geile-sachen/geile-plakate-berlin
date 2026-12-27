@@ -7,7 +7,7 @@ Shows several motifs that belong together, such as the posters of one campaign o
 ## ADDED Requirements
 
 ### Requirement: Link posters to a series
-The owner SHALL be able to link posters to a series, set their order and remove them again. A poster SHALL belong to one series at most. Every motif SHALL keep its own image, texts, tags, designers, place, date and number.
+The owner SHALL be able to link posters to a series, set their order and remove them again. A poster SHALL belong to one series at most. Every motif SHALL keep its own image, texts, tags, designers, place, date and number, and each stays editable on its own.
 
 #### Scenario: Link two posters
 - **WHEN** the owner links a poster to another one
@@ -32,6 +32,25 @@ The owner SHALL be able to link posters to a series, set their order and remove 
 #### Scenario: Poster deleted
 - **WHEN** the owner deletes a poster that belongs to a series
 - **THEN** the other motifs and their order stay
+
+### Requirement: Share the facts of the campaign
+Linked posters SHALL take over approved facts that belong to the campaign from each other where they lack them: occasion, designers, venue and organiser. Values a motif already has SHALL stay, except an occasion that is only a suggestion. Suggestions the owner has not approved SHALL NOT be passed on. Everything that belongs to the single motif or photo SHALL stay separate, such as title, dates, colours, imagery, site, condition, Kiez and date photographed.
+
+#### Scenario: Shared facts
+- **WHEN** the owner links a poster without occasion and designers to one that has them
+- **THEN** both have them, and the page names what was taken over
+
+#### Scenario: Own facts stay
+- **WHEN** both posters have a venue
+- **THEN** each keeps its own
+
+#### Scenario: Linked before the review
+- **WHEN** the owner links posters first and then marks one of them done for the first time
+- **THEN** the other motifs take over its shared facts where they lack them
+
+#### Scenario: Field emptied on purpose
+- **WHEN** the owner empties a shared fact on one motif and later saves another motif again
+- **THEN** the field stays empty
 
 ### Requirement: One entry with a slideshow
 Visitors SHALL see a series as one entry whose motifs they can go through by swiping, with buttons and by keyboard. The entry SHALL show which motif is visible and how many there are. Only published motifs SHALL be shown and counted.

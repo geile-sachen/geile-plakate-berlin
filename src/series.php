@@ -6,6 +6,9 @@
 
 declare(strict_types=1);
 
+/** What belongs to the campaign, not to the single motif or photo. */
+const SHARED_FACTS = ['occasion', 'designers', 'venue', 'organiser'];
+
 /** All motifs of the poster's series in order, with their thumbnail key; empty for a single poster. */
 function series_motifs(array $poster): array
 {
@@ -19,14 +22,18 @@ function series_motifs(array $poster): array
     return $st->fetchAll();
 }
 
-/** Links two posters. If one or both are in a series already, everything ends up in one series. */
-function link_posters(int $posterId, int $otherId): void
+/**
+ * Links two posters. If one or both are in a series already, everything ends
+ * up in one series. Both sides take over shared facts the other one has.
+ * @return list<string> names of the facts taken over, see SHARED_FACTS
+ */
+function link_posters(int $posterId, int $otherId): array
 {
     $poster = find_poster($posterId);
     $other = find_poster($otherId);
     if ($poster === null || $other === null || $posterId === $otherId
         || ($poster['series_id'] !== null && $poster['series_id'] === $other['series_id'])) {
-        return;
+        return [];
     }
     // A poster without a series joins at the end of an existing one.
     if ($poster['series_id'] === null && $other['series_id'] !== null) {
@@ -39,11 +46,75 @@ function link_posters(int $posterId, int $otherId): void
         $pdo->exec('INSERT INTO series (created_at) VALUES (UTC_TIMESTAMP())');
         $seriesId = $pdo->lastInsertId();
     }
-    save_series_order((int)$seriesId, [...motif_ids($poster), ...motif_ids($other)]);
+    [$ids, $otherIds] = [motif_ids($poster), motif_ids($other)];
+    save_series_order((int)$seriesId, [...$ids, ...$otherIds]);
     if ($other['series_id'] !== null) {
         $pdo->prepare('DELETE FROM series WHERE id = ?')->execute([$other['series_id']]);
     }
     $pdo->commit();
+    // Read both sides before writing: within one side, a field may be empty on purpose.
+    [$facts, $otherFacts] = [shared_facts($ids), shared_facts($otherIds)];
+    $taken = [...take_over_facts($otherIds, $facts), ...take_over_facts($ids, $otherFacts)];
+    return array_values(array_intersect(SHARED_FACTS, $taken));
+}
+
+/**
+ * The approved shared facts of these posters; for each fact the first poster
+ * that has it counts. AI suggestions the owner has not approved are left out.
+ * @param list<int> $posterIds
+ */
+function shared_facts(array $posterIds): array
+{
+    $facts = [];
+    $tags = db()->prepare("SELECT t.id FROM poster_tags pt JOIN tags t ON t.id = pt.tag_id
+        WHERE pt.poster_id = ? AND pt.confirmed = 1 AND t.family_key = 'occasion' AND t.retired_at IS NULL AND t.merged_into IS NULL");
+    foreach ($posterIds as $id) {
+        $poster = find_poster($id);
+        $tags->execute([$id]);
+        $facts += array_filter([
+            'occasion' => $tags->fetchAll(PDO::FETCH_COLUMN),
+            'designers' => array_column(poster_designers($id), 'name'),
+            'venue' => (string)$poster['venue'],
+            'organiser' => (string)$poster['organiser'],
+        ]);
+    }
+    return $facts;
+}
+
+/**
+ * Gives posters the facts they lack. What a poster has stays, except an
+ * occasion that is only a suggestion.
+ * @param list<int> $posterIds
+ * @return list<string> names of the facts that at least one poster took over
+ */
+function take_over_facts(array $posterIds, array $facts): array
+{
+    $taken = [];
+    foreach ($posterIds as $id) {
+        $poster = find_poster($id);
+        $ai = ai_latest($id);
+        $missing = array_diff_key($facts, shared_facts([$id]));
+        foreach ($missing as $name => $value) {
+            if ($name === 'occasion') {
+                confirm_family($id, 'occasion', $value);
+            } elseif ($name === 'designers') {
+                save_poster_designers($id, $value);
+            } elseif (poster_text_value($poster, $ai, $name) === '') {
+                db()->prepare("UPDATE posters SET $name = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$value, $id]);
+            } else {
+                continue;
+            }
+            $taken[] = $name;
+        }
+    }
+    return $taken;
+}
+
+/** Passes the shared facts of a poster on to the other motifs of its series. */
+function pass_facts_on(int $posterId): void
+{
+    $others = array_values(array_diff(motif_ids(find_poster($posterId)), [$posterId]));
+    take_over_facts($others, shared_facts([$posterId]));
 }
 
 /** Moves a motif one place towards the start of its series. */
