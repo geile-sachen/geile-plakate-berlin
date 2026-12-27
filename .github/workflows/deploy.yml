@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_FTP == 'true'
         with:
-          fetch-depth: 0 # the dates of all files, see below
+          fetch-depth: 0 # tools/changed-files.sh compares with the version on the server
 
       - name: Build deploy folder
         if: env.HAS_FTP == 'true'
@@ -56,12 +56,7 @@ jobs:
           STORAGE_DIR: ${{ secrets.STORAGE_DIR }}
         run: |
           mkdir -p build
-          # Give every file the date of its last change, so that only changed files
-          # are uploaded and old and new code are mixed as briefly as possible.
-          git ls-files -z public cron src migrations data | while IFS= read -r -d '' f; do
-            touch -d "@$(git log -1 --format=%ct -- "$f")" "$f"
-          done
-          cp -R --preserve=timestamps public cron src migrations data build/
+          cp -R public cron src migrations data build/
           mkdir -p build/config build/var
           cp config/.htaccess build/config/
           cp var/.htaccess build/var/
@@ -115,5 +110,12 @@ jobs:
           for f in public/index.php src/bootstrap.php cron/heartbeat.php migrations/001_initial.sql data/berlin-places.json; do
             [ -s "build/$f" ] || { echo "::error::build/$f is missing. Nothing was uploaded."; exit 1; }
           done
+          # Upload only what changed, so that old and new code are mixed as briefly as
+          # possible. A deploy started by hand uploads everything.
+          revision=""
+          if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+            revision=$(lftp -f <(cat "$RUNNER_TEMP/lftp-open"; echo 'cat REVISION') 2>/dev/null | tr -d '[:space:]' || true)
+          fi
+          tools/changed-files.sh "$revision" > changed.lftp
           lftp -f <(echo 'set cmd:fail-exit true'; cat "$RUNNER_TEMP/lftp-open" tools/deploy.lftp)
           rm -f "$RUNNER_TEMP/lftp-open"
