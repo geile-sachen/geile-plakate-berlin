@@ -21,6 +21,18 @@ For every new poster the app SHALL ask the configured model once, using the curr
 - **WHEN** the owner taps "Suggest now" or "Suggest again"
 - **THEN** the button at once shows a spinner and "Suggesting …", and further taps send no second request
 
+#### Scenario: Unsaved changes before asking again
+- **WHEN** the owner changes tags or texts on the review page and chooses "Suggest now" or "Suggest again" without saving
+- **THEN** the changes are saved first and are still there when the new suggestions arrive
+
+#### Scenario: Suggestions nobody has decided on
+- **WHEN** the owner asks again before the first review
+- **THEN** suggestions left ticked are replaced by the new ones, and suggestions the owner unticked do not come back with this answer
+
+#### Scenario: Unusable entry before asking again
+- **WHEN** the Kiez or date entered cannot be used and the owner asks for suggestions
+- **THEN** the page says so, everything else is saved, and no request is sent
+
 #### Scenario: Tagged before the AI answered
 - **WHEN** the owner marks a poster done while it still waits for suggestions
 - **THEN** no request is sent for it any more
