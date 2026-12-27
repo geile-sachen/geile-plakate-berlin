@@ -27,4 +27,17 @@ final class AiPromptTest extends DatabaseTestCase
     {
         self::assertStringContainsString('img.photo - Any photograph', ai_prompt());
     }
+
+    #[TestDox('Observations: the model writes four or five short ones in German, after describing and before tagging')]
+    public function testObservations(): void
+    {
+        $prompt = ai_prompt();
+        $format = substr($prompt, (int)strpos($prompt, 'ANSWER FORMAT'));
+
+        self::assertStringContainsString('"observations": []', $format);
+        self::assertLessThan(strpos($format, '"observations"'), strpos($format, '"alt_text"'));
+        self::assertLessThan(strpos($format, '"occasion"'), strpos($format, '"observations"'));
+        self::assertStringContainsString('4 to 5', $prompt);
+        self::assertStringContainsString('in German', $prompt);
+    }
 }

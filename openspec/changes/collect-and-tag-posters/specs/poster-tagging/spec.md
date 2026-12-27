@@ -72,6 +72,17 @@ Title, dates, venue, organiser, languages, poster text and alt text SHALL be edi
 - **WHEN** the owner saves a poster without "Done" and the AI reads it again
 - **THEN** changed texts stay, and unchanged ones follow the new suggestions
 
+### Requirement: Observations and an optional sentence
+The review page SHALL show the AI's 4 to 5 observations about the poster's design, in German, and two optional fields for one sentence by the owner, in German and English. The observations SHALL NOT be published; the sentence SHALL be part of what visitors see. This is a trial: after about ten tagged posters the owner decides whether it stays.
+
+#### Scenario: Observations arrived
+- **WHEN** the owner opens a poster the AI has answered for
+- **THEN** its observations are listed, and the sentence fields are empty
+
+#### Scenario: Sentence written
+- **WHEN** the owner writes a sentence and saves
+- **THEN** it is stored in that language and shown with the poster; an empty field means no sentence
+
 ### Requirement: Poster lists and filter
 The app SHALL list posters as Inbox (not reviewed) and Tagged, newest first, and SHALL filter by one or more tags. Long lists SHALL be split into pages, with the full number of posters in the heading.
 

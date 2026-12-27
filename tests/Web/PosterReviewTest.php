@@ -188,4 +188,36 @@ final class PosterReviewTest extends WebTestCase
     {
         return (string)db()->query("SELECT tag_key FROM tags WHERE family_key <> 'occasion' ORDER BY id LIMIT 1")->fetchColumn();
     }
+
+    #[TestDox('Observations from the AI: shown on the review page, with an empty field for the sentence')]
+    public function testObservationsShown(): void
+    {
+        $this->signedInOwner();
+        $poster = self::givenPoster(['ai_status' => 'done']);
+        self::insert('ai_runs', ['poster_id' => $poster, 'model' => 'test/model', 'prompt_version' => 'test', 'started_at' => gmdate('Y-m-d H:i:s'),
+            'parsed' => json_encode(['tags' => [], 'text' => [], 'observations' => ['Die Ziffer füllt die Fläche', 'Gelb auf <Grau>']])]);
+
+        $page = $this->get("/poster/$poster")->body;
+
+        self::assertStringContainsString('<li>Die Ziffer füllt die Fläche</li>', $page);
+        self::assertStringContainsString('<li>Gelb auf &lt;Grau&gt;</li>', $page);
+        self::assertStringContainsString('<textarea name="note_de"', $page);
+        self::assertStringContainsString('<textarea name="note_en"', $page);
+    }
+
+    #[TestDox('Sentence written: saved in both languages and shown to visitors; left empty, there is none')]
+    public function testSentenceSaved(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        $empty = self::givenPoster();
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'note_de' => "  Ein Satz.\r\n", 'note_en' => 'One sentence.', 'done' => '1']);
+        $this->post("/poster/$empty", ['csrf' => $csrf, 'note_de' => '', 'done' => '1']);
+
+        self::assertSame('Ein Satz.', poster_public_facts(find_poster($poster), 'de')['note']);
+        self::assertSame('One sentence.', poster_public_facts(find_poster($poster), 'en')['note']);
+        self::assertSame('', poster_public_facts(find_poster($empty), 'de')['note']);
+        self::assertStringContainsString('Ein Satz.', $this->get("/poster/$poster")->body, 'on the finished poster page');
+    }
 }

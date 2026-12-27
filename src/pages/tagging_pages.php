@@ -50,6 +50,7 @@ function page_poster(int $id, bool $edit = false): void
         if (is_array($_POST['designers'] ?? null)) {
             save_poster_designers($id, $_POST['designers']);
         }
+        save_poster_note($id, $_POST);
         save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]),
             $done && $problem === null, $suggest);
         if ($problem !== null) {
@@ -159,7 +160,7 @@ function page_poster(int $id, bool $edit = false): void
             . e(poster_text_value($p, $ai, $field)) . '</textarea>'
             . $aiVersion($field) . '</label>';
     }
-    $o .= '</div></fieldset></section><section data-name="' . e(t('credits_place')) . '">' . designer_fields($id)
+    $o .= '</div></fieldset></section>' . observation_fields($p, $ai) . '<section data-name="' . e(t('credits_place')) . '">' . designer_fields($id)
         . '<label>' . e(t('date_photographed')) . '<input type="date" name="spotted_on" value="'
         . e($p['spotted_source'] === 'upload' ? '' : $p['spotted_on']) . '">'
         . ($p['spotted_source'] === 'upload' ? '<small>' . e(t('date_unknown', ['date' => format_date($p['spotted_on'], lang())])) . '</small>' : '')
@@ -172,6 +173,21 @@ function page_poster(int $id, bool $edit = false): void
         . poster_viewer() . '<script src="' . e(asset('review.js')) . '" defer></script>'
         . ($aiBelow ? $aiBox : '') . ($finished ? '' : more_actions($p));
     page('#' . $id, $o, true, poster_area($p));
+}
+
+/** The AI's observations and the owner's optional sentence written from them. */
+function observation_fields(array $p, ?array $ai): string
+{
+    $observations = (array)($ai['checked']['observations'] ?? []);
+    $o = '<section data-name="' . e(t('observations')) . '"><fieldset><legend>' . e(t('observations')) . '</legend>'
+        . ($observations ? '<ul class="observations">' . implode('', array_map(static fn($x) => '<li>' . e((string)$x) . '</li>', $observations)) . '</ul>'
+            : '<p class="meta">' . e(t('observations_none')) . '</p>')
+        . '<div class="stack">';
+    foreach (['note_de', 'note_en'] as $field) {
+        $o .= '<label>' . e(t($field)) . '<textarea name="' . $field . '" rows="2" maxlength="' . POSTER_NOTE_LENGTH . '">'
+            . e((string)$p[$field]) . '</textarea></label>';
+    }
+    return $o . '<small>' . e(t('note_hint')) . '</small></div></fieldset></section>';
 }
 
 /** Confirms one category while stepping through the review (JSON answer, sent by assets/review.js). */

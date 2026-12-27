@@ -516,13 +516,10 @@
     "de": "Klapprahmen",
     "en": "Snap frame",
     "definition": "Aluminium frame that snaps open to hold the poster."
-   },
-   {
-    "id": "mount.cable_tie",
-    "de": "Kabelbinder",
-    "en": "Cable ties",
-    "definition": "Fixed with cable ties, often on boards at posts and fences."
    }
+  ],
+  "retired": [
+   "mount.cable_tie"
   ]
  },
  {

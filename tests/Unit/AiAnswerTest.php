@@ -67,6 +67,13 @@ final class AiAnswerTest extends TestCase
         self::assertSame('medium', $checked['confidence']);
     }
 
+    public function testObservationsAreRead(): void
+    {
+        $checked = ai_check_answer(['observations' => ['  Die Ziffer füllt die Fläche  ', 5, '', 'b', 'c', 'd', 'e', 'f']], self::VOCABULARY);
+        self::assertSame(['Die Ziffer füllt die Fläche', 'b', 'c', 'd', 'e'], $checked['observations'], 'at most five, plain text');
+        self::assertSame([], ai_check_answer(['observations' => 'one string'], self::VOCABULARY)['observations']);
+    }
+
     public function testAnswerWithoutJsonIsRefused(): void
     {
         self::assertNull(ai_parse('no json here'));
