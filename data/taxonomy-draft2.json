@@ -628,7 +628,13 @@
     "id": "site.window",
     "de": "Schaufenster",
     "en": "Shop window",
-    "definition": "Behind glass, in a window."
+    "definition": "In a shop window, seen from the street through the glass."
+   },
+   {
+    "id": "site.indoors",
+    "de": "Innenraum",
+    "en": "Indoors",
+    "definition": "Inside a bar, shop, club or stairwell, not behind a window seen from outside."
    }
   ],
   "retired": [
