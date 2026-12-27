@@ -185,6 +185,77 @@ final class PosterSeriesTest extends DatabaseTestCase
         self::assertSame('', find_poster($b)['venue']);
     }
 
+    #[TestDox('Select several posters: one series in the order of upload')]
+    public function testLinkSeveral(): void
+    {
+        $b = self::givenPoster(['created_at' => '2026-12-02 10:00:00', 'venue' => 'Kino']);
+        $a = self::givenPoster(['created_at' => '2026-12-01 10:00:00']);
+        $c = self::givenPoster(['created_at' => '2026-12-02 10:00:00']);
+
+        $taken = link_series([$c, $b, $a, $a, 999999]);
+
+        self::assertSame([$a, $b, $c], self::motifs($a));
+        self::assertSame(['venue'], $taken);
+        self::assertSame(['Kino', 'Kino'], [find_poster($a)['venue'], find_poster($c)['venue']]);
+    }
+
+    #[TestDox('Series in the Tagged list: one entry at its first finished motif, with its progress')]
+    public function testOneEntryInTagged(): void
+    {
+        [$a, $b, $c] = self::givenSeriesOfThree();
+        $single = self::givenPoster(['status' => 'tagged', 'created_at' => '2026-12-01 10:00:00']);
+        self::assertSame([$single], self::tagged());
+
+        self::finish($b);
+        self::finish($c);
+
+        self::assertSame([$b, $single], self::tagged());
+        self::assertSame(2, count_posters('tagged'));
+        $entry = list_posters('tagged')[0];
+        self::assertSame([3, 2, 0], [(int)$entry['series_size'], (int)$entry['series_ready'], (int)$entry['series_public']]);
+        self::assertSame([$a], array_map(intval(...), array_column(list_posters('inbox'), 'id')));
+        self::assertSame([1, 3], [(int)list_posters('inbox')[0]['series_place'], (int)list_posters('inbox')[0]['series_size']]);
+    }
+
+    #[TestDox('Series and tag filter: listed once if any motif matches')]
+    public function testFilter(): void
+    {
+        [$a, $b, $c] = self::givenSeriesOfThree();
+        array_map(self::finish(...), [$a, $b, $c]);
+        self::givenTag($b, 'type.grotesk', confirmed: true);
+        self::givenTag($c, 'type.grotesk', confirmed: true);
+        self::givenTag($a, 'occasion.club', confirmed: true);
+
+        self::assertSame([$b], self::tagged([self::tagId('type.grotesk')]));
+        self::assertSame(1, count_posters('tagged', [self::tagId('type.grotesk')]));
+        self::assertSame([], self::tagged([self::tagId('type.grotesk'), self::tagId('occasion.club')]));
+    }
+
+    #[TestDox('Tag a series in one go: the next poster is the next unfinished motif')]
+    public function testNextMotifFirst(): void
+    {
+        [$a, $b, $c] = self::givenSeriesOfThree();
+        $other = self::givenPoster();
+
+        self::finish($a);
+        self::assertSame($b, next_inbox_poster($a));
+        self::finish($b);
+        self::assertSame($c, next_inbox_poster($b));
+        self::finish($c);
+        self::assertSame($other, next_inbox_poster($c));
+    }
+
+    private static function finish(int $poster): void
+    {
+        db()->prepare("UPDATE posters SET status = 'tagged' WHERE id = ?")->execute([$poster]);
+    }
+
+    /** @return list<int> */
+    private static function tagged(array $tagIds = []): array
+    {
+        return array_map(intval(...), array_column(list_posters('tagged', $tagIds), 'id'));
+    }
+
     /** @return array{int, int, int} */
     private static function givenSeriesOfThree(): array
     {

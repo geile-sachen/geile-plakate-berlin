@@ -45,6 +45,7 @@ $routes = [
     '/settings' => 'page_settings',
     '/settings/site' => 'page_site_settings',
     '/designers' => 'page_designers',
+    '/series' => 'page_series_define',
     '/account' => 'page_account',
     '/backup' => 'page_backup',
     '/backup/database' => 'page_backup_database',

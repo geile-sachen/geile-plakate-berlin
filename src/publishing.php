@@ -15,7 +15,8 @@ final class PublishError extends RuntimeException
 }
 
 /**
- * Makes a poster public and returns its number. Safe to repeat: number and
+ * Makes a poster public, together with its whole series, and returns its
+ * number. Either all motifs become public or none. Safe to repeat: number and
  * time of the first publication never change.
  * @throws PublishError
  */
@@ -25,38 +26,53 @@ function publish_poster(int $posterId): int
     $files = [];
     $pdo->beginTransaction();
     try {
-        // The lock makes a second press wait for the first one.
-        $st = $pdo->prepare('SELECT status, public_no, is_public FROM posters WHERE id = ? FOR UPDATE');
-        $st->execute([$posterId]);
-        $poster = $st->fetch();
-        if (!$poster || $poster['status'] !== 'tagged') {
-            throw new PublishError(t('publish_not_reviewed'));
+        $numbers = [];
+        foreach (lock_entry($posterId) as $poster) {
+            $id = (int)$poster['id'];
+            if ($poster['status'] !== 'tagged') {
+                throw new PublishError(t($poster['series_id'] === null ? 'publish_not_reviewed' : 'publish_series_unfinished'));
+            }
+            $name = $poster['series_id'] === null ? '' : poster_name($poster) . ': ';
+            $large = poster_file($id, 'large') ?? throw new PublishError($name . t('publish_no_image'));
+            if (poster_file($id, 'web_l') === null) {
+                $new = make_web_images($large['storage_key']);
+                $files = [...$files, ...array_values($new)];
+                insert_file_rows($id, $new);
+            }
+            $number = $poster['public_no'];
+            if ($number === null) {
+                $number = 1 + (int)$pdo->query("SELECT value FROM settings WHERE name = 'last_public_no' FOR UPDATE")->fetchColumn();
+                save_setting('last_public_no', (string)$number);
+            }
+            $pdo->prepare('UPDATE posters SET is_public = 1, public_no = ?, published_at = COALESCE(published_at, UTC_TIMESTAMP()) WHERE id = ?')
+                ->execute([$number, $id]);
+            $numbers[$id] = (int)$number;
         }
-        $large = poster_file($posterId, 'large') ?? throw new PublishError(t('publish_no_image'));
-        if (poster_file($posterId, 'web_l') === null) {
-            $files = make_web_images($large['storage_key']);
-            insert_file_rows($posterId, $files);
-        }
-        $number = $poster['public_no'];
-        if ($number === null) {
-            $number = 1 + (int)$pdo->query("SELECT value FROM settings WHERE name = 'last_public_no' FOR UPDATE")->fetchColumn();
-            save_setting('last_public_no', (string)$number);
-        }
-        $pdo->prepare('UPDATE posters SET is_public = 1, public_no = ?, published_at = COALESCE(published_at, UTC_TIMESTAMP()) WHERE id = ?')
-            ->execute([$number, $posterId]);
         $pdo->commit();
-        return (int)$number;
+        return $numbers[$posterId] ?? throw new PublishError(t('publish_not_reviewed'));
     } catch (Throwable $e) {
-        $pdo->rollBack();
-        delete_stored_files($files);
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+            delete_stored_files($files);
+        }
         throw $e;
     }
 }
 
-/** Hides a poster from visitors. Its number stays reserved for it. */
+/** The poster or all motifs of its series in order. The lock makes a second press wait for the first one. */
+function lock_entry(int $posterId): array
+{
+    $st = db()->prepare('SELECT * FROM posters WHERE id = ? OR series_id = (SELECT series_id FROM posters WHERE id = ?)
+        ORDER BY series_sort, id FOR UPDATE');
+    $st->execute([$posterId, $posterId]);
+    return $st->fetchAll();
+}
+
+/** Hides a poster and the other motifs of its series from visitors. The numbers stay reserved for them. */
 function take_down_poster(int $posterId): void
 {
-    db()->prepare('UPDATE posters SET is_public = 0 WHERE id = ?')->execute([$posterId]);
+    $ids = implode(',', motif_ids(find_poster($posterId) ?? ['id' => $posterId, 'series_id' => null]));
+    db()->exec("UPDATE posters SET is_public = 0 WHERE id IN ($ids)");
 }
 
 /**

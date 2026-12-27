@@ -88,6 +88,12 @@ Lists show entries: a poster without a series, or a series. An entry counts as p
 public motif was, so its place is the highest `public_no` in it and paging by number keeps working. A motif
 that is not public never appears, and a series with one public motif looks like a single poster.
 
+The owner works in three steps: define the series, tag every motif, publish the series. So publishing works on
+the entry: all motifs in one transaction, or none. An unfinished motif blocks its series; the owner can take it
+out of the series instead. Alternative: publishing the finished motifs and adding the rest later; rejected by
+the owner. A motif found after publishing can still be added. Until it is done, the others stay public.
+To hide a single motif, the owner takes it out of the series and then takes it down.
+
 Occasion, designers, venue and organiser belong to the campaign. They are copied to motifs that lack them, when
 posters are linked and when a motif is marked done for the first time, and are ordinary values from then on.
 Alternative: storing them once on the series; rejected because a motif can differ, and because every page and

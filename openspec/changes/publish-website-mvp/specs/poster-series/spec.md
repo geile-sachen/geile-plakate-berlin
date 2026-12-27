@@ -13,6 +13,10 @@ The owner SHALL be able to link posters to a series, set their order and remove 
 - **WHEN** the owner links a poster to another one
 - **THEN** both form a series and keep their own facts
 
+#### Scenario: Select several in the Inbox
+- **WHEN** the owner selects two or more posters in the Inbox and links them
+- **THEN** they form one series in the order of upload, and the Inbox shows each with its place in the series, such as "2/4"
+
 #### Scenario: Link two series
 - **WHEN** the owner links a poster to one that is already in another series
 - **THEN** all motifs form one series
@@ -51,6 +55,44 @@ Linked posters SHALL take over approved facts that belong to the campaign from e
 #### Scenario: Field emptied on purpose
 - **WHEN** the owner empties a shared fact on one motif and later saves another motif again
 - **THEN** the field stays empty
+
+### Requirement: One entry for the owner
+The Tagged list SHALL show a series as one entry with the number of motifs and how many are done or published, as soon as one motif is done. In the Inbox each motif SHALL stay a poster of its own, because it is tagged by itself.
+
+#### Scenario: Series in the Tagged list
+- **WHEN** two of three motifs are done
+- **THEN** the list shows the series once, with "3 motifs, 2 done", and it opens the page with all motifs
+
+#### Scenario: Series and tag filter
+- **WHEN** two motifs of a series have the chosen tag
+- **THEN** the filtered list shows the series once
+
+#### Scenario: Next motif first
+- **WHEN** the owner marks a motif done and others of its series are still in the Inbox
+- **THEN** the next poster to review is the next motif of that series
+
+### Requirement: Publish a series as a whole
+The owner SHALL publish and take down a series in one step. A series SHALL be publishable only when all its motifs are done and have an image. Numbers SHALL follow the order of the motifs.
+
+#### Scenario: Publish a series
+- **WHEN** the owner publishes a series whose motifs are all done
+- **THEN** all motifs are public, each with its own number
+
+#### Scenario: Unfinished motif
+- **WHEN** one motif is still in the Inbox
+- **THEN** no "Publish" button is offered, the unfinished motif is named, and a direct request is refused
+
+#### Scenario: One motif cannot be published
+- **WHEN** the images of one motif cannot be made
+- **THEN** no motif becomes public and the message names the motif
+
+#### Scenario: Motif found later
+- **WHEN** a finished motif is added to a published series and the owner publishes again
+- **THEN** it is published too and the other motifs keep their numbers
+
+#### Scenario: Take a series down
+- **WHEN** the owner takes a series down
+- **THEN** no motif is public and every motif keeps its number
 
 ### Requirement: One entry with a slideshow
 Visitors SHALL see a series as one entry whose motifs they can go through by swiping, with buttons and by keyboard. The entry SHALL show which motif is visible and how many there are. Only published motifs SHALL be shown and counted.

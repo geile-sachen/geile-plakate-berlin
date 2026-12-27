@@ -59,6 +59,23 @@ function link_posters(int $posterId, int $otherId): array
 }
 
 /**
+ * Links several posters to one series, in the order they were uploaded.
+ * @param list<int> $posterIds
+ * @return list<string> names of the facts taken over, see SHARED_FACTS
+ */
+function link_series(array $posterIds): array
+{
+    $posters = array_filter(array_map(find_poster(...), array_values(array_unique($posterIds))));
+    usort($posters, static fn($a, $b) => [$a['created_at'], (int)$a['id']] <=> [$b['created_at'], (int)$b['id']]);
+    $ids = array_map(intval(...), array_column($posters, 'id'));
+    $taken = [];
+    foreach (array_slice($ids, 1) as $id) {
+        $taken = [...$taken, ...link_posters($ids[0], $id)];
+    }
+    return array_values(array_intersect(SHARED_FACTS, $taken));
+}
+
+/**
  * The approved shared facts of these posters; for each fact the first poster
  * that has it counts. AI suggestions the owner has not approved are left out.
  * @param list<int> $posterIds

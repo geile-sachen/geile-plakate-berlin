@@ -79,17 +79,28 @@ function upload_bar(): string
         . '<script src="' . e(asset('upload.js')) . '" defer></script>';
 }
 
-function poster_grid(array $posters): string
+/** Posters with a link each, or with a checkbox each to select some of them. */
+function poster_grid(array $posters, bool $select = false): string
 {
     if (!$posters) {
         return '<p>' . e(t('list_empty')) . '</p>';
     }
     $o = '<ul class="grid">';
     foreach ($posters as $p) {
-        $img = $p['thumb_key'] ? '<img src="/file/' . e($p['thumb_key']) . '" alt="" loading="lazy">' : '';
-        $o .= '<li><a href="/poster/' . (int)$p['id'] . '">' . $img
-            . '<span>' . ($p['is_public'] ? e(t('public_number', ['n' => $p['public_no']])) . ' · ' : '')
-            . e($p['title'] ?: ('#' . $p['id'])) . '</span></a></li>';
+        $id = (int)$p['id'];
+        $tile = $p['thumb_key'] ? '<img src="/file/' . e($p['thumb_key']) . '" alt="" loading="lazy">' : '';
+        $asEntry = $p['series_id'] !== null && $p['status'] === 'tagged';
+        if ($asEntry) {
+            $note = '<span>' . e(series_progress((int)$p['series_size'], (int)$p['series_ready'], (int)$p['series_public'])) . '</span>';
+        } else {
+            $tile .= $p['series_id'] !== null ? '<b class="badge">' . e(t('series') . ' ' . $p['series_place'] . '/' . $p['series_size']) . '</b>' : '';
+            $note = '';
+        }
+        $tile .= '<span>' . ($p['is_public'] && !$asEntry ? e(t('public_number', ['n' => $p['public_no']])) . ' · ' : '')
+            . e(poster_name($p)) . '</span>' . $note;
+        $o .= $select
+            ? '<li><label class="select"><input type="checkbox" name="posters[]" value="' . $id . '">' . $tile . '</label></li>'
+            : '<li' . ($asEntry ? ' class="stacked"' : '') . '><a href="/poster/' . $id . ($asEntry ? '/series' : '') . '">' . $tile . '</a></li>';
     }
     return $o . '</ul>';
 }
@@ -118,9 +129,18 @@ function page_inbox(): void
     require_login();
     $total = count_posters('inbox');
     $page = list_page($total);
+    $posters = list_posters('inbox', [], $page);
+    if (isset($_GET['select'])) {
+        page(t('series_define'), flash() . '<h1>' . e(t('series_define')) . '</h1><p>' . e(t('series_define_intro')) . '</p>'
+            . '<form method="post" action="/series">' . csrf_field() . poster_grid($posters, true)
+            . '<div class="savebar"><a class="button secondary" href="/inbox?page=' . $page . '">' . e(t('cancel')) . '</a>'
+            . '<button>' . e(t('series_define_link')) . '</button></div></form>' . pager('/inbox', ['select' => 1], $page, $total));
+        return;
+    }
     page(t('inbox'), '<div class="head"><h1>' . e(t('inbox')) . ' (' . $total . ')</h1>'
         . '<a class="button" href="/upload">' . e(t('upload')) . '</a></div>'
-        . poster_grid(list_posters('inbox', [], $page)) . pager('/inbox', [], $page, $total));
+        . ($total > 1 ? '<p><a href="/inbox?select=1&amp;page=' . $page . '">' . e(t('series_define')) . '</a></p>' : '')
+        . poster_grid($posters) . pager('/inbox', [], $page, $total));
 }
 
 function page_poster_delete(int $id): void

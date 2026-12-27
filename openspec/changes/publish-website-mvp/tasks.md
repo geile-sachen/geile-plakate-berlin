@@ -40,6 +40,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 - [x] 6.1 Tests first for "Link two posters", "Link two series", "Change the order", "Remove a motif", "Last motif left" and "Poster deleted"; then the migration and the page to link motifs, reached from the review page; verify that they pass
 - [x] 6.1a Tests first for "Shared facts", "Own facts stay", "Linked before the review" and "Field emptied on purpose"; then copying the shared facts; verify that they pass
+- [x] 6.1b Tests first for "Select several in the Inbox", "Series in the Tagged list", "Series and tag filter", "Next motif first" and every scenario of "Publish a series as a whole"; then the lists and the publishing of whole series; verify that they pass
 - [ ] 6.2 Web tests first for "Series in the stream", "New motif", "Unpublished motif", "Open one motif", "Series in a list" and "Without JavaScript"; then the slideshow; verify that they pass
 - [ ] 6.3 Scripted browser check: swipe, buttons and keyboard move through a series and the counter follows; verify that the script reports no finding
 
