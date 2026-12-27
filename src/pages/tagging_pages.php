@@ -31,6 +31,7 @@ function page_poster(int $id): void
     if (is_post()) {
         require_csrf();
         $done = isset($_POST['done']);
+        $suggest = isset($_POST['suggest']);
         $problem = null;
         if (isset($_POST['place']) && places_loaded()) {
             $wanted = trim((string)$_POST['place']);
@@ -47,9 +48,15 @@ function page_poster(int $id): void
         if (is_array($_POST['designers'] ?? null)) {
             save_poster_designers($id, $_POST['designers']);
         }
-        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]), $done && $problem === null);
+        $unticked = save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]),
+            $done && $problem === null, $suggest);
         if ($problem !== null) {
             flash($problem);
+            redirect('/poster/' . $id);
+        }
+        if ($suggest) {
+            // Only what this page showed counts as unticked; newer suggestions may have arrived since.
+            suggest_again($id, array_intersect($unticked, array_map('intval', (array)($_POST['suggested'] ?? []))));
             redirect('/poster/' . $id);
         }
         if ($done) {
@@ -76,9 +83,12 @@ function page_poster(int $id): void
         'off' => t('ai_off'),
         default => $p['status'] === 'tagged' ? t('ai_not_used') : t('ai_waiting') . ($p['ai_error'] ? ' (' . t('ai_last_error') . ': ' . $p['ai_error'] . ')' : ''),
     };
-    $aiBox .= '<p>' . e($status) . '</p><form method="post" action="/poster/' . $id . '/suggest">' . csrf_field()
-        . '<button class="secondary small" data-busy="' . e(t('ai_busy')) . '">' . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now'))
-        . '</button></form></div><script src="/assets/busy.js" defer></script>';
+    // The button sends the review form, so open changes are saved first. The hidden one before it keeps
+    // the Enter key on "Save": browsers use a form's first button.
+    $aiBox .= '<p>' . e($status) . '</p><button form="review" name="save" value="1" hidden></button>'
+        . '<button form="review" name="suggest" value="1" class="secondary small" data-busy="' . e(t('ai_busy')) . '">'
+        . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now'))
+        . '</button></div><script src="/assets/busy.js" defer></script>';
 
     // Once the suggestions are in, the poster and its tags come first.
     $aiBelow = $p['ai_status'] === 'done';
@@ -90,7 +100,7 @@ function page_poster(int $id): void
     }
 
     // assets/review.js turns the <section>s into steps; without it they are one long form.
-    $o .= '<form method="post" action="/poster/' . $id . '" class="review" data-confirm="/poster/' . $id . '/confirm"'
+    $o .= '<form method="post" action="/poster/' . $id . '" class="review" id="review" data-confirm="/poster/' . $id . '/confirm"'
         . ($reviewed ? '' : ' data-steps') . '>' . csrf_field()
         . '<div class="stage">' . ($large ? '<a class="enlarge" href="/file/' . e($large['storage_key']) . '" title="' . e(t('enlarge')) . '">'
             . '<img class="poster" src="/file/' . e($large['storage_key']) . '" alt="' . e(poster_text_value($p, $ai, 'alt_text') ?: t('enlarge')) . '"></a>' : '')
@@ -110,7 +120,8 @@ function page_poster(int $id): void
             // Before the first review, AI suggestions start ticked: "accept all" is one tap on Done.
             $checked = $s !== null && ($s['confirmed'] || !$reviewed);
             $isAi = $s !== null && $s['source'] === 'ai' && !$s['confirmed'];
-            $o .= '<label class="chip' . ($isAi ? ' ai' : '') . '" title="' . e($t['definition']) . '">'
+            $o .= ($isAi && !$reviewed ? '<input type="hidden" name="suggested[]" value="' . (int)$t['id'] . '">' : '')
+                . '<label class="chip' . ($isAi ? ' ai' : '') . '" title="' . e($t['definition']) . '">'
                 . '<input type="checkbox" name="tags[]" value="' . (int)$t['id'] . '"' . ($checked ? ' checked' : '') . '>'
                 . '<span>' . e(tag_name($t)) . ($isAi ? ' <i>AI</i>' : '') . '</span></label>';
         }
@@ -170,19 +181,13 @@ function page_poster_confirm(int $id): void
     json_reply(['ok' => true]);
 }
 
-function page_poster_suggest(int $id): void
+/** Asks the AI while the owner waits, without the suggestions they just unticked. */
+function suggest_again(int $id, array $unticked): void
 {
-    require_login();
-    if (!is_post()) {
-        error_page(405, 'Method not allowed');
-    }
-    require_csrf();
-    find_poster($id) ?? error_page(404, 'Not found');
     @set_time_limit(150);
     db()->prepare('UPDATE posters SET ai_tries = 0 WHERE id = ?')->execute([$id]);
-    $err = ai_suggest($id);
+    $err = ai_suggest($id, null, $unticked);
     flash($err === null ? t('ai_done_short') : t('ai_failed') . ': ' . $err);
-    redirect('/poster/' . $id);
 }
 
 function page_tagged(): void
