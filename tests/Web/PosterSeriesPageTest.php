@@ -55,6 +55,19 @@ final class PosterSeriesPageTest extends WebTestCase
         self::assertNull(find_poster($a)['series_id']);
     }
 
+    #[TestDox('More posters than fit on one page: the older ones are on the next page')]
+    public function testManyPosters(): void
+    {
+        $this->signedInOwner();
+        $oldest = self::givenPoster(['title' => 'Ganz alt', 'created_at' => '2026-01-01 00:00:00']);
+        for ($i = 0; $i < LIST_PAGE + 1; $i++) {
+            $newest = self::givenPoster();
+        }
+
+        self::assertStringNotContainsString('Ganz alt', $this->get("/poster/$newest/series")->body);
+        self::assertStringContainsString("href=\"/poster/$oldest\"", $this->get("/poster/$newest/series?page=2")->body);
+    }
+
     #[TestDox('Visitor: sent to sign-in, nothing changes')]
     public function testVisitor(): void
     {

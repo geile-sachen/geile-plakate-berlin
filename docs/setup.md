@@ -21,6 +21,9 @@ Steps for whoever runs the app on their own shared hosting (see ADR-0003 for wha
 6. In the control panel, add a cron job every 15 minutes that runs `cron/heartbeat.php` with PHP. The
    status page shows the full path of the script and, after 15 minutes, when it last ran.
 
+**While a deploy runs**, the app stays usable. Only changed files are uploaded, and each one replaces
+the old version in one step once it is complete.
+
 **What the deploy deletes.** Files that are no longer in the project are removed from `public/`, `src/`,
 `cron/`, `migrations/` and `data/` on the server. Do not keep files of your own in these folders. Hidden
 files (names starting with a dot) and everything outside these folders stay, including `var/` and the
