@@ -53,10 +53,11 @@ function clean_coord(mixed $v, float $limit): ?float
 
 /**
  * Stores original and cleaned copies. Returns the new file rows (not yet
- * linked to a poster) as [kind => [key, mime, bytes, w, h, sha]].
+ * linked to a poster) as [kind => [key, mime, bytes, w, h, sha]]. $jpeg is a
+ * full-size JPEG version, used where GD cannot read the original (HEIC).
  * @throws UploadError
  */
-function store_upload_files(string $original, ?string $large, ?string $thumb): array
+function store_upload_files(string $original, ?string $large, ?string $thumb, ?string $jpeg = null): array
 {
     $mime = detect_image_type($original);
     if ($mime === null) {
@@ -72,6 +73,7 @@ function store_upload_files(string $original, ?string $large, ?string $thumb): a
         $written['original'] = [$key, $mime, (int)filesize($original), null, null, hash_file('sha256', $original)];
 
         $source = null;
+        $heic = $mime === 'image/heic' || $mime === 'image/heif';
         foreach (['large' => [$large, LARGE_EDGE], 'thumb' => [$thumb, THUMB_EDGE]] as $kind => [$copy, $edge]) {
             $k = storage_new_key('jpg');
             @mkdir(dirname(storage_path($k)), 0750, true);
@@ -80,11 +82,9 @@ function store_upload_files(string $original, ?string $large, ?string $thumb): a
             } else {
                 // The browser could not make a copy: make it here if GD can read the original.
                 try {
-                    $source ??= gd_load($original, $mime);
+                    $source ??= $heic && $jpeg !== null ? gd_load($jpeg, 'image/jpeg', LARGE_EDGE) : gd_load($original, $mime, LARGE_EDGE);
                 } catch (RuntimeException) {
-                    throw new UploadError($mime === 'image/heic' || $mime === 'image/heif'
-                        ? t('upload_heic')
-                        : t('upload_not_image'));
+                    throw new UploadError($heic ? t('upload_heic') : t('upload_not_image'));
                 }
                 [$w, $h, $b] = gd_write_jpeg($source, $edge, storage_path($k));
             }
@@ -148,9 +148,10 @@ function create_poster_from_file(string $original, string $sha, array $post): ar
     if (($dup = find_duplicate($sha)) !== null) {
         return ['poster' => $dup, 'duplicate' => true];
     }
-    $files = store_upload_files($original, uploaded_file('large', false), uploaded_file('thumb', false));
+    $jpeg = uploaded_file('jpeg', false);
+    $files = store_upload_files($original, uploaded_file('large', false), uploaded_file('thumb', false), $jpeg);
 
-    $server = exif_facts($original, $files['original'][1]);
+    $server = exif_facts($original, $files['original'][1]) + ($jpeg !== null ? exif_facts($jpeg, 'image/jpeg') : []);
     $date = clean_date($post['taken'] ?? '') ?? ($server['date'] ?? null);
     $lat = clean_coord($post['lat'] ?? null, 90) ?? ($server['lat'] ?? null);
     $lng = clean_coord($post['lng'] ?? null, 180) ?? ($server['lng'] ?? null);

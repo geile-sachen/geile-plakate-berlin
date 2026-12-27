@@ -7,7 +7,7 @@
 declare(strict_types=1);
 
 // Sign-in data stays out of the file. After a restore, /setup makes a new account.
-const BACKUP_SKIPPED_TABLES = ['users', 'recovery_codes', 'sessions', 'login_attempts'];
+const BACKUP_SKIPPED_TABLES = ['users', 'recovery_codes', 'sessions', 'login_attempts', 'upload_keys'];
 const BACKUP_PART_BYTES = 400 * 1024 * 1024; // one ZIP must be made and sent within the script time limit
 const BACKUP_REMINDER_DAYS = 31;
 

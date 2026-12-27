@@ -95,6 +95,9 @@ phone), create new recovery codes and sign out other devices.
   no metadata) are shown in the app or sent to the AI.
 - Date and GPS are read from the photo when present. An iPhone keeps the GPS of HEIC photos picked in
   the browser (checked on 2026-12-21).
+- **iPhone shortcut** (link on the upload page and in the settings): sends photos to the Inbox straight from
+  the share menu of the Photos app. The page creates the upload key and explains how to build the shortcut.
+  The key can only upload photos. If the phone is lost, block the key there.
 
 ## 6. Tagging
 

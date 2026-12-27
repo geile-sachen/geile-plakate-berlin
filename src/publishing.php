@@ -83,7 +83,7 @@ function make_web_images(string $largeKey): array
 {
     $files = [];
     try {
-        $image = gd_load(storage_path($largeKey), 'image/jpeg');
+        $image = gd_load(storage_path($largeKey), 'image/jpeg', LARGE_EDGE);
         foreach (WEB_IMAGES as $kind => $edge) {
             $key = storage_new_key('jpg');
             $files[$kind] = [$key, 'image/jpeg', 0, null, null, null];
