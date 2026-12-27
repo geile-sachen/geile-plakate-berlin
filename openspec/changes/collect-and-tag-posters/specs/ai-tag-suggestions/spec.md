@@ -51,6 +51,10 @@ Suggested tag ids that are not in the active vocabulary SHALL be dropped, and fa
 - **WHEN** the model returns an id that does not exist
 - **THEN** it is ignored and logged, and the other suggestions are kept
 
+#### Scenario: Occasion already confirmed
+- **WHEN** suggestions arrive for a poster whose occasion the owner has confirmed
+- **THEN** no second occasion is suggested; the same holds for every family that takes one tag
+
 ### Requirement: Model and switch are settings
 The model id, an on/off switch, and a monthly spending stop SHALL be settings the owner changes in the app, without new code. The spending stop SHALL also count requests for posters that were deleted since.
 

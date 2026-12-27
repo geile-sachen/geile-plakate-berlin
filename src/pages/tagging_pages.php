@@ -54,6 +54,10 @@ function page_poster(int $id): void
             flash($problem);
             redirect('/poster/' . $id);
         }
+        // Only the first time, so that a field emptied on another motif later stays empty.
+        if ($done && $p['reviewed_at'] === null) {
+            pass_facts_on($id);
+        }
         if ($suggest) {
             // Only what this page showed counts as unticked; newer suggestions may have arrived since. Confirming
             // a category has already removed its unticked ones, so the page is asked and not the database.

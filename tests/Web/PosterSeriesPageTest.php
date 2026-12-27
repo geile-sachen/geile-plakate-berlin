@@ -68,6 +68,36 @@ final class PosterSeriesPageTest extends WebTestCase
         self::assertStringContainsString("href=\"/poster/$oldest\"", $this->get("/poster/$newest/series?page=2")->body);
     }
 
+    #[TestDox('Shared facts: the series page says what was taken over')]
+    public function testSharedFactsAreNamed(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b] = [self::givenPoster(['venue' => 'Kino']), self::givenPoster()];
+        save_poster_designers($a, ['Zora Beispiel']);
+
+        $this->post("/poster/$a/series", ['csrf' => $csrf, 'action' => 'link', 'motif' => (string)$b]);
+
+        self::assertStringContainsString('Übernommen: Gestaltung, Ort auf dem Plakat.', $this->get("/poster/$a/series")->body);
+    }
+
+    #[TestDox('Linked before the review: the first motif done passes its facts on, later saves do not')]
+    public function testFirstReviewPassesFactsOn(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b] = [self::givenPoster(), self::givenPoster()];
+        link_posters($a, $b);
+
+        $this->post("/poster/$a", ['csrf' => $csrf, 'venue' => 'Kino', 'tags[0]' => (string)self::tagId('occasion.club'), 'designers[0]' => 'Zora Beispiel', 'done' => '1']);
+
+        self::assertSame('Kino', find_poster($b)['venue']);
+        self::assertSame([self::tagId('occasion.club')], array_keys(poster_tag_state($b)));
+        self::assertSame(['Zora Beispiel'], array_column(poster_designers($b), 'name'));
+
+        save_poster_designers($b, []);
+        $this->post("/poster/$a", ['csrf' => $csrf, 'venue' => 'Kino', 'tags[0]' => (string)self::tagId('occasion.club'), 'designers[0]' => 'Zora Beispiel', 'done' => '1']);
+        self::assertSame([], poster_designers($b));
+    }
+
     #[TestDox('Visitor: sent to sign-in, nothing changes')]
     public function testVisitor(): void
     {

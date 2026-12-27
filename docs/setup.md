@@ -110,6 +110,7 @@ phone), create new recovery codes and sign out other devices.
 - **Series**: links posters whose motifs belong together, such as one campaign. **Add** a motif,
   **Move forward** changes the order, **Remove** takes it out. The website will show a series as one
   entry to browse through.
+  Motifs that lack them take over the occasion, designers, venue and organiser from each other.
 - **Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
   rename it, change its definition, retire it, or merge it into another tag.
 - **Vocabulary > Visible on the website**: the tag groups visitors will see. Hidden groups stay on

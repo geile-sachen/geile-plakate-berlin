@@ -88,6 +88,11 @@ Lists show entries: a poster without a series, or a series. An entry counts as p
 public motif was, so its place is the highest `public_no` in it and paging by number keeps working. A motif
 that is not public never appears, and a series with one public motif looks like a single poster.
 
+Occasion, designers, venue and organiser belong to the campaign. They are copied to motifs that lack them, when
+posters are linked and when a motif is marked done for the first time, and are ordinary values from then on.
+Alternative: storing them once on the series; rejected because a motif can differ, and because every page and
+list would have to look in two places. Dates are not copied: motifs of one campaign often announce different days.
+
 The page of a motif is complete by itself, with ordinary links to the previous and next motif. A small
 script turns these into a slideshow that can be swiped, using the browser's own scroll snapping. Only the
 first image of a series loads at once. Captions can later use the same order for a post with several images.
