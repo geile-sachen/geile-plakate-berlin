@@ -45,4 +45,18 @@ final class RetiredTagTest extends WebTestCase
         self::assertStringContainsString('Stillgelegt, bitte neu wählen: Säule &amp; Kasten', $page);
         self::assertStringNotContainsString('name="tags[]" value="' . self::tagId('site.column') . '"', $page);
     }
+
+    #[TestDox('Tagged filter: tags of a dropped group are not offered')]
+    public function testDroppedGroup(): void
+    {
+        $this->signedInOwner();
+        $now = gmdate('Y-m-d H:i:s');
+        self::insert('families', ['family_key' => 'print_look', 'name_de' => 'Drucklook', 'name_en' => 'Print look',
+            'rule_text' => '0 to 1', 'min_tags' => 0, 'max_tags' => 1, 'note' => '', 'sort' => 99, 'is_public' => 0]);
+        $id = self::insert('tags', ['tag_key' => 'print.riso', 'family_key' => 'print_look', 'name_de' => 'Risografie',
+            'name_en' => 'Risograph', 'definition' => '', 'sort' => 0, 'retired_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+        self::givenTag(self::givenPoster(['status' => 'tagged']), 'print.riso', confirmed: true);
+
+        self::assertStringNotContainsString('name="tag[]" value="' . $id . '"', $this->get('/collection')->body);
+    }
 }

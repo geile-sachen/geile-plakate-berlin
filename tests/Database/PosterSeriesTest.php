@@ -115,15 +115,15 @@ final class PosterSeriesTest extends DatabaseTestCase
     public function testSharedFacts(): void
     {
         $a = self::givenPoster(['title' => 'A', 'venue' => 'Kino', 'organiser' => 'Verein', 'dates' => '1. Mai', 'poster_text' => 'x']);
-        self::givenTag($a, 'occasion.club', confirmed: true);
+        self::givenTag($a, 'occasion.music', confirmed: true);
         self::givenTag($a, 'type.grotesk', confirmed: true);
         save_poster_designers($a, ['Zora Beispiel', 'Studio Muster']);
         $b = self::givenPoster();
-        self::givenTag($b, 'occasion.festival', confirmed: false);
+        self::givenTag($b, 'occasion.film', confirmed: false);
 
         self::assertSame(['occasion', 'designers', 'venue', 'organiser'], link_posters($a, $b));
 
-        self::assertSame([self::tagId('occasion.club') => ['source' => 'owner', 'confirmed' => true]], poster_tag_state($b));
+        self::assertSame([self::tagId('occasion.music') => ['source' => 'owner', 'confirmed' => true]], poster_tag_state($b));
         self::assertSame(['Zora Beispiel', 'Studio Muster'], array_column(poster_designers($b), 'name'));
         $poster = find_poster($b);
         self::assertSame(['Kino', 'Verein'], [$poster['venue'], $poster['organiser']]);
@@ -144,16 +144,16 @@ final class PosterSeriesTest extends DatabaseTestCase
     public function testOwnFactsStay(): void
     {
         $a = self::givenPoster(['venue' => 'Kino', 'organiser' => 'Verein']);
-        self::givenTag($a, 'occasion.club', confirmed: true);
+        self::givenTag($a, 'occasion.music', confirmed: true);
         save_poster_designers($a, ['Zora Beispiel']);
         $b = self::givenPoster(['venue' => 'Theater']);
         self::givenAiAnswer($b, ['organiser' => 'Bühne e.V.']);
-        self::givenTag($b, 'occasion.festival', confirmed: true);
+        self::givenTag($b, 'occasion.film', confirmed: true);
         save_poster_designers($b, ['Studio Muster']);
 
         self::assertSame([], link_posters($a, $b));
 
-        self::assertSame([self::tagId('occasion.festival')], array_keys(poster_tag_state($b)));
+        self::assertSame([self::tagId('occasion.film')], array_keys(poster_tag_state($b)));
         self::assertSame(['Studio Muster'], array_column(poster_designers($b), 'name'));
         self::assertSame(['Theater', null], [find_poster($b)['venue'], find_poster($b)['organiser']]);
         self::assertSame('Kino', find_poster($a)['venue']);
@@ -163,7 +163,7 @@ final class PosterSeriesTest extends DatabaseTestCase
     public function testSuggestionsAreNotPassedOn(): void
     {
         [$a, $b] = [self::givenPoster(), self::givenPoster()];
-        self::givenTag($a, 'occasion.club', confirmed: false);
+        self::givenTag($a, 'occasion.music', confirmed: false);
         self::givenAiAnswer($a, ['venue' => 'Kino']);
 
         self::assertSame([], link_posters($a, $b));
@@ -224,11 +224,11 @@ final class PosterSeriesTest extends DatabaseTestCase
         array_map(self::finish(...), [$a, $b, $c]);
         self::givenTag($b, 'type.grotesk', confirmed: true);
         self::givenTag($c, 'type.grotesk', confirmed: true);
-        self::givenTag($a, 'occasion.club', confirmed: true);
+        self::givenTag($a, 'occasion.music', confirmed: true);
 
         self::assertSame([$b], self::tagged([self::tagId('type.grotesk')]));
         self::assertSame(1, count_posters('tagged', [self::tagId('type.grotesk')]));
-        self::assertSame([], self::tagged([self::tagId('type.grotesk'), self::tagId('occasion.club')]));
+        self::assertSame([], self::tagged([self::tagId('type.grotesk'), self::tagId('occasion.music')]));
     }
 
     #[TestDox('Tag a series in one go: the next poster is the next unfinished motif')]

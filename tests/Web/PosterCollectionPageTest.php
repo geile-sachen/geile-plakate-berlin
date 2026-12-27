@@ -66,11 +66,11 @@ final class PosterCollectionPageTest extends WebTestCase
     {
         $this->signedInOwner();
         $poster = self::givenReviewedPoster(['venue' => 'Kino <Zukunft>']);
-        self::givenTag($poster, 'occasion.club', confirmed: true);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
 
         $page = $this->get("/poster/$poster")->body;
 
-        self::assertStringContainsString('Clubnacht', $page);
+        self::assertStringContainsString('Musik', $page);
         self::assertStringContainsString('Kino &lt;Zukunft&gt;', $page);
         self::assertStringContainsString('<strong>Fertig</strong>', $page);
         self::assertStringContainsString('Fehlt noch: Gestaltung, Ort, Bildbeschreibung', $page);

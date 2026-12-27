@@ -7,28 +7,16 @@
   "note": "",
   "terms": [
    {
-    "id": "occasion.club",
-    "de": "Clubnacht",
-    "en": "Club night",
-    "definition": "DJ party, rave, techno or club event."
+    "id": "occasion.music",
+    "de": "Musik",
+    "en": "Music",
+    "definition": "Concert, club night, DJ set, music festival, album release."
    },
    {
-    "id": "occasion.festival",
-    "de": "Festival",
-    "en": "Festival",
-    "definition": "Multi-day or multi-act festival of any kind."
-   },
-   {
-    "id": "occasion.exhibition",
-    "de": "Ausstellung",
-    "en": "Exhibition",
-    "definition": "Gallery, museum or art show, opening, finissage."
-   },
-   {
-    "id": "occasion.concert",
-    "de": "Konzert",
-    "en": "Concert",
-    "definition": "Live music, tour date, album release show."
+    "id": "occasion.art",
+    "de": "Kunst & Ausstellung",
+    "en": "Art & exhibition",
+    "definition": "Exhibition, gallery, museum, open studios, art festival."
    },
    {
     "id": "occasion.stage",
@@ -37,34 +25,46 @@
     "definition": "Theatre, dance, performance programme."
    },
    {
-    "id": "occasion.politics",
-    "de": "Politik & Protest",
-    "en": "Politics & protest",
-    "definition": "Demo, strike, benefit, activist call."
-   },
-   {
-    "id": "occasion.open_studio",
-    "de": "Offene Ateliers",
-    "en": "Open studios",
-    "definition": "Open studios, open house, anniversary open day."
-   },
-   {
-    "id": "occasion.food",
-    "de": "Essen & Pop-up",
-    "en": "Food & pop-up",
-    "definition": "Food pop-up, supper club, street food event."
-   },
-   {
     "id": "occasion.film",
     "de": "Film",
     "en": "Film",
     "definition": "Screening, cinema night, film festival."
    },
    {
+    "id": "occasion.talk",
+    "de": "Lesung & Vortrag",
+    "en": "Talk & reading",
+    "definition": "Reading, lecture, panel, conference."
+   },
+   {
+    "id": "occasion.politics",
+    "de": "Politik & Protest",
+    "en": "Politics & protest",
+    "definition": "Demo, strike, benefit, activist call."
+   },
+   {
+    "id": "occasion.food",
+    "de": "Essen & Trinken",
+    "en": "Food & drink",
+    "definition": "Food pop-up, supper club, street food, bar event."
+   },
+   {
     "id": "occasion.workshop",
     "de": "Kurs & Workshop",
     "en": "Course & workshop",
-    "definition": "Class, workshop, talk."
+    "definition": "Class, workshop, course."
+   },
+   {
+    "id": "occasion.local",
+    "de": "Kiez & Gemeinschaft",
+    "en": "Neighbourhood",
+    "definition": "Neighbourhood event, community notice, club sports."
+   },
+   {
+    "id": "occasion.commerce",
+    "de": "Werbung & Handel",
+    "en": "Advertising & retail",
+    "definition": "Brand or product advertising, shop, sale."
    },
    {
     "id": "occasion.other",
@@ -72,32 +72,59 @@
     "en": "Other",
     "definition": "None of the above, e.g. a shop notice."
    }
+  ],
+  "merged": {
+   "occasion.club": "occasion.music",
+   "occasion.concert": "occasion.music",
+   "occasion.exhibition": "occasion.art",
+   "occasion.open_studio": "occasion.art"
+  },
+  "retired": [
+   "occasion.festival"
   ]
  },
  {
   "key": "typography",
-  "de": "Typografie",
-  "en": "Typography",
-  "rule": "1 to 3; at least one typeface class if text is readable",
+  "de": "Schriftart",
+  "en": "Typeface",
+  "rule": "1 to 2; the main typefaces, if text is readable",
   "note": "",
   "terms": [
    {
     "id": "type.grotesk",
-    "de": "Grotesk",
-    "en": "Grotesque",
-    "definition": "Sans serif of the Helvetica family, incl. neo-grotesque, condensed, extended."
-   },
-   {
-    "id": "type.geometric",
-    "de": "Geometrische Grotesk",
-    "en": "Geometric sans",
-    "definition": "Sans serif built from circles and lines (Futura type)."
+    "de": "Serifenlos",
+    "en": "Sans serif",
+    "definition": "Typeface without serifs (Grotesk), incl. geometric and condensed ones."
    },
    {
     "id": "type.serif",
-    "de": "Antiqua",
+    "de": "Serifen",
     "en": "Serif",
-    "definition": "Any serif face incl. slab and high-contrast display serifs."
+    "definition": "Typeface with serifs (Antiqua), incl. high-contrast display serifs."
+   },
+   {
+    "id": "type.slab",
+    "de": "Serifenbetont",
+    "en": "Slab serif",
+    "definition": "Heavy block-shaped serifs (Egyptienne)."
+   },
+   {
+    "id": "type.blackletter",
+    "de": "Gebrochen",
+    "en": "Blackletter",
+    "definition": "Fraktur, Textura and other broken scripts."
+   },
+   {
+    "id": "type.script",
+    "de": "Schreibschrift",
+    "en": "Script",
+    "definition": "Typeset joined, flowing letters."
+   },
+   {
+    "id": "type.lettering",
+    "de": "Handschrift",
+    "en": "Hand lettering",
+    "definition": "Letters drawn, painted or written by hand."
    },
    {
     "id": "type.mono",
@@ -106,29 +133,32 @@
     "definition": "Every letter the same width, typewriter or code look."
    },
    {
-    "id": "type.blackletter",
-    "de": "Gebrochene Schrift",
-    "en": "Blackletter",
-    "definition": "Fraktur and metal-style broken letters."
+    "id": "type.display",
+    "de": "Zierschrift",
+    "en": "Display face",
+    "definition": "Decorative, unusual typeface made for headlines."
    },
    {
-    "id": "type.lettering",
-    "de": "Handschrift & Lettering",
-    "en": "Hand lettering",
-    "definition": "Drawn, scrawled, marker or brush letters."
-   },
-   {
-    "id": "type.custom",
-    "de": "Eigene Display-Schrift",
-    "en": "Custom display type",
-    "definition": "Custom, distorted, glitched or outlined letters made for this poster."
-   },
-   {
-    "id": "type.as_image",
-    "de": "Typo als Bild",
-    "en": "Type as image",
-    "definition": "Oversized letters, or text shaped into a form, as the main visual."
-   },
+    "id": "type.non_latin",
+    "de": "Nichtlateinisch",
+    "en": "Non-Latin script",
+    "definition": "Arabic, Hangul or other non-Latin letters."
+   }
+  ],
+  "merged": {
+   "type.geometric": "type.grotesk"
+  },
+  "retired": [
+   "type.custom"
+  ]
+ },
+ {
+  "key": "typesetting",
+  "de": "Schriftsatz",
+  "en": "Typesetting",
+  "rule": "0 to 3; how the type is set",
+  "note": "",
+  "terms": [
    {
     "id": "type.caps",
     "de": "Versalien",
@@ -139,7 +169,13 @@
     "id": "type.tight",
     "de": "Eng gesetzt",
     "en": "Tight setting",
-    "definition": "Very tight leading or letter spacing."
+    "definition": "Very tight line or letter spacing."
+   },
+   {
+    "id": "type.wide",
+    "de": "Weit gesetzt",
+    "en": "Wide spacing",
+    "definition": "Wide letter spacing (gesperrt) or very open lines."
    },
    {
     "id": "type.mixed",
@@ -148,16 +184,22 @@
     "definition": "Many contrasting typefaces or weights."
    },
    {
-    "id": "type.path",
-    "de": "Gedreht & auf Pfad",
-    "en": "Rotated & on path",
-    "definition": "Text rotated, arched or set along a curve."
+    "id": "type.as_image",
+    "de": "Schrift als Bild",
+    "en": "Type as image",
+    "definition": "Oversized letters, or text shaped into a form, as the main visual."
    },
    {
-    "id": "type.non_latin",
-    "de": "Nichtlateinische Schrift",
-    "en": "Non-Latin script",
-    "definition": "Arabic, Hangul or other non-Latin letters."
+    "id": "type.distorted",
+    "de": "Verzerrt",
+    "en": "Distorted",
+    "definition": "Stretched, warped, melted or glitched letters."
+   },
+   {
+    "id": "type.path",
+    "de": "Nicht auf gerader Grundlinie",
+    "en": "Off the baseline",
+    "definition": "Text rotated, arched or set along a curve."
    }
   ]
  },
@@ -165,7 +207,7 @@
   "key": "layout",
   "de": "Layout",
   "en": "Layout",
-  "rule": "1 to 2",
+  "rule": "1 to 3",
   "note": "",
   "terms": [
    {
@@ -215,6 +257,18 @@
     "de": "Raster",
     "en": "Grid",
     "definition": "Clear modular grid or interlocking blocks."
+   },
+   {
+    "id": "layout.cropped",
+    "de": "Angeschnitten",
+    "en": "Cropped",
+    "definition": "Type or image runs off the edge of the sheet."
+   },
+   {
+    "id": "layout.stacked",
+    "de": "Gestapelt",
+    "en": "Stacked",
+    "definition": "Text in horizontal bands or blocks one above the other."
    }
   ]
  },
@@ -251,54 +305,9 @@
    },
    {
     "id": "colour.full",
-    "de": "Vollfarbig",
-    "en": "Full colour",
+    "de": "Viele Farben",
+    "en": "Many colours",
     "definition": "Photographic or many colours."
-   }
-  ]
- },
- {
-  "key": "colour_quality",
-  "de": "Farbcharakter",
-  "en": "Colour quality",
-  "rule": "0 to 2",
-  "note": "",
-  "terms": [
-   {
-    "id": "colour.duotone",
-    "de": "Duoton",
-    "en": "Duotone",
-    "definition": "Photo or image printed in two inks."
-   },
-   {
-    "id": "colour.neon",
-    "de": "Neon",
-    "en": "Neon",
-    "definition": "Fluorescent inks or paper, acid yellow-green."
-   },
-   {
-    "id": "colour.special_paper",
-    "de": "Besonderes Papier",
-    "en": "Special paper",
-    "definition": "Coloured, fluorescent or metallic paper stock."
-   },
-   {
-    "id": "colour.pastel",
-    "de": "Pastell",
-    "en": "Pastel",
-    "definition": "Soft, light colours."
-   },
-   {
-    "id": "colour.metallic",
-    "de": "Metallic",
-    "en": "Metallic",
-    "definition": "Silver or gold ink or foil."
-   },
-   {
-    "id": "colour.gradient",
-    "de": "Verlauf",
-    "en": "Gradient",
-    "definition": "Smooth colour transitions, rainbow."
    }
   ]
  },
@@ -306,7 +315,7 @@
   "key": "colours",
   "de": "Farben",
   "en": "Colours",
-  "rule": "up to 3, most dominant first; leave out black and white",
+  "rule": "up to 4, most dominant first; leave out black and white",
   "note": "",
   "terms": [
    {
@@ -350,21 +359,38 @@
     "de": "Pink",
     "en": "Pink",
     "definition": ""
+   },
+   {
+    "id": "colour.effect",
+    "de": "Effektfarbe (Neon, Metallic)",
+    "en": "Effect ink (neon, metallic)",
+    "definition": "Clearly fluorescent or metallic ink or foil, not just a bright colour."
+   },
+   {
+    "id": "colour.pastel",
+    "de": "Pastell",
+    "en": "Pastel",
+    "definition": "Soft, light colours."
    }
-  ]
+  ],
+  "merged": {
+   "colour.neon": "colour.effect",
+   "colour.metallic": "colour.effect",
+   "colour.gradient": "img.gradient"
+  }
  },
  {
   "key": "imagery",
   "de": "Bildsprache",
   "en": "Imagery",
-  "rule": "1 to 2",
+  "rule": "1 to 3",
   "note": "",
   "terms": [
    {
     "id": "img.photo",
     "de": "Fotografie",
     "en": "Photography",
-    "definition": "Photo as the main image, often halftoned."
+    "definition": "Any photograph, also as background, texture or cut-out."
    },
    {
     "id": "img.drawing",
@@ -374,7 +400,7 @@
    },
    {
     "id": "img.none",
-    "de": "Nur Typo",
+    "de": "Nur Schrift",
     "en": "Type only",
     "definition": "No image, only text and maybe plain shapes."
    },
@@ -398,8 +424,8 @@
    },
    {
     "id": "img.stars",
-    "de": "Sterne & Starbursts",
-    "en": "Stars & starbursts",
+    "de": "Sterne",
+    "en": "Stars",
     "definition": "Starburst badges, sparkles, stars."
    },
    {
@@ -419,55 +445,7 @@
     "de": "Smileys & Maskottchen",
     "en": "Smileys & mascots",
     "definition": "Cartoon characters, smileys, mascots."
-   }
-  ]
- },
- {
-  "key": "print_look",
-  "de": "Drucklook",
-  "en": "Print look",
-  "rule": "0 to 1; what the print looks like, not a certainty",
-  "note": "Halftone moved to its own tag below because it is visible, not a guess.",
-  "terms": [
-   {
-    "id": "print.riso",
-    "de": "Risografie",
-    "en": "Risograph",
-    "definition": "Grainy spot colours, overprint, slight misregistration."
    },
-   {
-    "id": "print.offset",
-    "de": "Offset",
-    "en": "Offset",
-    "definition": "Crisp, even industrial print."
-   },
-   {
-    "id": "print.digital",
-    "de": "Digital- & Laserdruck",
-    "en": "Digital & laser print",
-    "definition": "Inkjet, laser or office printout."
-   },
-   {
-    "id": "print.screen",
-    "de": "Siebdruck",
-    "en": "Screen print",
-    "definition": "Thick opaque flat ink layers."
-   },
-   {
-    "id": "print.photocopy",
-    "de": "Fotokopie",
-    "en": "Photocopy",
-    "definition": "Toner black, copy noise, xerox contrast."
-   }
-  ]
- },
- {
-  "key": "texture",
-  "de": "Rastereffekt",
-  "en": "Halftone effect",
-  "rule": "0 to 1",
-  "note": "",
-  "terms": [
    {
     "id": "texture.halftone",
     "de": "Raster & Bitmap",
@@ -477,94 +455,42 @@
   ]
  },
  {
-  "key": "scene",
-  "de": "Szene",
-  "en": "Scene",
-  "rule": "0 to 1; the visual world the poster belongs to",
-  "note": "",
+  "key": "sender",
+  "de": "Absender",
+  "en": "Sender",
+  "rule": "0 to 1; who speaks, only when clear",
+  "note": "On trial.",
   "terms": [
    {
-    "id": "scene.club",
-    "de": "Clubflyer & Rave",
-    "en": "Club flyer & rave",
-    "definition": "Underground club, techno, acid house look."
+    "id": "sender.institution",
+    "de": "Institution",
+    "en": "Institution",
+    "definition": "Museum, theatre, festival house, university, city: logo strip or house style."
    },
    {
-    "id": "scene.diy",
-    "de": "Punk & DIY-Zine",
-    "en": "Punk & DIY zine",
-    "definition": "Xerox, zine, hardcore and anarcho-punk look."
+    "id": "sender.independent",
+    "de": "Freie Szene & DIY",
+    "en": "Independent & DIY",
+    "definition": "Collectives, project spaces, bands, small clubs, self-made look."
    },
    {
-    "id": "scene.institution",
-    "de": "Kulturinstitution",
-    "en": "Cultural institution",
-    "definition": "Museum, theatre or festival house identity."
+    "id": "sender.commercial",
+    "de": "Kommerziell",
+    "en": "Commercial",
+    "definition": "Brand, company, promoter with a commercial product."
    },
    {
-    "id": "scene.activist",
-    "de": "Aktivismus",
-    "en": "Activism",
-    "definition": "Protest and political graphics."
+    "id": "sender.activist",
+    "de": "Aktivistisch",
+    "en": "Activist",
+    "definition": "Protest, campaign, political group."
    }
-  ]
- },
- {
-  "key": "style",
-  "de": "Stil",
-  "en": "Style",
-  "rule": "0 to 2, only when clear",
-  "note": "",
-  "terms": [
-   {
-    "id": "style.swiss",
-    "de": "Schweizer Stil & Neo-Grotesk",
-    "en": "Swiss & neo-grotesque",
-    "definition": "Grid, grotesque, objective, flush-left; old or revived."
-   },
-   {
-    "id": "style.experimental",
-    "de": "Experimentelle Typo",
-    "en": "Experimental type",
-    "definition": "Deconstructed, expressive, rule-breaking type."
-   },
-   {
-    "id": "style.psychedelic",
-    "de": "Psychedelisch & 70er",
-    "en": "Psychedelic & 70s",
-    "definition": "Melting forms, 60s/70s revival."
-   },
-   {
-    "id": "style.minimal",
-    "de": "Minimalistisch",
-    "en": "Minimalist",
-    "definition": "Very few elements, restraint."
-   },
-   {
-    "id": "style.y2k",
-    "de": "Y2K & Glitch",
-    "en": "Y2K & glitch",
-    "definition": "Chrome, glitch, cyber and post-digital looks."
-   },
-   {
-    "id": "style.naive",
-    "de": "Naiv & Doodle",
-    "en": "Naive & doodle",
-    "definition": "Childlike, doodled, craft look."
-   },
-   {
-    "id": "style.op_art",
-    "de": "Op-Art",
-    "en": "Op art",
-    "definition": "Optical, vibrating geometric abstraction."
-   },
-   {
-    "id": "style.brutalist",
-    "de": "Neo-Brutalismus",
-    "en": "Neo-brutalist",
-    "definition": "Raw defaults, harsh contrast, anti-polish."
-   }
-  ]
+  ],
+  "merged": {
+   "scene.institution": "sender.institution",
+   "scene.diy": "sender.independent",
+   "scene.activist": "sender.activist"
+  }
  },
  {
   "key": "mounting",
@@ -575,15 +501,27 @@
   "terms": [
    {
     "id": "mount.pasted",
-    "de": "Gekleistert",
-    "en": "Wheatpasted",
+    "de": "Kleister",
+    "en": "Wheatpaste",
     "definition": "Glued flat with paste."
    },
    {
     "id": "mount.taped",
-    "de": "Getaped",
-    "en": "Taped",
+    "de": "Klebeband",
+    "en": "Tape",
     "definition": "Fixed with tape."
+   },
+   {
+    "id": "mount.frame",
+    "de": "Klapprahmen",
+    "en": "Snap frame",
+    "definition": "Aluminium frame that snaps open to hold the poster."
+   },
+   {
+    "id": "mount.cable_tie",
+    "de": "Kabelbinder",
+    "en": "Cable ties",
+    "definition": "Fixed with cable ties, often on boards at posts and fences."
    }
   ]
  },
@@ -678,13 +616,10 @@
     "de": "Verwittert & zerrissen",
     "en": "Weathered & torn",
     "definition": "Faded, sun-bleached, torn."
-   },
-   {
-    "id": "cond.series",
-    "de": "Serie",
-    "en": "Series",
-    "definition": "Several copies side by side."
    }
+  ],
+  "retired": [
+   "cond.series"
   ]
  }
 ]

@@ -62,11 +62,11 @@ final class AiSuggestionsTest extends DatabaseTestCase
     {
         $poster = self::givenPoster();
         self::givenImage($poster);
-        self::givenTag($poster, 'occasion.club', confirmed: true);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
 
-        self::assertNull(ai_suggest($poster, self::answer(['occasion.concert', 'type.grotesk'], 'Nacht')));
+        self::assertNull(ai_suggest($poster, self::answer(['occasion.art', 'type.grotesk'], 'Nacht')));
 
-        self::assertEqualsCanonicalizing([self::tagId('occasion.club'), self::tagId('type.grotesk')], array_keys(poster_tag_state($poster)));
+        self::assertEqualsCanonicalizing([self::tagId('occasion.music'), self::tagId('type.grotesk')], array_keys(poster_tag_state($poster)));
     }
 
     #[TestDox('Unsaved changes before asking again: added tags and changed texts are still there with the new answer')]
@@ -74,8 +74,8 @@ final class AiSuggestionsTest extends DatabaseTestCase
     {
         $poster = $this->posterWithSuggestions();
 
-        save_review($poster, [self::tagId('occasion.club'), self::tagId('type.serif')], ['title' => 'Nacht'], done: false, keepSuggestions: true);
-        $error = ai_suggest($poster, self::answer(['occasion.concert'], 'Macht'), [self::tagId('type.grotesk')]);
+        save_review($poster, [self::tagId('occasion.music'), self::tagId('type.serif')], ['title' => 'Nacht'], done: false, keepSuggestions: true);
+        $error = ai_suggest($poster, self::answer(['occasion.art'], 'Macht'), [self::tagId('type.grotesk')]);
 
         self::assertNull($error);
         self::assertSame(['source' => 'owner', 'confirmed' => true], poster_tag_state($poster)[self::tagId('type.serif')]);
@@ -87,11 +87,11 @@ final class AiSuggestionsTest extends DatabaseTestCase
     {
         $poster = $this->posterWithSuggestions();
 
-        save_review($poster, [self::tagId('occasion.club')], [], done: false, keepSuggestions: true);
-        ai_suggest($poster, self::answer(['occasion.concert', 'type.grotesk'], 'Nacht'), [self::tagId('type.grotesk')]);
+        save_review($poster, [self::tagId('occasion.music')], [], done: false, keepSuggestions: true);
+        ai_suggest($poster, self::answer(['occasion.art', 'type.grotesk'], 'Nacht'), [self::tagId('type.grotesk')]);
 
         self::assertSame(
-            [self::tagId('occasion.concert') => ['source' => 'ai', 'confirmed' => false]],
+            [self::tagId('occasion.art') => ['source' => 'ai', 'confirmed' => false]],
             poster_tag_state($poster)
         );
     }
@@ -112,7 +112,7 @@ final class AiSuggestionsTest extends DatabaseTestCase
         $poster = self::givenPoster();
         self::givenImage($poster, 40, 50);
         self::givenAiAnswer($poster, ['title' => 'Nackt']);
-        self::givenTag($poster, 'occasion.club', confirmed: false);
+        self::givenTag($poster, 'occasion.music', confirmed: false);
         self::givenTag($poster, 'type.grotesk', confirmed: false);
         return $poster;
     }

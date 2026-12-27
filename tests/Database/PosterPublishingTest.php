@@ -95,12 +95,12 @@ final class PosterPublishingTest extends DatabaseTestCase
     public function testNewSuggestions(): void
     {
         $poster = self::givenReviewedPoster();
-        self::givenTag($poster, 'occasion.club', confirmed: true);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
         publish_poster($poster);
         $before = poster_public_facts(find_poster($poster), 'en');
 
         self::givenAiAnswer($poster, ['title' => 'Macht', 'alt_text' => 'Something else']);
-        self::givenTag($poster, 'occasion.concert', confirmed: false);
+        self::givenTag($poster, 'occasion.art', confirmed: false);
 
         self::assertSame($before, poster_public_facts(find_poster($poster), 'en'));
     }
