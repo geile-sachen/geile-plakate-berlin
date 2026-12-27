@@ -189,6 +189,7 @@ function delete_poster(int $posterId): void
     $keys = $st->fetchAll(PDO::FETCH_COLUMN);
     // The AI runs stay for the monthly costs, without their content.
     db()->prepare('UPDATE ai_runs SET raw = NULL, parsed = NULL WHERE poster_id = ?')->execute([$posterId]);
+    remove_from_series($posterId);
     db()->prepare('DELETE FROM posters WHERE id = ?')->execute([$posterId]);
     foreach ($keys as $k) {
         @unlink(storage_path($k));

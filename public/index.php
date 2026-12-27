@@ -77,6 +77,7 @@ $patterns = [
     '~^/poster/(\d+)/suggest$~' => static fn($m) => page_poster_suggest((int)$m[1]),
     '~^/poster/(\d+)/publish$~' => static fn($m) => page_poster_publish((int)$m[1]),
     '~^/poster/(\d+)/take-down$~' => static fn($m) => page_poster_take_down((int)$m[1]),
+    '~^/poster/(\d+)/series$~' => static fn($m) => page_poster_series((int)$m[1]),
     '~^/designers/(\d+)$~' => static fn($m) => page_designer((int)$m[1]),
     '~^/vocabulary/tag/(\d+)$~' => static fn($m) => page_vocabulary_tag((int)$m[1]),
     '~^/backup/photos/(\d{4}-\d{2}(?:-\d+)?)$~' => static fn($m) => page_backup_photos($m[1]),

@@ -128,7 +128,7 @@ function page_poster(int $id): void
         . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
         . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></form>'
         . publishing_box($p)
-        . '<p class="actions"><a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
+        . '<p class="actions">' . series_button($p) . ' <a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
         . '<a class="button secondary" href="/poster/' . $id . '/original">' . e(t('download_original')) . '</a></p>'
         . '<form method="post" action="/poster/' . $id . '/delete" class="danger">' . csrf_field()
         . '<label class="check"><input type="checkbox" name="confirm" value="1" required> ' . e(t('delete_confirm')) . '</label>'

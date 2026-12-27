@@ -13,6 +13,10 @@ The owner SHALL be able to link posters to a series, set their order and remove 
 - **WHEN** the owner links a poster to another one
 - **THEN** both form a series and keep their own facts
 
+#### Scenario: Link two series
+- **WHEN** the owner links a poster to one that is already in another series
+- **THEN** all motifs form one series
+
 #### Scenario: Change the order
 - **WHEN** the owner moves a motif to the front
 - **THEN** the series starts with that motif everywhere
