@@ -53,7 +53,7 @@ final class PosterReviewTest extends WebTestCase
         $page = $this->get('/poster/' . self::givenPoster())->body;
 
         self::assertStringContainsString('data-busy="Schlage vor …"', $page);
-        self::assertStringContainsString('<script src="/assets/busy.js" defer></script>', $page);
+        self::assertStringContainsString('<script src="' . asset('busy.js') . '" defer></script>', $page);
         self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/busy.js');
     }
 

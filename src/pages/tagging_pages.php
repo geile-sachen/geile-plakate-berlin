@@ -48,15 +48,17 @@ function page_poster(int $id): void
         if (is_array($_POST['designers'] ?? null)) {
             save_poster_designers($id, $_POST['designers']);
         }
-        $unticked = save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]),
+        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]),
             $done && $problem === null, $suggest);
         if ($problem !== null) {
             flash($problem);
             redirect('/poster/' . $id);
         }
         if ($suggest) {
-            // Only what this page showed counts as unticked; newer suggestions may have arrived since.
-            suggest_again($id, array_intersect($unticked, array_map('intval', (array)($_POST['suggested'] ?? []))));
+            // Only what this page showed counts as unticked; newer suggestions may have arrived since. Confirming
+            // a category has already removed its unticked ones, so the page is asked and not the database.
+            suggest_again($id, array_diff(array_map('intval', (array)($_POST['suggested'] ?? [])),
+                array_map('intval', (array)($_POST['tags'] ?? []))));
             redirect('/poster/' . $id);
         }
         if ($done) {
@@ -88,7 +90,7 @@ function page_poster(int $id): void
     $aiBox .= '<p>' . e($status) . '</p><button form="review" name="save" value="1" hidden></button>'
         . '<button form="review" name="suggest" value="1" class="secondary small" data-busy="' . e(t('ai_busy')) . '">'
         . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now'))
-        . '</button></div><script src="/assets/busy.js" defer></script>';
+        . '</button></div><script src="' . e(asset('busy.js')) . '" defer></script>';
 
     // Once the suggestions are in, the poster and its tags come first.
     $aiBelow = $p['ai_status'] === 'done';
@@ -152,7 +154,7 @@ function page_poster(int $id): void
         . '<button type="button" class="next" hidden>' . e(t('step_next')) . '</button><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
         . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></div></form>'
         . '<dialog class="viewer" aria-label="' . e(t('enlarge')) . '"><img alt="" draggable="false"><button type="button" class="close" aria-label="'
-        . e(t('close')) . '">×</button></dialog><script src="/assets/review.js" defer></script>'
+        . e(t('close')) . '">×</button></dialog><script src="' . e(asset('review.js')) . '" defer></script>'
         . ($aiBelow ? $aiBox : '')
         . publishing_box($p)
         . '<p class="actions">' . series_button($p) . ' <a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '

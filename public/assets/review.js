@@ -6,7 +6,14 @@
 (function () {
   const form = document.querySelector('form.review');
   if (!form) return;
-  const stage = form.querySelector('.stage');
+
+  // The upload progress may stick to the top of the screen; the poster goes below it.
+  const uploads = document.getElementById('uploads');
+  if (uploads) {
+    new ResizeObserver(function () {
+      form.style.setProperty('--uploads', uploads.offsetHeight + 'px');
+    }).observe(uploads);
+  }
 
   // ---- One category at a time ----
   const steps = Array.from(form.querySelectorAll('section'));
@@ -62,7 +69,7 @@
     current = to;
     show();
     // A long category may have been scrolled; start the next one at its top.
-    const top = form.getBoundingClientRect().top - (parseFloat(getComputedStyle(stage).top) || 0);
+    const top = form.getBoundingClientRect().top - (uploads ? uploads.offsetHeight : 0);
     if (top < 0) window.scrollBy(0, top);
   }
 

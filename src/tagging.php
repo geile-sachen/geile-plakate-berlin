@@ -34,9 +34,9 @@ function poster_text_value(array $poster, ?array $ai, string $field): string
  *
  * $keepSuggestions is for saving before asking the AI again: until the first
  * review, suggestions still ticked stay suggestions, so new ones can replace
- * them. Returns the ids of the suggestions the owner unticked.
+ * them.
  */
-function save_review(int $posterId, array $tagIds, array $text, bool $done, bool $keepSuggestions = false): array
+function save_review(int $posterId, array $tagIds, array $text, bool $done, bool $keepSuggestions = false): void
 {
     $tagIds = array_values(array_unique(array_map('intval', $tagIds)));
     $ai = ai_latest($posterId);
@@ -81,7 +81,6 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done, bool
     $vals[] = $posterId;
     $pdo->prepare('UPDATE posters SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
     $pdo->commit();
-    return array_values(array_diff($undecided, $valid));
 }
 
 /**
