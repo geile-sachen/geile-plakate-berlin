@@ -14,11 +14,15 @@ Tags SHALL belong to one family. Families and tags SHALL each have a stable id, 
 - **THEN** all families are listed with their tags, both names, definitions and how many posters use each tag
 
 ### Requirement: First vocabulary from taxonomy draft 2
-The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. Loading SHALL not overwrite tags the owner already edited.
+The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. Loading SHALL not overwrite tags the owner already edited. Tags the file lists as retired, for example after a tag was split, SHALL be retired when the file is loaded again.
 
 #### Scenario: First start
 - **WHEN** the app is set up with an empty database
 - **THEN** the 14 families and their tags of draft 2 are available
+
+#### Scenario: A tag split in the seed file
+- **WHEN** a new version of the file replaces a tag with several narrower ones and lists the old one as retired
+- **THEN** the narrower tags are offered, and the old tag is retired but stays on its posters
 
 ### Requirement: Edit the vocabulary
 The owner SHALL be able to add tags, rename them in either language, change definitions, and retire tags. A retired tag SHALL stay on posters that have it but SHALL no longer be suggested or offered.
@@ -30,6 +34,10 @@ The owner SHALL be able to add tags, rename them in either language, change defi
 #### Scenario: Retire
 - **WHEN** the owner retires a tag
 - **THEN** the AI no longer gets it, and it is hidden from tag pickers
+
+#### Scenario: Retired tag still on posters
+- **WHEN** a retired tag is still confirmed on posters
+- **THEN** the Tagged filter offers it, marked as retired, and each poster's review names it so the owner can choose a new tag
 
 ### Requirement: Merge tags
 The owner SHALL be able to merge one tag into another. Every poster with the merged tag SHALL then carry the target tag once, and the merge SHALL be recorded.

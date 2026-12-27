@@ -591,27 +591,49 @@
   "key": "site",
   "de": "Ort",
   "en": "Site",
-  "rule": "0 to 1; leave empty for a plain wall",
+  "rule": "0 to 1",
   "note": "",
   "terms": [
    {
-    "id": "site.column",
-    "de": "Säule & Kasten",
-    "en": "Column & utility box",
-    "definition": "Advertising column or utility box."
+    "id": "site.wall",
+    "de": "Hauswand",
+    "en": "Wall",
+    "definition": "Wall of a building or another wall."
+   },
+   {
+    "id": "site.ad_column",
+    "de": "Litfaßsäule",
+    "en": "Advertising column",
+    "definition": "Round advertising column."
+   },
+   {
+    "id": "site.utility_box",
+    "de": "Stromkasten",
+    "en": "Utility box",
+    "definition": "Electricity or telecom box on the pavement."
+   },
+   {
+    "id": "site.post",
+    "de": "Mast",
+    "en": "Post",
+    "definition": "Lamp post, sign post or traffic light pole."
+   },
+   {
+    "id": "site.fence",
+    "de": "Zaun",
+    "en": "Fence",
+    "definition": "Fence or construction hoarding (Bauzaun)."
    },
    {
     "id": "site.window",
     "de": "Schaufenster",
     "en": "Shop window",
     "definition": "Behind glass, in a window."
-   },
-   {
-    "id": "site.pole",
-    "de": "Mast & Zaun",
-    "en": "Pole & fence",
-    "definition": "Lamp post, construction fence."
    }
+  ],
+  "retired": [
+   "site.column",
+   "site.pole"
   ]
  },
  {

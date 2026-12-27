@@ -113,6 +113,7 @@ function page_poster(int $id): void
     if (!$reviewed && $ai !== null) {
         $o .= '<p class="meta">' . e(t('review_intro')) . '</p>';
     }
+    $retired = retired_tags_on_poster($id);
     foreach ($vocab as $f) {
         $o .= '<section data-name="' . e(family_name($f)) . '" data-family="' . e($f['family_key']) . '" data-rule="' . e(family_rule_label($f))
             . '" data-min="' . (int)$f['min_tags'] . '" data-max="' . e((string)$f['max_tags']) . '">'
@@ -127,7 +128,11 @@ function page_poster(int $id): void
                 . '<input type="checkbox" name="tags[]" value="' . (int)$t['id'] . '"' . ($checked ? ' checked' : '') . '>'
                 . '<span>' . e(tag_name($t)) . ($isAi ? ' <i>AI</i>' : '') . '</span></label>';
         }
-        $o .= '</div></fieldset></section>';
+        $o .= '</div>';
+        if (isset($retired[$f['family_key']])) {
+            $o .= '<p class="hint">' . e(t('retired_on_poster', ['tags' => implode(', ', array_map('tag_name', $retired[$f['family_key']]))])) . '</p>';
+        }
+        $o .= '</fieldset></section>';
     }
     // The AI's reading, where it differs from the text that counts.
     $aiVersion = static function (string $field) use ($p, $ai): string {
@@ -201,7 +206,8 @@ function page_tagged(): void
     $o = '<h1>' . e(t('tagged')) . ' (' . $total . ')</h1>'
         . '<details class="filter"' . ($selected ? ' open' : '') . '><summary>' . e(t('filter')) . '</summary>'
         . '<form method="get" action="/tagged">';
-    foreach (vocabulary() as $f) {
+    // Retired tags still on posters stay in the filter, so those posters can be found and given a new tag.
+    foreach (vocabulary(true) as $f) {
         $used = array_filter($f['tags'], fn($t) => (int)$t['uses'] > 0);
         if (!$used) {
             continue;
@@ -210,7 +216,7 @@ function page_tagged(): void
         foreach ($used as $t) {
             $o .= '<label class="chip"><input type="checkbox" name="tag[]" value="' . (int)$t['id'] . '"'
                 . (in_array((int)$t['id'], $selected, true) ? ' checked' : '') . '><span>' . e(tag_name($t))
-                . ' <small>' . (int)$t['uses'] . '</small></span></label>';
+                . ($t['retired_at'] ? ' <em>(' . e(t('retired_short')) . ')</em>' : '') . ' <small>' . (int)$t['uses'] . '</small></span></label>';
         }
         $o .= '</div></fieldset>';
     }

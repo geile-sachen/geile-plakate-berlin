@@ -17,6 +17,19 @@ function poster_tag_state(int $posterId): array
     return $out;
 }
 
+/** family_key => retired tags still confirmed on a poster, so the owner can choose new ones. */
+function retired_tags_on_poster(int $posterId): array
+{
+    $st = db()->prepare('SELECT t.* FROM poster_tags pt JOIN tags t ON t.id = pt.tag_id
+        WHERE pt.poster_id = ? AND pt.confirmed = 1 AND t.retired_at IS NOT NULL AND t.merged_into IS NULL ORDER BY t.sort, t.id');
+    $st->execute([$posterId]);
+    $out = [];
+    foreach ($st->fetchAll() as $t) {
+        $out[$t['family_key']][] = $t;
+    }
+    return $out;
+}
+
 /** A text field as shown: the owner's version if set, else the AI's. */
 function poster_text_value(array $poster, ?array $ai, string $field): string
 {

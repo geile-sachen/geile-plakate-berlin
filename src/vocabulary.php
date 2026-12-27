@@ -28,7 +28,8 @@ function parse_family_rule(string $rule): array
 /**
  * Loads the seed vocabulary when its file changed. New families and tags are
  * added; family names and rules follow the file; names and definitions of tags the owner never edited are refreshed;
- * edited, retired or merged tags are left alone.
+ * edited, retired or merged tags are left alone. Tags a family lists under "retired" (e.g. after a split) are retired:
+ * they stay on their posters until the owner chooses a new tag.
  */
 function seed_vocabulary(): void
 {
@@ -58,6 +59,10 @@ function seed_vocabulary(): void
             (int)in_array($f['key'], PUBLIC_FAMILIES_AT_START, true)]);
         foreach ($f['terms'] as $j => $t) {
             $tag->execute([$t['id'], $f['key'], $t['de'], $t['en'], $t['definition'], $j]);
+        }
+        foreach ((array)($f['retired'] ?? []) as $key) {
+            $pdo->prepare('UPDATE tags SET retired_at = UTC_TIMESTAMP() WHERE retired_at IS NULL AND tag_key = ? AND family_key = ?')
+                ->execute([$key, $f['key']]);
         }
     }
     // A family taken out of the seed file is retired with its tags (kept for history, hidden everywhere).
