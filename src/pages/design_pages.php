@@ -38,6 +38,8 @@ function page_design(): void
         . '<label class="check"><input type="checkbox" checked> ' . e(t('design_check')) . '</label></div>';
     $chip = static fn(string $text, bool $on, bool $ai): string => '<label class="chip' . ($ai ? ' ai' : '') . '"><input type="checkbox"'
         . ($on ? ' checked' : '') . '><span>' . e(t($text)) . ($ai ? ' <i>AI</i>' : '') . '</span></label>';
+    $fields .= '<p class="search"><input type="search" aria-label="' . e(t('search')) . '" placeholder="' . e(t('search_hint')) . '">'
+        . '<button type="button" class="secondary small">' . e(t('search')) . '</button></p>';
     $tags = '<div class="chips">' . $chip('design_tag_off', false, false) . $chip('design_tag_on', true, false)
         . $chip('design_tag_ai', true, true) . $chip('design_tag_ai_off', false, true) . '</div>';
     $picture = static fn(string $colour): string => '<b class="picture ' . $colour . '"></b>';
@@ -46,6 +48,7 @@ function page_design(): void
         . '<li class="stacked">' . $picture('blue') . '<span>' . e(t('series')) . '</span><span>' . e(series_progress(3, 3, 0)) . '</span></li></ul>';
     $messages = '<p class="flash">' . e(t('saved')) . '</p><p class="hint">' . e(t('design_message_hint')) . '</p>'
         . '<p class="error">' . e(t('design_message_error')) . '</p>';
+    $messages .= '<p class="state"><strong>' . e(t('state_done')) . '</strong><span>' . e(t('state_done_note')) . '</span></p>';
     $progress = '<progress max="16" value="6" aria-label="' . e(t('design_progress')) . '"></progress><ul class="queue">'
         . '<li class="ok"><span>IMG_0412.jpg</span><span class="status">' . e(t('upload_done')) . '</span></li>'
         . '<li><span>IMG_0413.jpg</span><span class="status">' . e(t('upload_waiting')) . '</span></li>'

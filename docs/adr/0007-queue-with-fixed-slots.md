@@ -11,14 +11,20 @@ be told when the backlog runs empty.
 
 ## Decision
 
-- Each poster moves through the states Inbox, Ready for review, Queued, Published, Archived.
+- Each poster moves through the states Inbox, Done, Planned and Online. A poster that was taken down is
+  Offline (updated 2026-12-27; before: Inbox, Ready for review, Queued, Published, Archived).
 - Publishing uses fixed weekly slots, starting with Tuesday and Thursday at 18:30 Europe/Berlin.
   Slots are a setting.
 - A cron job runs every 15 minutes. When a slot is due it publishes the next queued poster to the
   website and to the social networks and records the resulting links.
 - Until the queue is built, the owner publishes to the website by hand (updated 2026-12-23). The queue
   will use the same publishing step.
-- Queue order is first in, first out, with manual reordering.
+- A finished poster joins the queue by itself and can be taken out again (added 2026-12-27). A series joins
+  once all its motifs are finished, and takes one slot.
+- Queue order is newest photo first, by the day of the photo and not by when it was tagged, so the website shows posters close to the time they hang in the street,
+  and older ones fill the gaps. The owner can reorder by dragging, which wins over the date (updated 2026-12-27; before: first in,
+  first out).
+- The website starts with about 20 posters at once; the rest follow in the slots (added 2026-12-27).
 - Email notifications go out when two posters are left, when the queue is empty (the slot is then
   skipped), and when posting fails (retried at the next run).
 - Two days after each post the app fetches likes, boosts and replies, to compare slots.

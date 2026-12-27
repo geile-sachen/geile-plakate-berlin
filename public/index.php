@@ -36,7 +36,8 @@ $routes = [
     '/setup' => 'page_setup',
     '/lang' => 'page_lang',
     '/inbox' => 'page_inbox',
-    '/tagged' => 'page_tagged',
+    '/collection' => 'page_collection',
+    '/tagged' => 'page_old_tagged',
     '/upload' => static fn() => page_upload(),
     '/upload/known' => 'page_upload_known',
     '/shortcut' => 'page_shortcut',
@@ -76,6 +77,7 @@ if (isset($routes[$path])) {
 /** @var array<string, callable> regex => handler(matches) */
 $patterns = [
     '~^/poster/(\d+)$~' => static fn($m) => page_poster((int)$m[1]),
+    '~^/poster/(\d+)/edit$~' => static fn($m) => page_poster((int)$m[1], true),
     '~^/poster/(\d+)/replace$~' => static fn($m) => page_upload((int)$m[1]),
     '~^/poster/(\d+)/delete$~' => static fn($m) => page_poster_delete((int)$m[1]),
     '~^/poster/(\d+)/original$~' => static fn($m) => page_original((int)$m[1]),

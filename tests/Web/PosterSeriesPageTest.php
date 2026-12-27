@@ -139,14 +139,14 @@ final class PosterSeriesPageTest extends WebTestCase
         self::assertSame(0, self::countRows('series'));
     }
 
-    #[TestDox('Series in the Tagged list: one entry that opens the series')]
+    #[TestDox('Series in the Collection: one entry that opens the series')]
     public function testOneEntryInTagged(): void
     {
         $this->signedInOwner();
         [$a, $b] = [self::givenReviewedPoster(), self::givenPoster()];
         link_posters($a, $b);
 
-        $page = $this->get('/tagged')->body;
+        $page = $this->get('/collection')->body;
 
         self::assertStringContainsString("href=\"/poster/$a/series\"", $page);
         self::assertStringContainsString('2 Motive, 1 fertig', $page);
@@ -168,7 +168,7 @@ final class PosterSeriesPageTest extends WebTestCase
 
         self::assertSame("/poster/$a/series", $answer->header('Location'));
         self::assertEquals([1, 2], [find_poster($b)['public_no'], find_poster($a)['public_no']]);
-        self::assertStringContainsString('2 Motive, veröffentlicht', $this->get('/tagged')->body);
+        self::assertStringContainsString('2 Motive, veröffentlicht', $this->get('/collection')->body);
     }
 
     #[TestDox('Unfinished motif: the series cannot be published, also not by a direct request')]
@@ -193,7 +193,7 @@ final class PosterSeriesPageTest extends WebTestCase
         link_posters($a, $b);
         $this->post("/poster/$a/publish", ['csrf' => $csrf]);
         link_posters($a, $c);
-        self::assertStringContainsString('3 Motive, 2 veröffentlicht', $this->get('/tagged')->body);
+        self::assertStringContainsString('3 Motive, 2 veröffentlicht', $this->get('/collection')->body);
 
         $this->post("/poster/$a/publish", ['csrf' => $csrf]);
 

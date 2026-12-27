@@ -34,7 +34,7 @@ final class PosterReviewTest extends WebTestCase
         $this->post("/poster/$poster", ['csrf' => $csrf, 'place' => 'Reuterplatz (Neukölln)', 'done' => '1']);
 
         self::assertSame('tagged', find_poster($poster)['status']);
-        self::assertStringContainsString('value="Reuterplatz (Neukölln)"><small>', $this->get("/poster/$poster")->body);
+        self::assertStringContainsString('value="Reuterplatz (Neukölln)"><small>', $this->get("/poster/$poster/edit")->body);
     }
 
     #[TestDox('Tagged before the AI answered: no request is promised')]
@@ -43,7 +43,7 @@ final class PosterReviewTest extends WebTestCase
         $this->signedInOwner();
         $poster = self::givenPoster(['status' => 'tagged', 'ai_status' => 'waiting']);
 
-        self::assertStringContainsString('Ohne KI-Vorschläge getaggt', $this->get("/poster/$poster")->body);
+        self::assertStringContainsString('Ohne KI-Vorschläge getaggt', $this->get("/poster/$poster/edit")->body);
     }
 
     #[TestDox('Waiting for the answer: the suggest button carries its waiting text and the page loads the spinner script')]
@@ -108,7 +108,7 @@ final class PosterReviewTest extends WebTestCase
         $poster = self::givenPoster(['status' => 'tagged', 'reviewed_at' => '2026-12-22 10:00:00', 'title' => 'Sommerfest']);
         self::givenAiAnswer($poster, ['title' => '<b>Sommerfeld']);
 
-        $page = $this->get("/poster/$poster")->body;
+        $page = $this->get("/poster/$poster/edit")->body;
 
         self::assertStringContainsString('name="title" value="Sommerfest"', $page);
         self::assertStringContainsString('KI-Fassung: &lt;b&gt;Sommerfeld', $page);
@@ -123,9 +123,9 @@ final class PosterReviewTest extends WebTestCase
             self::givenTag(self::givenPoster(['status' => 'tagged']), 'occasion.club', confirmed: true);
         }
 
-        $first = $this->get("/tagged?tag%5B%5D=$tag")->body;
+        $first = $this->get("/collection?tag%5B%5D=$tag")->body;
         self::assertStringContainsString('(' . (LIST_PAGE + 1) . ')', $first);
-        self::assertSame(1, preg_match('~href="(/tagged\?tag[^"]*page=2)"~', $first, $m));
+        self::assertSame(1, preg_match('~href="(/collection\?tag[^"]*page=2)"~', $first, $m));
 
         self::assertSame(1, substr_count($this->get(html_entity_decode($m[1]))->body, '<li><a href="/poster/'));
     }

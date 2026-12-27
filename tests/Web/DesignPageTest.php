@@ -49,8 +49,8 @@ final class DesignPageTest extends WebTestCase
     public function testCurrentPage(): void
     {
         $this->signedInOwner();
-        foreach (['/inbox', '/tagged', '/upload', '/vocabulary', '/settings', '/account'] as $path) {
-            preg_match_all('~<a href="([^"]+)" aria-current="page">~', $this->get($path)->body, $marked);
+        foreach (['/inbox', '/collection', '/upload', '/vocabulary', '/designers', '/settings', '/account'] as $path) {
+            preg_match_all('~<a href="([^"]+)" aria-current="page"~', $this->get($path)->body, $marked);
             self::assertSame([$path], $marked[1]);
         }
         self::assertStringContainsString('<a href="/vocabulary" aria-current="true">', $this->get('/vocabulary/proposals')->body);

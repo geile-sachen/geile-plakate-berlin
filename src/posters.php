@@ -238,12 +238,52 @@ function poster_file(int $posterId, string $kind): ?array
 
 const LIST_PAGE = 60;
 
-/** SQL condition for a status and, if given, posters that have all these confirmed tags. */
-function posters_where(string $status, array $tagIds): string
+/** States of a finished entry (spec: poster-collection) => SQL that finds them. A series has one state. */
+const POSTER_STATES = [
+    'done' => 'NOT EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.public_no IS NOT NULL)',
+    'online' => 'EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.is_public = 1)',
+    'offline' => 'EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.public_no IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.is_public = 1)',
+];
+
+function posters_where(string $status, array $tagIds, string $search = '', string $state = ''): string
 {
     $tagIds = array_values(array_unique(array_filter(array_map('intval', $tagIds))));
-    return 'p.status = ' . db()->quote($status) . ($tagIds ? ' AND (SELECT COUNT(*) FROM poster_tags pt WHERE pt.poster_id = p.id
-        AND pt.confirmed = 1 AND pt.tag_id IN (' . implode(',', $tagIds) . ')) = ' . count($tagIds) : '');
+    $where = ['p.status = ' . db()->quote($status)];
+    if ($tagIds) {
+        $where[] = '(SELECT COUNT(*) FROM poster_tags pt WHERE pt.poster_id = p.id
+            AND pt.confirmed = 1 AND pt.tag_id IN (' . implode(',', $tagIds) . ')) = ' . count($tagIds);
+    }
+    if (isset(POSTER_STATES[$state])) {
+        $where[] = POSTER_STATES[$state];
+    }
+    return implode(' AND ', [...$where, ...search_conditions($search)]);
+}
+
+/** @return list<string> one SQL condition per word; each word has to be found somewhere */
+function search_conditions(string $search): array
+{
+    // "Nr. 12" means the number 12.
+    $search = preg_replace('~\b(nr|no)\.?\s*(?=\d)~iu', '', mb_substr($search, 0, 200)) ?? '';
+    $conditions = [];
+    foreach (preg_split('~\s+~u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+        $like = 'LIKE ' . db()->quote('%' . preg_replace('~[|%_]~', '|$0', $word) . '%') . " ESCAPE '|'";
+        if (preg_match('~^\d{1,9}$~', $word)) {
+            // Dates on posters would match almost every number.
+            $conditions[] = '(p.public_no = ' . (int)$word . " OR p.title $like)";
+            continue;
+        }
+        $conditions[] = "(p.title $like OR p.venue $like OR p.organiser $like OR p.poster_text $like
+            OR EXISTS (SELECT 1 FROM places pl WHERE pl.id = p.place_id AND (pl.name $like OR pl.ortsteil $like))
+            OR EXISTS (SELECT 1 FROM poster_designers pd JOIN designers d ON d.id = pd.designer_id WHERE pd.poster_id = p.id AND d.name $like))";
+    }
+    return $conditions;
+}
+
+/** State of a finished entry; $public and $everPublic count the motifs. */
+function poster_state(int $public, int $everPublic): string
+{
+    return $public > 0 ? 'online' : ($everPublic > 0 ? 'offline' : 'done');
 }
 
 /**
@@ -255,28 +295,31 @@ function list_entry(string $status): string
     return $status === 'tagged' ? "COALESCE(CONCAT('series ', p.series_id), p.id)" : 'p.id';
 }
 
-function count_posters(string $status, array $tagIds = []): int
+function count_posters(string $status, array $tagIds = [], string $search = '', string $state = ''): int
 {
-    return (int)db()->query('SELECT COUNT(DISTINCT ' . list_entry($status) . ') FROM posters p WHERE ' . posters_where($status, $tagIds))->fetchColumn();
+    return (int)db()->query('SELECT COUNT(DISTINCT ' . list_entry($status) . ') FROM posters p WHERE ' . posters_where($status, $tagIds, $search, $state))->fetchColumn();
 }
 
 /**
- * One page of entries, newest first, with their thumbnail key. A series is
+ * One page of entries with their thumbnail key: the Inbox by upload, the
+ * Collection by the day of the photo, newest first. A series is
  * represented by its first motif that matches. For motifs, series_place,
  * series_size, series_ready and series_public tell about the whole series.
  */
-function list_posters(string $status, array $tagIds = [], int $page = 1): array
+function list_posters(string $status, array $tagIds = [], int $page = 1, string $search = '', string $state = ''): array
 {
     $entry = list_entry($status);
+    $age = $status === 'tagged' ? 'COALESCE(p.spotted_on, DATE(p.created_at))' : 'p.created_at';
     $motifs = 'SELECT COUNT(*) FROM posters m WHERE m.series_id = p.series_id';
     return db()->query("SELECT p.*, f.storage_key AS thumb_key, ($motifs) AS series_size,
             ($motifs AND (m.series_sort, m.id) <= (p.series_sort, p.id)) AS series_place,
             ($motifs AND m.status = 'tagged') AS series_ready, ($motifs AND m.is_public = 1) AS series_public
         FROM (SELECT p.*, ROW_NUMBER() OVER (PARTITION BY $entry ORDER BY p.series_sort, p.id) AS nth,
-                MAX(p.created_at) OVER (PARTITION BY $entry) AS newest
-            FROM posters p WHERE " . posters_where($status, $tagIds) . ") p
+                MAX($age) OVER (PARTITION BY $entry) AS newest,
+                MAX(p.created_at) OVER (PARTITION BY $entry) AS uploaded
+            FROM posters p WHERE " . posters_where($status, $tagIds, $search, $state) . ") p
         LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
-        WHERE p.nth = 1 ORDER BY p.newest DESC, p.id DESC
+        WHERE p.nth = 1 ORDER BY p.newest DESC, p.uploaded DESC, p.id DESC
         LIMIT " . LIST_PAGE . ' OFFSET ' . (max(1, $page) - 1) * LIST_PAGE)->fetchAll();
 }
 

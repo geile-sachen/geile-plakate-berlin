@@ -1,7 +1,7 @@
 <?php
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Poster review screen, Tagged list with filter, vocabulary, proposals, settings.
+// Poster review screen, vocabulary, proposals, settings.
 
 declare(strict_types=1);
 
@@ -24,7 +24,8 @@ function flash(?string $set = null): string
     return '';
 }
 
-function page_poster(int $id): void
+/** Saves the review. Shows a finished poster (collection_pages.php), or the form: always for one in the Inbox, otherwise on request. */
+function page_poster(int $id, bool $edit = false): void
 {
     require_login();
     $p = find_poster($id) ?? error_page(404, 'Not found');
@@ -33,6 +34,7 @@ function page_poster(int $id): void
         $done = isset($_POST['done']);
         $suggest = isset($_POST['suggest']);
         $problem = null;
+        $form = '/poster/' . $id . ($p['status'] === 'tagged' ? '/edit' : '');
         if (isset($_POST['place']) && places_loaded()) {
             $wanted = trim((string)$_POST['place']);
             $newPlace = find_place_choice($wanted);
@@ -52,7 +54,7 @@ function page_poster(int $id): void
             $done && $problem === null, $suggest);
         if ($problem !== null) {
             flash($problem);
-            redirect('/poster/' . $id);
+            redirect($form);
         }
         // Only the first time, so that a field emptied on another motif later stays empty.
         if ($done && $p['reviewed_at'] === null) {
@@ -63,7 +65,7 @@ function page_poster(int $id): void
             // a category has already removed its unticked ones, so the page is asked and not the database.
             suggest_again($id, array_diff(array_map('intval', (array)($_POST['suggested'] ?? [])),
                 array_map('intval', (array)($_POST['tags'] ?? []))));
-            redirect('/poster/' . $id);
+            redirect($form);
         }
         if ($done) {
             $next = next_inbox_poster($id);
@@ -72,14 +74,19 @@ function page_poster(int $id): void
         flash(t('saved'));
         redirect('/poster/' . $id);
     }
+    $finished = $p['status'] === 'tagged';
+    if ($finished && !$edit) {
+        show_finished_poster($p);
+        return;
+    }
     $vocab = vocabulary();
     $state = poster_tag_state($id);
     $ai = ai_latest($id);
     $large = poster_file($id, 'large');
     $reviewed = $p['reviewed_at'] !== null;
 
-    $o = flash() . '<p class="back-link"><a href="/' . ($p['status'] === 'tagged' ? 'tagged' : 'inbox') . '">← '
-        . e(t($p['status'] === 'tagged' ? 'tagged' : 'inbox')) . '</a></p>'
+    $o = flash() . '<p class="back-link"><a href="' . ($finished ? '/poster/' . $id : '/inbox') . '">← '
+        . e(t($finished ? 'publish_back' : 'inbox')) . '</a></p>'
         . '<h1>' . e(poster_text_value($p, $ai, 'title') ?: ('#' . $id)) . '</h1>';
 
     $aiBox = '<div class="ai">';
@@ -87,7 +94,7 @@ function page_poster(int $id): void
         'done' => t('ai_done', ['model' => (string)($ai['model'] ?? ''), 'confidence' => (string)($ai['confidence'] ?? '–')]),
         'failed' => t('ai_failed') . ': ' . (string)$p['ai_error'],
         'off' => t('ai_off'),
-        default => $p['status'] === 'tagged' ? t('ai_not_used') : ai_wait_text($p, ai_blocked_reason()),
+        default => $finished ? t('ai_not_used') : ai_wait_text($p, ai_blocked_reason()),
     };
     // The button sends the review form, so open changes are saved first. The hidden one before it keeps
     // the Enter key on "Save": browsers use a form's first button.
@@ -160,18 +167,11 @@ function page_poster(int $id): void
         . (places_loaded() ? '<label>' . e(t('place_set')) . '<input name="place" list="places" autocomplete="off" value="'
             . e(place_choice_by_id($p['place_id'] !== null ? (int)$p['place_id'] : null)) . '"><small>' . e(t('place_private')) . '</small></label>' . place_datalist() : '')
         . '</section><div class="savebar"><button type="button" class="secondary back" hidden>' . e(t('step_back')) . '</button>'
-        . '<button type="button" class="next" hidden>' . e(t('step_next')) . '</button><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
-        . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></div></form>'
-        . '<dialog class="viewer" aria-label="' . e(t('enlarge')) . '"><img alt="" draggable="false"><button type="button" class="close" aria-label="'
-        . e(t('close')) . '">×</button></dialog><script src="' . e(asset('review.js')) . '" defer></script>'
-        . ($aiBelow ? $aiBox : '')
-        . publishing_box($p)
-        . '<p class="actions">' . series_button($p) . ' <a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
-        . '<a class="button secondary" href="/poster/' . $id . '/original">' . e(t('download_original')) . '</a></p>'
-        . '<form method="post" action="/poster/' . $id . '/delete" class="danger">' . csrf_field()
-        . '<label class="check"><input type="checkbox" name="confirm" value="1" required> ' . e(t('delete_confirm')) . '</label>'
-        . '<button class="danger">' . e(t('delete')) . '</button></form>';
-    page('#' . $id, $o);
+        . '<button type="button" class="next" hidden>' . e(t('step_next')) . '</button><button name="save" value="1"' . ($finished ? '' : ' class="secondary"') . '>' . e(t('save')) . '</button>'
+        . ($finished ? '' : '<button name="done" value="1">' . e(t('done_next')) . '</button>') . '</div></div></form>'
+        . poster_viewer() . '<script src="' . e(asset('review.js')) . '" defer></script>'
+        . ($aiBelow ? $aiBox : '') . ($finished ? '' : more_actions($p));
+    page('#' . $id, $o, true, poster_area($p));
 }
 
 /** Confirms one category while stepping through the review (JSON answer, sent by assets/review.js). */
@@ -199,34 +199,6 @@ function suggest_again(int $id, array $unticked): void
     db()->prepare('UPDATE posters SET ai_tries = 0 WHERE id = ?')->execute([$id]);
     $err = ai_suggest($id, null, $unticked);
     flash($err === null ? t('ai_done_short') : t('ai_failed') . ': ' . $err);
-}
-
-function page_tagged(): void
-{
-    require_login();
-    $selected = array_map('intval', (array)($_GET['tag'] ?? []));
-    $total = count_posters('tagged', $selected);
-    $page = list_page($total);
-    $o = '<h1>' . e(t('tagged')) . ' (' . $total . ')</h1>'
-        . '<details class="filter"' . ($selected ? ' open' : '') . '><summary>' . e(t('filter')) . '</summary>'
-        . '<form method="get" action="/tagged">';
-    // Retired tags still on posters stay in the filter, so those posters can be found and given a new tag.
-    foreach (vocabulary(true) as $f) {
-        $used = array_filter($f['tags'], fn($t) => (int)$t['uses'] > 0);
-        if (!$used) {
-            continue;
-        }
-        $o .= '<fieldset><legend>' . e(family_name($f)) . '</legend><div class="chips">';
-        foreach ($used as $t) {
-            $o .= '<label class="chip"><input type="checkbox" name="tag[]" value="' . (int)$t['id'] . '"'
-                . (in_array((int)$t['id'], $selected, true) ? ' checked' : '') . '><span>' . e(tag_name($t))
-                . ($t['retired_at'] ? ' <em>(' . e(t('retired_short')) . ')</em>' : '') . ' <small>' . (int)$t['uses'] . '</small></span></label>';
-        }
-        $o .= '</div></fieldset>';
-    }
-    $o .= '<p class="actions"><button>' . e(t('filter_apply')) . '</button><a class="button secondary" href="/tagged">' . e(t('filter_reset')) . '</a></p></form></details>'
-        . poster_grid(list_posters('tagged', $selected, $page)) . pager('/tagged', $selected ? ['tag' => $selected] : [], $page, $total);
-    page(t('tagged'), $o);
 }
 
 function page_vocabulary(): void

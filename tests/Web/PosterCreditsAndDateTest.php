@@ -20,7 +20,7 @@ final class PosterCreditsAndDateTest extends WebTestCase
         $this->post("/poster/$poster", ['csrf' => $csrf, 'designers[0]' => 'Zora <b>', 'designers[1]' => 'Studio Muster', 'save' => '1']);
 
         self::assertSame(['Zora <b>', 'Studio Muster'], array_column(poster_designers($poster), 'name'));
-        self::assertStringContainsString('value="Zora &lt;b&gt;"', $this->get("/poster/$poster")->body);
+        self::assertStringContainsString('value="Zora &lt;b&gt;"', $this->get("/poster/$poster/edit")->body);
         self::assertStringContainsString('Zora &lt;b&gt;, Studio Muster', $this->get("/poster/$poster/publish")->body);
     }
 

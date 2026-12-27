@@ -56,7 +56,7 @@ function page_upload(?int $replaceId = null): void
         . '<noscript><p class="error">' . e(t('upload_needs_js')) . '</p></noscript>'
         . '</form><ul id="queue" class="queue"></ul>'
         . ($replaceId === null ? '<p class="meta">' . e(t('shortcut_teaser')) . ' <a href="/shortcut">' . e(t('shortcut')) . '</a></p>' : '');
-    page($title, $body);
+    page($title, $body, true, $replaceId !== null ? poster_area(find_poster($replaceId)) : '');
 }
 
 /** Tells assets/upload.js by checksum whether a photo is here already, before it is sent. */
@@ -90,15 +90,17 @@ function poster_grid(array $posters, bool $select = false): string
     foreach ($posters as $p) {
         $id = (int)$p['id'];
         $tile = $p['thumb_key'] ? '<img src="/file/' . e($p['thumb_key']) . '" alt="" loading="lazy">' : '';
-        $asEntry = $p['series_id'] !== null && $p['status'] === 'tagged';
+        $finished = $p['status'] === 'tagged';
+        $asEntry = $p['series_id'] !== null && $finished;
         if ($asEntry) {
-            $note = '<span>' . e(series_progress((int)$p['series_size'], (int)$p['series_ready'], (int)$p['series_public'])) . '</span>';
+            $note = '<span>' . e(series_progress((int)$p['series_size'], (int)$p['series_ready'], (int)$p['series_public'])
+                . ($p['public_no'] !== null && !$p['series_public'] ? ' · ' . mb_strtolower(t('state_offline')) : '')) . '</span>';
         } else {
             $tile .= $p['series_id'] !== null ? '<b class="badge">' . e(t('series') . ' ' . $p['series_place'] . '/' . $p['series_size']) . '</b>' : '';
-            $note = '';
+            $state = mb_strtolower(t('state_' . poster_state((int)$p['is_public'], (int)$p['public_no'])));
+            $note = $finished ? '<span>' . ($p['public_no'] !== null ? e(t('public_number', ['n' => $p['public_no']])) . ' · ' : '') . e($state) . '</span>' : '';
         }
-        $tile .= '<span>' . ($p['is_public'] && !$asEntry ? e(t('public_number', ['n' => $p['public_no']])) . ' · ' : '')
-            . e(poster_name($p)) . '</span>' . $note;
+        $tile .= '<span>' . e(poster_name($p)) . '</span>' . $note;
         $o .= $select
             ? '<li><label class="select"><input type="checkbox" name="posters[]" value="' . $id . '">' . $tile . '</label></li>'
             : '<li' . ($asEntry ? ' class="stacked"' : '') . '><a href="/poster/' . $id . ($asEntry ? '/series' : '') . '">' . $tile . '</a></li>';
@@ -139,9 +141,15 @@ function page_inbox(): void
         return;
     }
     page(t('inbox'), '<div class="head"><h1>' . e(t('inbox')) . ' (' . $total . ')</h1>'
-        . ($total > 1 ? '<a class="button secondary small" href="/inbox?select=1&amp;page=' . $page . '">' . e(t('series_define')) . '</a>'
-            : '<a class="button small" href="/upload">' . e(t('upload')) . '</a>') . '</div>'
-        . poster_grid($posters) . pager('/inbox', [], $page, $total));
+        . ($total > 1 ? '<a class="button secondary small" href="/inbox?select=1&amp;page=' . $page . '">' . e(t('series_define')) . '</a>' : '') . '</div>'
+        . ($total > 0 ? '<a class="button wide" href="/poster/' . next_inbox_poster() . '">' . e(t('continue_tagging')) . '</a>' : '')
+        . poster_grid($posters) . ($total > 0 ? '' : '<p><a class="button" href="/upload">' . e(t('upload')) . '</a></p>') . pager('/inbox', [], $page, $total));
+}
+
+/** The menu entry a poster belongs to. */
+function poster_area(array $poster): string
+{
+    return $poster['status'] === 'tagged' ? '/collection' : '/inbox';
 }
 
 function page_poster_delete(int $id): void
@@ -154,9 +162,9 @@ function page_poster_delete(int $id): void
     if (($_POST['confirm'] ?? '') !== '1') {
         redirect('/poster/' . $id);
     }
-    find_poster($id) ?? error_page(404, 'Not found');
+    $area = poster_area(find_poster($id) ?? error_page(404, 'Not found'));
     delete_poster($id);
-    redirect('/inbox');
+    redirect($area);
 }
 
 /** Streams a stored file to the signed-in owner. */
