@@ -215,11 +215,11 @@ function ai_request(string $jpeg, string $prompt, string $model): array
 
 /**
  * Asks the model about one poster and stores the result. Returns null on
- * success or an error text. $now = true for "Suggest now" (no retry delay).
+ * success or an error text. $unwanted: ids of tags not to suggest this time.
  */
-function ai_suggest(int $posterId, ?callable $request = null): ?string
+function ai_suggest(int $posterId, ?callable $request = null, array $unwanted = []): ?string
 {
-    if (($why = ai_blocked_reason()) !== null) {
+    if ($request === null && ($why = ai_blocked_reason()) !== null) {
         return $why;
     }
     $large = poster_file($posterId, 'large');
@@ -262,7 +262,8 @@ function ai_suggest(int $posterId, ?callable $request = null): ?string
     // Replace earlier unconfirmed AI suggestions; confirmed and owner tags stay.
     $pdo->prepare("DELETE FROM poster_tags WHERE poster_id = ? AND source = 'ai' AND confirmed = 0")->execute([$posterId]);
     $ins = $pdo->prepare("INSERT IGNORE INTO poster_tags (poster_id, tag_id, source, confirmed, ai_run_id, created_at)
-        SELECT ?, id, 'ai', 0, ?, UTC_TIMESTAMP() FROM tags WHERE tag_key = ?");
+        SELECT ?, id, 'ai', 0, ?, UTC_TIMESTAMP() FROM tags WHERE tag_key = ?"
+        . ($unwanted ? ' AND id NOT IN (' . implode(',', array_map('intval', $unwanted)) . ')' : ''));
     foreach ($checked['tags'] as $key) {
         $ins->execute([$posterId, $runId, $key]);
     }

@@ -41,6 +41,8 @@ form.danger { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--m
 label.check { flex-direction: row; align-items: center; font-weight: 400; gap: .5rem; }
 button.danger { background: var(--err); color: #fff; }
 button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--fg); }
+[hidden] { display: none !important; }
+form[inert] { opacity: .5; }
 button.busy { cursor: progress; white-space: nowrap; }
 button.busy::before { content: ""; display: inline-block; width: 1em; height: 1em; margin-right: .5em; vertical-align: -.15em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

@@ -57,6 +57,54 @@ final class AiSuggestionsTest extends DatabaseTestCase
         self::assertSame([2], array_map(intval(...), array_column(open_proposals(), 'posters')));
     }
 
+    #[TestDox('Unsaved changes before asking again: added tags and changed texts are still there with the new answer')]
+    public function testChangesSurviveNewSuggestions(): void
+    {
+        $poster = $this->posterWithSuggestions();
+
+        $unticked = save_review($poster, [self::tagId('occasion.club'), self::tagId('type.serif')], ['title' => 'Nacht'], done: false, keepSuggestions: true);
+        $error = ai_suggest($poster, self::answer(['occasion.concert'], 'Macht'), $unticked);
+
+        self::assertNull($error);
+        self::assertSame(['source' => 'owner', 'confirmed' => true], poster_tag_state($poster)[self::tagId('type.serif')]);
+        self::assertSame('Nacht', poster_text_value(find_poster($poster), ai_latest($poster), 'title'));
+    }
+
+    #[TestDox('Suggestions nobody has decided on: ticked ones are replaced, unticked ones do not come back')]
+    public function testUndecidedSuggestions(): void
+    {
+        $poster = $this->posterWithSuggestions();
+
+        $unticked = save_review($poster, [self::tagId('occasion.club')], [], done: false, keepSuggestions: true);
+        ai_suggest($poster, self::answer(['occasion.concert', 'type.grotesk'], 'Nacht'), $unticked);
+
+        self::assertSame(
+            [self::tagId('occasion.concert') => ['source' => 'ai', 'confirmed' => false]],
+            poster_tag_state($poster)
+        );
+    }
+
+    /** Stands in for the AI service: answers with these tags and this title. */
+    private static function answer(array $tagKeys, string $title): callable
+    {
+        $answer = ['title' => $title];
+        foreach ($tagKeys as $key) {
+            $answer[explode('.', $key)[0]][] = $key;
+        }
+        return static fn(): array => ['raw' => json_encode($answer)];
+    }
+
+    /** In the Inbox, with the suggestions "club" and "grotesk". */
+    private function posterWithSuggestions(): int
+    {
+        $poster = self::givenPoster();
+        self::givenImage($poster, 40, 50);
+        self::givenAiAnswer($poster, ['title' => 'Nackt']);
+        self::givenTag($poster, 'occasion.club', confirmed: false);
+        self::givenTag($poster, 'type.grotesk', confirmed: false);
+        return $poster;
+    }
+
     #[TestDox('Tagged before the AI answered: no request is sent any more')]
     public function testTaggedBeforeTheAiAnswered(): void
     {

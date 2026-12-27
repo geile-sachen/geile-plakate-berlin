@@ -31,8 +31,12 @@ function poster_text_value(array $poster, ?array $ai, string $field): string
  * suggestions are dropped. $done moves the poster to Tagged and fixes all
  * texts as the owner's version, so a later AI run cannot change them. Before
  * that, only text that differs from the AI version is stored.
+ *
+ * $keepSuggestions is for saving before asking the AI again: until the first
+ * review, suggestions still ticked stay suggestions, so new ones can replace
+ * them. Returns the ids of the suggestions the owner unticked.
  */
-function save_review(int $posterId, array $tagIds, array $text, bool $done): void
+function save_review(int $posterId, array $tagIds, array $text, bool $done, bool $keepSuggestions = false): array
 {
     $tagIds = array_values(array_unique(array_map('intval', $tagIds)));
     $ai = ai_latest($posterId);
@@ -42,6 +46,10 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done): voi
     $valid = $tagIds ? $pdo->query('SELECT id FROM tags WHERE merged_into IS NULL AND id IN (' . implode(',', $tagIds) . ')')
         ->fetchAll(PDO::FETCH_COLUMN) : [];
     $valid = array_map('intval', $valid);
+    $poster = find_poster($posterId);
+    // Suggestions start ticked only before the first review; after it, unticked says nothing.
+    $undecided = $poster['reviewed_at'] === null
+        ? array_keys(array_filter($state, static fn($s) => $s['source'] === 'ai' && !$s['confirmed'])) : [];
     foreach ($state as $tagId => $s) {
         if (!in_array($tagId, $valid, true)) {
             $pdo->prepare('DELETE FROM poster_tags WHERE poster_id = ? AND tag_id = ?')->execute([$posterId, $tagId]);
@@ -49,10 +57,9 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done): voi
     }
     $up = $pdo->prepare("INSERT INTO poster_tags (poster_id, tag_id, source, confirmed, created_at)
         VALUES (?, ?, 'owner', 1, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE confirmed = 1");
-    foreach ($valid as $tagId) {
+    foreach ($keepSuggestions ? array_diff($valid, $undecided) : $valid as $tagId) {
         $up->execute([$posterId, $tagId]);
     }
-    $poster = find_poster($posterId);
     $approved = $done || $poster['reviewed_at'] !== null;
     $sets = [];
     $vals = [];
@@ -74,6 +81,7 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done): voi
     $vals[] = $posterId;
     $pdo->prepare('UPDATE posters SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
     $pdo->commit();
+    return array_values(array_diff($undecided, $valid));
 }
 
 /**

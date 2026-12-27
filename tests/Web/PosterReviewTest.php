@@ -57,6 +57,40 @@ final class PosterReviewTest extends WebTestCase
         self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/busy.js');
     }
 
+    #[TestDox('Unsaved changes before asking again: they are saved, and suggestions left ticked stay suggestions')]
+    public function testSavedBeforeSuggesting(): void
+    {
+        $csrf = $this->signedInOwner();
+        save_setting('ai_enabled', '0');
+        $poster = self::givenPoster();
+        self::givenTag($poster, 'occasion.club', confirmed: false);
+
+        $answer = $this->post("/poster/$poster", ['csrf' => $csrf, 'title' => 'Nacht', 'suggest' => '1',
+            'tags[0]' => (string)self::tagId('occasion.club'), 'tags[1]' => (string)self::tagId('type.grotesk')]);
+
+        self::assertSame("/poster/$poster", $answer->header('Location'));
+        self::assertSame('Nacht', find_poster($poster)['title']);
+        self::assertSame('inbox', find_poster($poster)['status']);
+        self::assertFalse(poster_tag_state($poster)[self::tagId('occasion.club')]['confirmed']);
+        self::assertTrue(poster_tag_state($poster)[self::tagId('type.grotesk')]['confirmed']);
+        self::assertStringContainsString('KI-Vorschläge fehlgeschlagen', $this->get("/poster/$poster")->body);
+    }
+
+    #[TestDox('Unusable entry before asking again: the rest is saved and no request is sent')]
+    public function testUnusableEntryBeforeSuggesting(): void
+    {
+        $csrf = $this->signedInOwner();
+        save_setting('ai_enabled', '0');
+        $poster = self::givenPoster();
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'title' => 'Nacht', 'place' => 'Atlantis', 'suggest' => '1']);
+        $page = $this->get("/poster/$poster")->body;
+
+        self::assertSame('Nacht', find_poster($poster)['title']);
+        self::assertStringContainsString('Atlantis', $page);
+        self::assertStringNotContainsString('KI-Vorschläge fehlgeschlagen', $page);
+    }
+
     #[TestDox('German interface: the tag rules are in German')]
     public function testGermanRules(): void
     {
