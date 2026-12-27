@@ -79,6 +79,24 @@ typing errors do not pile up in the list. A small page edits
 name and link. Links are checked to be http(s) and rendered with `rel="noopener"`. A fediverse account
 for mentions is added with social posting.
 
+### Series
+Table `series` (id, created_at) and the columns `posters.series_id` and `posters.series_sort`, in a new
+migration. A poster is in one series at most. A series has no title, tags or number of its own, so there is
+nothing more to write and nothing that can contradict its motifs. A series left with one poster is removed.
+
+Lists show entries: a poster without a series, or a series. An entry counts as published when its newest
+public motif was, so its place is the highest `public_no` in it and paging by number keeps working. A motif
+that is not public never appears, and a series with one public motif looks like a single poster.
+
+The page of a motif is complete by itself, with ordinary links to the previous and next motif. A small
+script turns these into a slideshow that can be swiped, using the browser's own scroll snapping. Only the
+first image of a series loads at once. Captions can later use the same order for a post with several images.
+Alternative: one record with several images; rejected because motifs differ in tags, place, date and
+sometimes designer, and each needs an address that can be shared.
+
+The existing tag "Serie" describes several copies hanging side by side in one photo. It is unrelated, and
+its name is looked at again when tag names are simplified.
+
 ### Visible tag families
 `families.is_public`, set to 1 at the start for `occasion`, `typography`, `imagery` and `style`: by the
 migration in an existing database, by the vocabulary seed when it adds a family to a new one. The seed

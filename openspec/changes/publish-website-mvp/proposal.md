@@ -20,6 +20,8 @@ scroll and discover. Searching becomes useful once there are many posters, so it
   with only title and place underneath.
 - **Poster page.** Image, title, designer if known, Kiez and Ortsteil, date photographed and a few
   tags. No written text by the owner.
+- **Series.** The owner can link posters whose motifs belong together, such as one campaign or event.
+  Visitors see them as one entry with a slideshow. Each motif stays a poster of its own.
 - **Lists by tag and place.** Every tag, Kiez and Ortsteil on a poster page links to a list of the
   posters that share it.
 - **Choice of visible tag groups.** The owner decides which tag families visitors see.
@@ -37,6 +39,7 @@ Pixelfed posting, the full visual design, and use for collections other than pos
 ### New Capabilities
 - `poster-publishing`: making a reviewed poster public, its permanent number, taking it down, and keeping published content stable.
 - `designer-credits`: recording designers and studios and crediting them on posters.
+- `poster-series`: linking motifs that belong together and showing them as one entry.
 - `public-website`: what visitors see: stream, poster page, lists by tag and place, languages, images, legal pages and the launch switch.
 
 ### Modified Capabilities
@@ -46,7 +49,7 @@ Pixelfed posting, the full visual design, and use for collections other than pos
 
 - New: public pages and their stylesheet, web-sized image copies, database columns and tables for
   publication and designers.
-- Changed: poster review screen (Publish, designer), settings (launch switch, legal texts),
+- Changed: poster review screen (Publish, designer, series), settings (launch switch, legal texts),
   vocabulary page (visible groups), start page.
 - ADR-0006, ADR-0007, ADR-0008 and ADR-0010 get dated updates.
 - The look depends on mock-ups made with about ten real posters. Everything without a visible design

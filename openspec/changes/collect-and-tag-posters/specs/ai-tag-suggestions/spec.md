@@ -17,6 +17,10 @@ For every new poster the app SHALL ask the configured model once, using the curr
 - **WHEN** the owner opens a poster without suggestions and chooses "Suggest now"
 - **THEN** the suggestions are fetched immediately
 
+#### Scenario: Waiting for the answer
+- **WHEN** the owner taps "Suggest now" or "Suggest again"
+- **THEN** the button at once shows a spinner and "Suggesting …", and further taps send no second request
+
 #### Scenario: Tagged before the AI answered
 - **WHEN** the owner marks a poster done while it still waits for suggestions
 - **THEN** no request is sent for it any more

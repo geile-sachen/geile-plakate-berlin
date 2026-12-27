@@ -80,7 +80,8 @@ function page_poster(int $id): void
         default => $p['status'] === 'tagged' ? t('ai_not_used') : t('ai_waiting') . ($p['ai_error'] ? ' (' . t('ai_last_error') . ': ' . $p['ai_error'] . ')' : ''),
     };
     $o .= '<p>' . e($status) . '</p><form method="post" action="/poster/' . $id . '/suggest">' . csrf_field()
-        . '<button class="secondary small">' . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now')) . '</button></form></div>';
+        . '<button class="secondary small" data-busy="' . e(t('ai_busy')) . '">' . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now'))
+        . '</button></form></div><script src="/assets/busy.js" defer></script>';
 
     $hints = $reviewed ? rule_hints($id, $vocab) : [];
     if ($hints) {
@@ -128,7 +129,7 @@ function page_poster(int $id): void
         . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
         . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></form>'
         . publishing_box($p)
-        . '<p class="actions"><a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
+        . '<p class="actions">' . series_button($p) . ' <a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
         . '<a class="button secondary" href="/poster/' . $id . '/original">' . e(t('download_original')) . '</a></p>'
         . '<form method="post" action="/poster/' . $id . '/delete" class="danger">' . csrf_field()
         . '<label class="check"><input type="checkbox" name="confirm" value="1" required> ' . e(t('delete_confirm')) . '</label>'
