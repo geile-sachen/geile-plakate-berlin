@@ -24,7 +24,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 4. Mock-ups
 
-- [ ] 4.1 Mock up stream and poster page, phone and computer, in two or three directions with about ten real posters. Manual check by the owner: one direction is chosen
+- [ ] 4.1 Mock up stream and poster page, phone and computer, in two or three directions with about ten real posters and one series. Manual check by the owner: one direction is chosen
 - [ ] 4.2 Settle visible tag families and simplify tag names where the mock-ups show a need. Manual check by the owner: the choices are entered in the app
 
 ## 5. Public pages
@@ -36,10 +36,16 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [ ] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name, plus "Image download"; verify that it fails when a leak is put in on purpose and passes without it
 - [ ] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
 
-## 6. Integration
+## 6. Series
 
-- [ ] 6.1 Manual check by the owner: publish the test posters on the hidden site and try it on a phone; problems are listed as follow-up tasks
-- [ ] 6.2 Security review of the public pages (ADR-0012); verify that no finding is open
+- [ ] 6.1 Tests first for "Link two posters", "Change the order", "Remove a motif", "Last motif left" and "Poster deleted"; then the migration and the series part of the review page; verify that they pass
+- [ ] 6.2 Web tests first for "Series in the stream", "New motif", "Unpublished motif", "Open one motif", "Series in a list" and "Without JavaScript"; then the slideshow; verify that they pass
+- [ ] 6.3 Scripted browser check: swipe, buttons and keyboard move through a series and the counter follows; verify that the script reports no finding
+
+## 7. Integration
+
+- [ ] 7.1 Manual check by the owner: publish the test posters on the hidden site and try it on a phone; problems are listed as follow-up tasks
+- [ ] 7.2 Security review of the public pages (ADR-0012); verify that no finding is open
 
 ## Workflow follow-up
 
