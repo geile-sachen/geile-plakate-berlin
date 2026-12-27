@@ -21,8 +21,8 @@ be told when the backlog runs empty.
   will use the same publishing step.
 - A finished poster joins the queue by itself and can be taken out again (added 2026-12-27). A series joins
   once all its motifs are finished, and takes one slot.
-- Queue order is newest photo first, so the website shows posters close to the time they hang in the street,
-  and older ones fill the gaps. The owner can reorder by dragging (updated 2026-12-27; before: first in,
+- Queue order is newest photo first, by the day of the photo and not by when it was tagged, so the website shows posters close to the time they hang in the street,
+  and older ones fill the gaps. The owner can reorder by dragging, which wins over the date (updated 2026-12-27; before: first in,
   first out).
 - The website starts with about 20 posters at once; the rest follow in the slots (added 2026-12-27).
 - Email notifications go out when two posters are left, when the queue is empty (the slot is then

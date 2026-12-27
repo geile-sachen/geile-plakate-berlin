@@ -17,6 +17,13 @@ Every finished poster SHALL be in exactly one state: done, online or offline. A 
 - **WHEN** a published series gets a new motif that is not public yet
 - **THEN** the series is online
 
+### Requirement: Order of the Collection
+The Collection SHALL list the newest photos first, by the day of the photo. Without that day, the day of the upload SHALL count. A series SHALL count by its newest photo.
+
+#### Scenario: Newest photo first
+- **WHEN** an old photo is uploaded and tagged after a newer one
+- **THEN** the newer photo still comes first
+
 ### Requirement: Narrow the Collection by state
 The Collection SHALL show how many entries are in each state and SHALL list only one state on request.
 

@@ -49,6 +49,21 @@ final class PosterCollectionTest extends DatabaseTestCase
         self::assertSame([], self::found('', 'offline'));
     }
 
+    #[TestDox('Newest photo first: the Collection goes by the day of the photo, not of the upload or the tagging')]
+    public function testNewestPhotoFirst(): void
+    {
+        $old = self::givenDone(['spotted_on' => '2024-05-01', 'created_at' => '2026-12-03 10:00:00', 'reviewed_at' => '2026-12-09 10:00:00']);
+        $new = self::givenDone(['spotted_on' => '2026-11-20', 'created_at' => '2026-12-01 10:00:00', 'reviewed_at' => '2026-12-04 10:00:00']);
+        $undated = self::givenDone(['spotted_on' => null, 'created_at' => '2025-06-01 10:00:00']);
+        [$a, $b] = [self::givenDone(['spotted_on' => '2023-01-01']), self::givenDone(['spotted_on' => '2026-11-25'])];
+        link_posters($a, $b);
+
+        $ids = array_map(intval(...), array_column(list_posters('tagged'), 'id'));
+
+        self::assertContains($ids[0], [$a, $b]);
+        self::assertSame([$new, $undated, $old], array_slice($ids, 1));
+    }
+
     #[TestDox('Find by designer, venue, text or Kiez')]
     public function testSearchFields(): void
     {

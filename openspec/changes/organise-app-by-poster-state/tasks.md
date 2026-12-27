@@ -2,6 +2,7 @@
 
 - [x] 1.1 Tests, then state, search and counts of the list ("The three states", "Series with a later motif", "Find by designer", "Find by number", "Several words", "Special characters")
 - [x] 1.2 Tests, then the Collection page ("Only online posters", "Search and state", "Nothing found", "Bookmark")
+- [x] 1.3 Test, then the order by the day of the photo ("Newest photo first")
 
 ## 2. Poster page and menu
 

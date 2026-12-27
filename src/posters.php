@@ -301,22 +301,25 @@ function count_posters(string $status, array $tagIds = [], string $search = '', 
 }
 
 /**
- * One page of entries, newest first, with their thumbnail key. A series is
+ * One page of entries with their thumbnail key: the Inbox by upload, the
+ * Collection by the day of the photo, newest first. A series is
  * represented by its first motif that matches. For motifs, series_place,
  * series_size, series_ready and series_public tell about the whole series.
  */
 function list_posters(string $status, array $tagIds = [], int $page = 1, string $search = '', string $state = ''): array
 {
     $entry = list_entry($status);
+    $age = $status === 'tagged' ? 'COALESCE(p.spotted_on, DATE(p.created_at))' : 'p.created_at';
     $motifs = 'SELECT COUNT(*) FROM posters m WHERE m.series_id = p.series_id';
     return db()->query("SELECT p.*, f.storage_key AS thumb_key, ($motifs) AS series_size,
             ($motifs AND (m.series_sort, m.id) <= (p.series_sort, p.id)) AS series_place,
             ($motifs AND m.status = 'tagged') AS series_ready, ($motifs AND m.is_public = 1) AS series_public
         FROM (SELECT p.*, ROW_NUMBER() OVER (PARTITION BY $entry ORDER BY p.series_sort, p.id) AS nth,
-                MAX(p.created_at) OVER (PARTITION BY $entry) AS newest
+                MAX($age) OVER (PARTITION BY $entry) AS newest,
+                MAX(p.created_at) OVER (PARTITION BY $entry) AS uploaded
             FROM posters p WHERE " . posters_where($status, $tagIds, $search, $state) . ") p
         LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
-        WHERE p.nth = 1 ORDER BY p.newest DESC, p.id DESC
+        WHERE p.nth = 1 ORDER BY p.newest DESC, p.uploaded DESC, p.id DESC
         LIMIT " . LIST_PAGE . ' OFFSET ' . (max(1, $page) - 1) * LIST_PAGE)->fetchAll();
 }
 
