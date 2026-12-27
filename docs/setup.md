@@ -101,6 +101,9 @@ phone), create new recovery codes and sign out other devices.
   offered while typing. **Edit names and links** changes a name on all its posters and adds a website.
 - **Date photographed**: filled from the photo. If the photo has no date, the field is empty; enter
   the date if you know it. An upload date is never published.
+- **Series**: links posters whose motifs belong together, such as one campaign. **Add** a motif,
+  **Move forward** changes the order, **Remove** takes it out. The website will show a series as one
+  entry to browse through.
 - **Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
   rename it, change its definition, retire it, or merge it into another tag.
 - **Vocabulary > Visible on the website**: the tag groups visitors will see. Hidden groups stay on
