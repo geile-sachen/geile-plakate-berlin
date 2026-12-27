@@ -7,7 +7,7 @@
 declare(strict_types=1);
 
 /** What belongs to the campaign, not to the single motif or photo. */
-const SHARED_FACTS = ['occasion', 'designers', 'venue', 'organiser'];
+const SHARED_FACTS = ['occasion', 'designers', 'venue', 'organisers'];
 
 /** All motifs of the poster's series in order, with their thumbnail key; empty for a single poster. */
 function series_motifs(array $poster): array
@@ -92,7 +92,7 @@ function shared_facts(array $posterIds): array
             'occasion' => $tags->fetchAll(PDO::FETCH_COLUMN),
             'designers' => array_column(poster_designers($id), 'name'),
             'venue' => (string)$poster['venue'],
-            'organiser' => (string)$poster['organiser'],
+            'organisers' => organiser_names($id),
         ]);
     }
     return $facts;
@@ -116,6 +116,8 @@ function take_over_facts(array $posterIds, array $facts): array
                 confirm_family($id, 'occasion', $value);
             } elseif ($name === 'designers') {
                 save_poster_designers($id, $value);
+            } elseif ($name === 'organisers') {
+                save_poster_organisers($id, $value);
             } elseif (poster_text_value($poster, $ai, $name) === '') {
                 db()->prepare("UPDATE posters SET $name = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$value, $id]);
             } else {

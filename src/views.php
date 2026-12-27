@@ -46,7 +46,7 @@ function menu(string $here, string $languageSwitch, string $area = ''): string
     return '<header class="bar"><a href="/inbox" class="brand">geileplakate</a><nav>'
         . $link('/inbox', 'inbox') . $link('/collection', 'collection') . '</nav>' . $link('/upload', 'upload', true)
         . '<button type="button" class="more" popovertarget="more">' . e(t('more')) . '</button>'
-        . '<div id="more" class="menu" popover>' . $link('/vocabulary', 'vocabulary') . $link('/designers', 'designers') . $link('/settings', 'settings') . $link('/account', 'account') . $languageSwitch
+        . '<div id="more" class="menu" popover>' . $link('/vocabulary', 'vocabulary') . $link('/designers', 'designers') . $link('/organisers', 'organisers') . $link('/settings', 'settings') . $link('/account', 'account') . $languageSwitch
         . '<form method="post" action="/logout">' . csrf_field() . '<button>' . e(t('sign_out')) . '</button></form></div></header>';
 }
 

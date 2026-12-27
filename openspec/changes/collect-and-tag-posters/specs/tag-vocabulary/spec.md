@@ -18,7 +18,7 @@ The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. L
 
 #### Scenario: First start
 - **WHEN** the app is set up with an empty database
-- **THEN** the 11 families and their tags of the current vocabulary are available
+- **THEN** the 10 families and their tags of the current vocabulary, with one or two occasions per poster are available
 
 #### Scenario: A tag split in the seed file
 - **WHEN** a new version of the file replaces a tag with several narrower ones and lists the old one as retired

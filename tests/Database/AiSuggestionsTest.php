@@ -57,16 +57,16 @@ final class AiSuggestionsTest extends DatabaseTestCase
         self::assertSame([2], array_map(intval(...), array_column(open_proposals(), 'posters')));
     }
 
-    #[TestDox('Occasion confirmed already: the AI suggests no second one')]
+    #[TestDox('Colour scheme confirmed already: the AI suggests no second one')]
     public function testNoSecondTagInAGroupForOne(): void
     {
         $poster = self::givenPoster();
         self::givenImage($poster);
-        self::givenTag($poster, 'occasion.music', confirmed: true);
+        self::givenTag($poster, 'colour.two', confirmed: true);
 
-        self::assertNull(ai_suggest($poster, self::answer(['occasion.art', 'type.grotesk'], 'Nacht')));
+        self::assertNull(ai_suggest($poster, self::answer(['colour.one', 'type.grotesk'], 'Nacht')));
 
-        self::assertEqualsCanonicalizing([self::tagId('occasion.music'), self::tagId('type.grotesk')], array_keys(poster_tag_state($poster)));
+        self::assertEqualsCanonicalizing([self::tagId('colour.two'), self::tagId('type.grotesk')], array_keys(poster_tag_state($poster)));
     }
 
     #[TestDox('Unsaved changes before asking again: added tags and changed texts are still there with the new answer')]

@@ -46,3 +46,18 @@ Designer credits SHALL only be entered by the owner. The AI SHALL NOT add them.
 #### Scenario: AI suggestions arrive
 - **WHEN** the AI answers for a new poster
 - **THEN** the designer field stays as it was
+
+### Requirement: Organisers as records
+Organisers SHALL work like designers: one record per name, linked to posters in order, with a name and an optional link that apply to all their posters, and a list of all organisers. They replace the tag group Absender. Before the first review, the name the AI read from the poster SHALL be offered as the first organiser; it becomes a record only when the owner saves it. Organiser texts saved before this change SHALL become records once, capital letters ignored.
+
+#### Scenario: Same organiser on two posters
+- **WHEN** the owner enters "HAU" on one poster and "hau" on another
+- **THEN** both are linked to one organiser HAU, which visitors see with the poster
+
+#### Scenario: AI reading
+- **WHEN** the owner opens a poster in the Inbox and the AI read "SO36"
+- **THEN** the first organiser field says SO36, and after the first review only what the owner saved counts
+
+#### Scenario: Search
+- **WHEN** the owner searches the Collection for an organiser's name
+- **THEN** its posters are found

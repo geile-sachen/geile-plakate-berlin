@@ -50,6 +50,9 @@ function page_poster(int $id, bool $edit = false): void
         if (is_array($_POST['designers'] ?? null)) {
             save_poster_designers($id, $_POST['designers']);
         }
+        if (is_array($_POST['organisers'] ?? null)) {
+            save_poster_organisers($id, $_POST['organisers']);
+        }
         save_poster_note($id, $_POST);
         save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]),
             $done && $problem === null, $suggest);
@@ -152,7 +155,7 @@ function page_poster(int $id, bool $edit = false): void
         return $text !== '' && $text !== poster_text_value($p, $ai, $field) ? '<small>' . e(t('ai_version', ['text' => $text])) . '</small>' : '';
     };
     $o .= '<section data-name="' . e(t('texts')) . '"><fieldset><legend>' . e(t('texts')) . '</legend><div class="stack">';
-    foreach (['title', 'dates', 'venue', 'organiser', 'languages'] as $field) {
+    foreach (['title', 'dates', 'venue', 'languages'] as $field) {
         $o .= '<label>' . e(t('field_' . $field)) . '<input name="' . $field . '" value="' . e(poster_text_value($p, $ai, $field)) . '">' . $aiVersion($field) . '</label>';
     }
     foreach (['poster_text', 'alt_text'] as $field) {
@@ -160,7 +163,7 @@ function page_poster(int $id, bool $edit = false): void
             . e(poster_text_value($p, $ai, $field)) . '</textarea>'
             . $aiVersion($field) . '</label>';
     }
-    $o .= '</div></fieldset></section>' . observation_fields($p, $ai) . '<section data-name="' . e(t('credits_place')) . '">' . designer_fields($id)
+    $o .= '</div></fieldset></section>' . observation_fields($p, $ai) . '<section data-name="' . e(t('credits_place')) . '">' . designer_fields($id) . organiser_fields($id)
         . '<label>' . e(t('date_photographed')) . '<input type="date" name="spotted_on" value="'
         . e($p['spotted_source'] === 'upload' ? '' : $p['spotted_on']) . '">'
         . ($p['spotted_source'] === 'upload' ? '<small>' . e(t('date_unknown', ['date' => format_date($p['spotted_on'], lang())])) . '</small>' : '')
