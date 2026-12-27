@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 const VOCAB_SEED = '/data/taxonomy-draft2.json';
 /** Tag groups visitors see until the owner changes it. */
-const PUBLIC_FAMILIES_AT_START = ['occasion', 'typography', 'imagery', 'style'];
+const PUBLIC_FAMILIES_AT_START = ['occasion', 'typography', 'imagery'];
 
 /** [min, max|null, single] from a rule such as "exactly one", "1 to 3; …", "up to 3", "all that apply". */
 function parse_family_rule(string $rule): array
@@ -28,8 +28,9 @@ function parse_family_rule(string $rule): array
 /**
  * Loads the seed vocabulary when its file changed. New families and tags are
  * added; family names and rules follow the file; names and definitions of tags the owner never edited are refreshed;
- * edited, retired or merged tags are left alone. Tags a family lists under "retired" (e.g. after a split) are retired:
- * they stay on their posters until the owner chooses a new tag.
+ * edited, retired or merged tags are left alone. Tags follow the file into another family. Tags a family lists under
+ * "retired" (e.g. after a split) are retired: they stay on their posters until the owner chooses a new tag. Tags listed
+ * under "merged" (old key => new key) are merged into the new one.
  */
 function seed_vocabulary(): void
 {
@@ -49,7 +50,7 @@ function seed_vocabulary(): void
         ON DUPLICATE KEY UPDATE name_de = VALUES(name_de), name_en = VALUES(name_en), rule_text = VALUES(rule_text), min_tags = VALUES(min_tags), max_tags = VALUES(max_tags), sort = VALUES(sort)');
     $tag = $pdo->prepare('INSERT INTO tags (tag_key, family_key, name_de, name_en, definition, sort, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
-        ON DUPLICATE KEY UPDATE
+        ON DUPLICATE KEY UPDATE family_key = VALUES(family_key), sort = VALUES(sort),
           name_de = IF(edited_by_owner = 0, VALUES(name_de), name_de),
           name_en = IF(edited_by_owner = 0, VALUES(name_en), name_en),
           definition = IF(edited_by_owner = 0, VALUES(definition), definition)');
@@ -63,6 +64,19 @@ function seed_vocabulary(): void
         foreach ((array)($f['retired'] ?? []) as $key) {
             $pdo->prepare('UPDATE tags SET retired_at = UTC_TIMESTAMP() WHERE retired_at IS NULL AND tag_key = ? AND family_key = ?')
                 ->execute([$key, $f['key']]);
+        }
+    }
+    // Tags the file merges into another (old key => new key) hand their posters on, once.
+    $key = $pdo->prepare('SELECT id FROM tags WHERE tag_key = ? AND merged_into IS NULL');
+    foreach ($data as $f) {
+        foreach ((array)($f['merged'] ?? []) as $from => $to) {
+            $key->execute([$from]);
+            $fromId = (int)$key->fetchColumn();
+            $key->execute([$to]);
+            $toId = (int)$key->fetchColumn();
+            if ($fromId > 0 && $toId > 0) {
+                move_tag_to($fromId, $toId);
+            }
         }
     }
     // A family taken out of the seed file is retired with its tags (kept for history, hidden everywhere).
@@ -174,6 +188,15 @@ function merge_tags(int $from, int $to): int
     }
     $pdo = db();
     $pdo->beginTransaction();
+    $moved = move_tag_to($from, $to);
+    $pdo->commit();
+    return $moved;
+}
+
+/** The work of merge_tags(), inside the caller's transaction. */
+function move_tag_to(int $from, int $to): int
+{
+    $pdo = db();
     // Posters that already have the target keep it, confirmed if either was.
     $pdo->prepare('UPDATE poster_tags t JOIN poster_tags f ON f.poster_id = t.poster_id AND f.tag_id = ?
         SET t.confirmed = GREATEST(t.confirmed, f.confirmed) WHERE t.tag_id = ?')->execute([$from, $to]);
@@ -187,7 +210,6 @@ function merge_tags(int $from, int $to): int
     $pdo->prepare('UPDATE tag_proposals SET tag_id = ? WHERE tag_id = ?')->execute([$to, $from]);
     $pdo->prepare('INSERT INTO tag_merges (from_tag_id, from_tag_key, to_tag_id, posters_moved, merged_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')
         ->execute([$from, $key, $to, $moved->rowCount()]);
-    $pdo->commit();
     return $moved->rowCount();
 }
 

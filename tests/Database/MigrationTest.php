@@ -20,7 +20,7 @@ final class MigrationTest extends DatabaseTestCase
     public function testEveryMigrationCanRunAgainOnAFilledDatabase(): void
     {
         $poster = self::givenPoster(['title' => 'Nacht']);
-        self::givenTag($poster, 'occasion.club', confirmed: true);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
         self::givenAiAnswer($poster, ['title' => 'Macht']);
         publish_poster(self::givenReviewedPoster());
         db()->exec('DELETE FROM migrations');
@@ -37,7 +37,7 @@ final class MigrationTest extends DatabaseTestCase
     {
         $public = static fn(): array => db()->query('SELECT family_key FROM families WHERE is_public = 1 ORDER BY family_key')
             ->fetchAll(PDO::FETCH_COLUMN);
-        $expected = ['imagery', 'occasion', 'style', 'typography'];
+        $expected = ['imagery', 'occasion', 'typography'];
         self::assertSame($expected, $public(), 'fresh install');
 
         // A database from before migration 003, with the vocabulary already loaded.

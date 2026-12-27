@@ -14,15 +14,23 @@ Tags SHALL belong to one family. Families and tags SHALL each have a stable id, 
 - **THEN** all families are listed with their tags, both names, definitions and how many posters use each tag
 
 ### Requirement: First vocabulary from taxonomy draft 2
-The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. Loading SHALL not overwrite tags the owner already edited. Tags the file lists as retired, for example after a tag was split, SHALL be retired when the file is loaded again.
+The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. Loading SHALL not overwrite tags the owner already edited. Tags the file lists as retired, for example after a tag was split, SHALL be retired when the file is loaded again. Tags the file merges SHALL be merged, and tags SHALL follow the file into another family.
 
 #### Scenario: First start
 - **WHEN** the app is set up with an empty database
-- **THEN** the 14 families and their tags of draft 2 are available
+- **THEN** the 11 families and their tags of the current vocabulary are available
 
 #### Scenario: A tag split in the seed file
 - **WHEN** a new version of the file replaces a tag with several narrower ones and lists the old one as retired
 - **THEN** the narrower tags are offered, and the old tag is retired but stays on its posters
+
+#### Scenario: Tags merged or moved in the seed file
+- **WHEN** a new version of the file merges tags (for example Clubnacht and Konzert into Musik) or moves a tag to another family
+- **THEN** posters carry the new tag, confirmed as before, and the moved tag appears in its new family
+
+#### Scenario: A family dropped from the seed file
+- **WHEN** a new version of the file no longer has a family
+- **THEN** its tags are retired and hidden everywhere, also in the Tagged filter
 
 ### Requirement: Edit the vocabulary
 The owner SHALL be able to add tags, rename them in either language, change definitions, and retire tags. A retired tag SHALL stay on posters that have it but SHALL no longer be suggested or offered.

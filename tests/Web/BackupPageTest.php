@@ -17,7 +17,7 @@ final class BackupPageTest extends WebTestCase
         $this->signedInOwner();
         $poster = self::givenPoster(['title' => "It's \"laut\"; \\ 100 %\nzweite Zeile 🎉;\n-- kein Kommentar", 'gps_lat' => 52.4895, 'gps_lng' => 13.4280]);
         update_poster_place($poster);
-        self::givenTag($poster, 'occasion.club', confirmed: true);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
         self::givenAiAnswer($poster, ['title' => 'Laut']);
         $before = self::contents();
 

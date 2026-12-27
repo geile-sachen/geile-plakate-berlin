@@ -17,16 +17,16 @@ final class SiteSettingsTest extends WebTestCase
         $csrf = $this->signedInOwner();
         $poster = self::givenPoster();
         self::givenConfirmedTag($poster, 'occasion');
-        self::givenConfirmedTag($poster, 'style');
+        self::givenConfirmedTag($poster, 'typography');
         self::assertCount(2, poster_public_facts(find_poster($poster), 'de')['tags']);
 
-        $this->post('/vocabulary/visible', ['csrf' => $csrf, 'shown[0]' => 'occasion', 'shown[1]' => 'style', 'visible[0]' => 'occasion']);
+        $this->post('/vocabulary/visible', ['csrf' => $csrf, 'shown[0]' => 'occasion', 'shown[1]' => 'typography', 'visible[0]' => 'occasion']);
 
         $tags = array_column(poster_public_facts(find_poster($poster), 'de')['tags'], 'key');
         self::assertCount(1, $tags);
         self::assertSame(2, self::countRows('poster_tags'));
         self::assertTrue(self::isPublic('occasion'));
-        self::assertFalse(self::isPublic('style'));
+        self::assertFalse(self::isPublic('typography'));
         self::assertTrue(self::isPublic('imagery'), 'a group that was not in the form stays as it was');
     }
 
@@ -34,12 +34,12 @@ final class SiteSettingsTest extends WebTestCase
     public function testNewVocabularyKeepsTheChoice(): void
     {
         $csrf = $this->signedInOwner();
-        $this->post('/vocabulary/visible', ['csrf' => $csrf, 'shown[0]' => 'style', 'shown[1]' => 'layout', 'visible[0]' => 'layout']);
+        $this->post('/vocabulary/visible', ['csrf' => $csrf, 'shown[0]' => 'imagery', 'shown[1]' => 'layout', 'visible[0]' => 'layout']);
         db()->exec("DELETE FROM settings WHERE name = 'seed_vocabulary'");
 
         seed_vocabulary();
 
-        self::assertFalse(self::isPublic('style'));
+        self::assertFalse(self::isPublic('imagery'));
         self::assertTrue(self::isPublic('layout'));
         self::assertMatchesRegularExpression('~value="layout" checked~', $this->get('/vocabulary')->body);
     }
@@ -63,9 +63,9 @@ final class SiteSettingsTest extends WebTestCase
     {
         self::assertSame('/login', $this->get('/settings/site')->header('Location'));
         $this->post('/settings/site', ['imprint_de' => 'x']);
-        $this->post('/vocabulary/visible', ['shown[0]' => 'style']);
+        $this->post('/vocabulary/visible', ['shown[0]' => 'imagery']);
         self::assertSame('', setting('imprint_de'));
-        self::assertTrue(self::isPublic('style'));
+        self::assertTrue(self::isPublic('imagery'));
     }
 
     private static function givenConfirmedTag(int $poster, string $family): void

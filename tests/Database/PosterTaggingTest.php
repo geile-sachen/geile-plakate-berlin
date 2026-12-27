@@ -15,12 +15,12 @@ final class PosterTaggingTest extends DatabaseTestCase
     public function testCorrectOneTag(): void
     {
         $poster = self::givenPoster();
-        self::givenTag($poster, 'occasion.club', confirmed: false);
+        self::givenTag($poster, 'occasion.music', confirmed: false);
 
-        save_review($poster, [self::tagId('occasion.concert')], [], done: true);
+        save_review($poster, [self::tagId('occasion.art')], [], done: true);
 
         self::assertSame(
-            [self::tagId('occasion.concert') => ['source' => 'owner', 'confirmed' => true]],
+            [self::tagId('occasion.art') => ['source' => 'owner', 'confirmed' => true]],
             poster_tag_state($poster)
         );
         self::assertSame('tagged', find_poster($poster)['status']);
@@ -30,13 +30,13 @@ final class PosterTaggingTest extends DatabaseTestCase
     public function testFilterByTag(): void
     {
         $both = self::givenPoster(['status' => 'tagged']);
-        self::givenTag($both, 'occasion.club', confirmed: true);
+        self::givenTag($both, 'occasion.music', confirmed: true);
         self::givenTag($both, 'type.grotesk', confirmed: true);
         $onlySuggested = self::givenPoster(['status' => 'tagged']);
-        self::givenTag($onlySuggested, 'occasion.club', confirmed: true);
+        self::givenTag($onlySuggested, 'occasion.music', confirmed: true);
         self::givenTag($onlySuggested, 'type.grotesk', confirmed: false);
 
-        $found = list_posters('tagged', [self::tagId('occasion.club'), self::tagId('type.grotesk')]);
+        $found = list_posters('tagged', [self::tagId('occasion.music'), self::tagId('type.grotesk')]);
 
         self::assertSame([$both], array_map(intval(...), array_column($found, 'id')));
     }

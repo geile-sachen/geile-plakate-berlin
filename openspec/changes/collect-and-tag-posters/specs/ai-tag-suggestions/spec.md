@@ -8,6 +8,11 @@ Uses a vision model to suggest tags and read text from each poster, so tagging i
 
 ### Requirement: Suggestions for every new poster
 For every new poster the app SHALL ask the configured model once, using the current vocabulary. It SHALL store suggested tags, ideas for new tags, title, dates, venue, organiser, languages, poster text, a draft alt text and the model's confidence.
+The model SHALL describe the poster (poster text and alt text) before it chooses tags, and its tags SHALL agree with its own alt text.
+
+#### Scenario: Photo seen in the description
+- **WHEN** the model's alt text names a photograph, for example an aerial photo in the background
+- **THEN** its suggestions include the tag Fotografie, which covers any photo on the poster, not only the main image
 
 #### Scenario: New upload
 - **WHEN** a photo is uploaded and the AI step is switched on

@@ -87,14 +87,14 @@ final class PosterSeriesPageTest extends WebTestCase
         [$a, $b] = [self::givenPoster(), self::givenPoster()];
         link_posters($a, $b);
 
-        $this->post("/poster/$a", ['csrf' => $csrf, 'venue' => 'Kino', 'tags[0]' => (string)self::tagId('occasion.club'), 'designers[0]' => 'Zora Beispiel', 'done' => '1']);
+        $this->post("/poster/$a", ['csrf' => $csrf, 'venue' => 'Kino', 'tags[0]' => (string)self::tagId('occasion.music'), 'designers[0]' => 'Zora Beispiel', 'done' => '1']);
 
         self::assertSame('Kino', find_poster($b)['venue']);
-        self::assertSame([self::tagId('occasion.club')], array_keys(poster_tag_state($b)));
+        self::assertSame([self::tagId('occasion.music')], array_keys(poster_tag_state($b)));
         self::assertSame(['Zora Beispiel'], array_column(poster_designers($b), 'name'));
 
         save_poster_designers($b, []);
-        $this->post("/poster/$a", ['csrf' => $csrf, 'venue' => 'Kino', 'tags[0]' => (string)self::tagId('occasion.club'), 'designers[0]' => 'Zora Beispiel', 'done' => '1']);
+        $this->post("/poster/$a", ['csrf' => $csrf, 'venue' => 'Kino', 'tags[0]' => (string)self::tagId('occasion.music'), 'designers[0]' => 'Zora Beispiel', 'done' => '1']);
         self::assertSame([], poster_designers($b));
     }
 

@@ -51,6 +51,10 @@ function tag_filter(array $selected): string
     $o = '<details class="filter"' . ($selected ? ' open' : '') . '><summary>' . e(t('filter')) . '</summary>';
     // Retired tags still on posters stay in the filter, so those posters can be found and given a new tag.
     foreach (vocabulary(true) as $f) {
+        // A dropped group (no active tag left) is not offered at all.
+        if (!array_filter($f['tags'], fn($t) => $t['retired_at'] === null)) {
+            continue;
+        }
         $used = array_filter($f['tags'], fn($t) => (int)$t['uses'] > 0);
         if (!$used) {
             continue;

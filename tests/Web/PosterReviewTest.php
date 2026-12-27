@@ -63,15 +63,15 @@ final class PosterReviewTest extends WebTestCase
         $csrf = $this->signedInOwner();
         save_setting('ai_enabled', '0');
         $poster = self::givenPoster();
-        self::givenTag($poster, 'occasion.club', confirmed: false);
+        self::givenTag($poster, 'occasion.music', confirmed: false);
 
         $answer = $this->post("/poster/$poster", ['csrf' => $csrf, 'title' => 'Nacht', 'suggest' => '1',
-            'tags[0]' => (string)self::tagId('occasion.club'), 'tags[1]' => (string)self::tagId('type.grotesk')]);
+            'tags[0]' => (string)self::tagId('occasion.music'), 'tags[1]' => (string)self::tagId('type.grotesk')]);
 
         self::assertSame("/poster/$poster", $answer->header('Location'));
         self::assertSame('Nacht', find_poster($poster)['title']);
         self::assertSame('inbox', find_poster($poster)['status']);
-        self::assertFalse(poster_tag_state($poster)[self::tagId('occasion.club')]['confirmed']);
+        self::assertFalse(poster_tag_state($poster)[self::tagId('occasion.music')]['confirmed']);
         self::assertTrue(poster_tag_state($poster)[self::tagId('type.grotesk')]['confirmed']);
         self::assertStringContainsString('KI-Vorschläge fehlgeschlagen', $this->get("/poster/$poster")->body);
     }
@@ -118,9 +118,9 @@ final class PosterReviewTest extends WebTestCase
     public function testSecondPageOfAFilteredList(): void
     {
         $this->signedInOwner();
-        $tag = self::tagId('occasion.club');
+        $tag = self::tagId('occasion.music');
         for ($i = 0; $i <= LIST_PAGE; $i++) {
-            self::givenTag(self::givenPoster(['status' => 'tagged']), 'occasion.club', confirmed: true);
+            self::givenTag(self::givenPoster(['status' => 'tagged']), 'occasion.music', confirmed: true);
         }
 
         $first = $this->get("/collection?tag%5B%5D=$tag")->body;
@@ -135,9 +135,9 @@ final class PosterReviewTest extends WebTestCase
     {
         $csrf = $this->signedInOwner();
         $poster = self::givenPoster();
-        self::givenTag($poster, 'occasion.club', confirmed: false);
+        self::givenTag($poster, 'occasion.music', confirmed: false);
         self::givenTag($poster, self::otherFamilyTag(), confirmed: false);
-        $festival = self::tagId('occasion.festival');
+        $festival = self::tagId('occasion.film');
 
         $answer = $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'occasion',
             'tags[0]' => (string)$festival, 'tags[1]' => (string)self::tagId(self::otherFamilyTag())]);
@@ -154,11 +154,11 @@ final class PosterReviewTest extends WebTestCase
     {
         $csrf = $this->signedInOwner();
         $poster = self::givenPoster();
-        self::givenTag($poster, 'occasion.club', confirmed: false);
+        self::givenTag($poster, 'occasion.music', confirmed: false);
 
-        $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'occasion', 'tags[0]' => (string)self::tagId('occasion.club')]);
+        $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'occasion', 'tags[0]' => (string)self::tagId('occasion.music')]);
 
-        self::assertTrue(poster_tag_state($poster)[self::tagId('occasion.club')]['confirmed']);
+        self::assertTrue(poster_tag_state($poster)[self::tagId('occasion.music')]['confirmed']);
         self::assertSame('inbox', find_poster($poster)['status']);
         self::assertNull(find_poster($poster)['reviewed_at']);
     }
@@ -168,7 +168,7 @@ final class PosterReviewTest extends WebTestCase
     {
         $csrf = $this->signedInOwner();
         $poster = self::givenPoster();
-        self::givenTag($poster, 'occasion.club', confirmed: false);
+        self::givenTag($poster, 'occasion.music', confirmed: false);
 
         self::assertSame(400, $this->post("/poster/$poster/confirm", ['family' => 'occasion'])->status);
         self::assertSame(404, $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'nonsense'])->status);
