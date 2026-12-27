@@ -28,6 +28,58 @@ final class PosterIntakeTest extends WebTestCase
         self::assertSame(1, self::countRows('posters'));
     }
 
+    #[TestDox('Same file sent twice at once: the second waits for the first and creates nothing new')]
+    public function testSameFileTwiceAtOnce(): void
+    {
+        $csrf = $this->signedInOwner();
+        $photo = self::photo();
+        $sha = hash_file('sha256', $photo->getFilename());
+        $first = 0;
+
+        // The test plays the first upload: it holds the photo's lock and stores the poster while the second waits.
+        db()->query('SELECT GET_LOCK(' . db()->quote(upload_lock($sha)) . ', 5)')->fetchColumn();
+        $second = $this->postWhile('/upload', ['csrf' => $csrf, 'original' => $photo], function (bool $answered) use ($sha, &$first): void {
+            self::assertFalse($answered, 'the second upload did not wait');
+            $first = self::givenPoster();
+            insert_file_rows($first, ['original' => [storage_new_key('jpg'), 'image/jpeg', 1, null, null, $sha]]);
+            db()->query('SELECT RELEASE_LOCK(' . db()->quote(upload_lock($sha)) . ')')->fetchColumn();
+        })->json();
+
+        self::assertTrue($second['duplicate']);
+        self::assertSame($first, $second['poster']);
+        self::assertSame(1, self::countRows('posters'));
+    }
+
+    #[TestDox('Known photo: the app recognises it by its checksum, before it is sent')]
+    public function testKnownPhoto(): void
+    {
+        $csrf = $this->signedInOwner();
+        $photo = self::photo();
+        $known = '/upload/known?sha256=' . hash_file('sha256', $photo->getFilename());
+        self::assertSame(['poster' => null, 'url' => null], $this->get($known)->json());
+
+        $poster = $this->post('/upload', ['csrf' => $csrf, 'original' => $photo])->json()['poster'];
+
+        self::assertSame(['poster' => $poster, 'url' => "/poster/$poster"], $this->get($known)->json());
+        db()->exec('DELETE FROM sessions');
+        self::assertSame('/login', $this->get($known)->header('Location'));
+    }
+
+    #[TestDox('Leaving the upload page: every page of the app can continue the upload')]
+    public function testEveryPageContinuesTheUpload(): void
+    {
+        self::assertStringNotContainsString('upload.js', $this->get('/login')->body);
+        $this->signedInOwner();
+        $poster = self::givenPoster();
+
+        foreach (['/upload', '/inbox', '/tagged', "/poster/$poster", '/vocabulary', '/settings', '/account'] as $path) {
+            $page = $this->get($path);
+            self::assertSame(200, $page->status, $path);
+            self::assertStringContainsString('id="uploads"', $page->body, $path);
+            self::assertMatchesRegularExpression('~<script src="/assets/upload\.js\?v=\w+"~', $page->body, $path);
+        }
+    }
+
     #[TestDox('Not an image: rejected with a message, nothing is stored')]
     public function testNotAnImage(): void
     {

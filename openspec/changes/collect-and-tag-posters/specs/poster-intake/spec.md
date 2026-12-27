@@ -21,6 +21,32 @@ The owner SHALL be able to pick several photos at once on a phone or drag them i
 - **WHEN** the connection drops during an upload
 - **THEN** finished photos stay, and the failed ones can be sent again without creating duplicates
 
+#### Scenario: Not every photo works
+- **WHEN** a photo in a batch fails for good, for example because it is not an image
+- **THEN** the other photos are still uploaded, and the failed one stays listed until the owner retries or removes it
+
+### Requirement: Uploads continue across pages
+Picked photos SHALL be kept on the owner's device until they are uploaded, so that the upload goes on while the owner uses other pages of the app. Closing the app or losing the connection SHALL only pause it. Where the browser does not allow keeping photos, the app SHALL ask the owner to stay on the page.
+
+#### Scenario: Leaving the upload page
+- **WHEN** the owner opens the Inbox while a batch is being uploaded
+- **THEN** the upload goes on there, and every photo becomes exactly one poster
+
+#### Scenario: Closing the app
+- **WHEN** the owner closes the app during an upload and opens it again later in the same browser
+- **THEN** the remaining photos are uploaded without choosing them again
+
+#### Scenario: Two tabs
+- **WHEN** the app is open in two tabs during an upload
+- **THEN** only one of them sends, and the other takes over when it is closed
+
+### Requirement: Total progress
+While photos are being uploaded, every page of the app SHALL show at the top how much of the whole batch is done and how many photos failed.
+
+#### Scenario: Progress on another page
+- **WHEN** 23 of 65 photos are uploaded and the owner opens the Inbox
+- **THEN** a progress bar at the top shows "23 of 65 photos uploaded"
+
 ### Requirement: Originals stay private
 The full-size original file SHALL be stored unchanged in a place that the web server never serves directly. Only the signed-in owner SHALL be able to download it.
 
@@ -41,6 +67,14 @@ An upload of a file identical to an existing poster's original SHALL be reported
 #### Scenario: Same file again
 - **WHEN** the owner uploads a photo that was uploaded before
 - **THEN** the app links to the existing poster and creates nothing new
+
+#### Scenario: Known photo
+- **WHEN** the owner picks a photo that the app already has
+- **THEN** the app recognises it before the photo is sent
+
+#### Scenario: Same file sent twice at once
+- **WHEN** a photo arrives again while its first upload is still being processed
+- **THEN** the second upload waits for the first and creates nothing new
 
 ### Requirement: Replace image keeps the tags
 The owner SHALL be able to replace a poster's photo with a re-edited version. Tags, text fields and place SHALL stay; the previous original SHALL be kept privately.

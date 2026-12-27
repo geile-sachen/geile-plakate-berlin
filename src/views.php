@@ -5,6 +5,12 @@
 
 declare(strict_types=1);
 
+/** Address of an own script or stylesheet that changes with the file, so browsers never mix old and new versions. */
+function asset(string $name): string
+{
+    return '/assets/' . $name . '?v=' . substr((string)hash_file('sha256', APP_ROOT . '/public/assets/' . $name), 0, 12);
+}
+
 /** Prints a full page. $body is already-escaped HTML. */
 function page(string $title, string $body, bool $nav = true): void
 {
@@ -16,7 +22,7 @@ function page(string $title, string $body, bool $nav = true): void
     echo '<!DOCTYPE html><html lang="' . e(lang()) . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex"><title>' . e($title) . ' · geileplakate</title>'
-        . '<link rel="stylesheet" href="/assets/app.css"><link rel="manifest" href="/manifest.webmanifest">'
+        . '<link rel="stylesheet" href="' . e(asset('app.css')) . '"><link rel="manifest" href="/manifest.webmanifest">'
         . '<meta name="theme-color" content="#111111"><link rel="apple-touch-icon" href="/assets/icon-192.png">'
         . '<meta name="apple-mobile-web-app-capable" content="yes"></head><body>';
     if ($user !== null) {
@@ -28,7 +34,7 @@ function page(string $title, string $body, bool $nav = true): void
             . '<a href="/settings">' . e(t('settings')) . '</a>'
             . '<a href="/account">' . e(t('account')) . '</a>'
             . '<form method="post" action="/logout">' . csrf_field()
-            . '<button class="link">' . e(t('sign_out')) . '</button></form></nav></header>';
+            . '<button class="link">' . e(t('sign_out')) . '</button></form></nav></header>' . upload_bar();
     }
     $here = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     echo '<main>' . $body . '</main>'

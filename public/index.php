@@ -38,6 +38,7 @@ $routes = [
     '/inbox' => 'page_inbox',
     '/tagged' => 'page_tagged',
     '/upload' => static fn() => page_upload(),
+    '/upload/known' => 'page_upload_known',
     '/vocabulary' => 'page_vocabulary',
     '/vocabulary/visible' => 'page_visible_families',
     '/vocabulary/proposals' => 'page_proposals',
