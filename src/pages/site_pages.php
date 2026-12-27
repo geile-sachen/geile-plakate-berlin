@@ -21,7 +21,7 @@ function page_site_settings(): void
         flash(t('saved'));
         redirect('/settings/site');
     }
-    $o = flash() . '<p><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('legal_texts')) . '</h1><p>' . e(t('legal_texts_hint'))
+    $o = flash() . '<p class="back-link"><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('legal_texts')) . '</h1><p>' . e(t('legal_texts_hint'))
         . '</p><form method="post" action="/settings/site" class="stack">' . csrf_field();
     foreach (LEGAL_TEXTS as $name) {
         $o .= '<label>' . e(t($name)) . '<textarea name="' . $name . '" rows="10" maxlength="' . LEGAL_TEXT_MAX . '">' . e(setting($name)) . '</textarea></label>';

@@ -52,7 +52,7 @@ function page_poster_series(int $id): void
         redirect('/poster/' . $id . '/series');
     }
     $motifs = series_motifs($poster);
-    $o = flash() . '<p><a href="' . ($motifs ? '/tagged">← ' . e(t('tagged')) : '/poster/' . $id . '">← ' . e(t('publish_back'))) . '</a></p><h1>' . e(t('series')) . '</h1>'
+    $o = flash() . '<p class="back-link"><a href="' . ($motifs ? '/tagged">← ' . e(t('tagged')) : '/poster/' . $id . '">← ' . e(t('publish_back'))) . '</a></p><h1>' . e(t('series')) . '</h1>'
         . ($motifs ? '' : '<p>' . e(t('series_intro')) . '</p>');
     if ($motifs) {
         $o .= series_publishing_box($id, $motifs) . '<ol class="grid">';

@@ -23,23 +23,31 @@ function page(string $title, string $body, bool $nav = true): void
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex"><title>' . e($title) . ' · geileplakate</title>'
         . '<link rel="stylesheet" href="' . e(asset('app.css')) . '"><link rel="manifest" href="/manifest.webmanifest">'
-        . '<meta name="theme-color" content="#111111"><link rel="apple-touch-icon" href="/assets/icon-192.png">'
+        . '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">'
+        . '<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"><link rel="apple-touch-icon" href="/assets/icon-192.png">'
         . '<meta name="apple-mobile-web-app-capable" content="yes"></head><body>';
-    if ($user !== null) {
-        echo '<header class="bar"><a href="/inbox" class="brand">geileplakate</a><nav>'
-            . '<a href="/inbox">' . e(t('inbox')) . '</a>'
-            . '<a href="/tagged">' . e(t('tagged')) . '</a>'
-            . '<a href="/upload">' . e(t('upload')) . '</a>'
-            . '<a href="/vocabulary">' . e(t('vocabulary')) . '</a>'
-            . '<a href="/settings">' . e(t('settings')) . '</a>'
-            . '<a href="/account">' . e(t('account')) . '</a>'
-            . '<form method="post" action="/logout">' . csrf_field()
-            . '<button class="link">' . e(t('sign_out')) . '</button></form></nav></header>' . upload_bar();
-    }
     $here = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    $switch = '<a href="/lang?to=' . $other . '&amp;back=' . e(rawurlencode($here)) . '" lang="' . $other . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a>';
+    if ($user !== null) {
+        echo menu($here, $switch) . upload_bar();
+    }
     echo '<main>' . $body . '</main>'
-        . '<footer><a href="/lang?to=' . $other . '&amp;back=' . e(rawurlencode($here)) . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a></footer>'
+        . ($user === null ? '<footer>' . $switch . '</footer>' : '')
         . '</body></html>';
+}
+
+/** Header of the private app: the four daily pages, everything else under "More". */
+function menu(string $here, string $languageSwitch): string
+{
+    $link = static function (string $path, string $text) use ($here): string {
+        $current = $here === $path ? ' aria-current="page"' : (str_starts_with($here, $path . '/') ? ' aria-current="true"' : '');
+        return '<a href="' . $path . '"' . $current . '>' . e(t($text)) . '</a>';
+    };
+    return '<header class="bar"><a href="/inbox" class="brand">geileplakate</a><nav>'
+        . $link('/inbox', 'inbox') . $link('/tagged', 'tagged') . $link('/upload', 'upload') . $link('/vocabulary', 'vocabulary') . '</nav>'
+        . '<button type="button" class="more" popovertarget="more">' . e(t('more')) . '</button>'
+        . '<div id="more" class="menu" popover>' . $link('/settings', 'settings') . $link('/account', 'account') . $languageSwitch
+        . '<form method="post" action="/logout">' . csrf_field() . '<button>' . e(t('sign_out')) . '</button></form></div></header>';
 }
 
 /** Redirect after a POST (local paths only). */

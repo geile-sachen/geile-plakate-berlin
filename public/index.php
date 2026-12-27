@@ -47,6 +47,7 @@ $routes = [
     '/designers' => 'page_designers',
     '/series' => 'page_series_define',
     '/account' => 'page_account',
+    '/design' => 'page_design',
     '/backup' => 'page_backup',
     '/backup/database' => 'page_backup_database',
     '/' => static function (): void {

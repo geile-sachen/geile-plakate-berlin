@@ -30,7 +30,7 @@ function page_poster_publish(int $id): void
     }
     $motifs = series_motifs($poster) ?: [$poster];
     $isSeries = count($motifs) > 1;
-    $o = '<p><a href="' . $back . '">← ' . e(t($isSeries ? 'publish_back_series' : 'publish_back')) . '</a></p>'
+    $o = '<p class="back-link"><a href="' . $back . '">← ' . e(t($isSeries ? 'publish_back_series' : 'publish_back')) . '</a></p>'
         . '<h1>' . e(t($isSeries ? 'publish_series' : 'publish')) . '</h1>'
         . ($error !== '' ? '<p class="error" role="alert">' . e($error) . '</p>' : '');
     $unfinished = array_filter($motifs, static fn($m) => $m['status'] !== 'tagged');
