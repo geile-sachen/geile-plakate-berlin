@@ -67,33 +67,44 @@ function page_poster(int $id): void
 
     $o = flash() . '<p><a href="/' . ($p['status'] === 'tagged' ? 'tagged' : 'inbox') . '">← '
         . e(t($p['status'] === 'tagged' ? 'tagged' : 'inbox')) . '</a></p>'
-        . '<h1>' . e(poster_text_value($p, $ai, 'title') ?: ('#' . $id)) . '</h1>'
-        . ($large ? '<a href="/file/' . e($large['storage_key']) . '"><img class="poster" src="/file/' . e($large['storage_key'])
-            . '" alt="' . e(poster_text_value($p, $ai, 'alt_text')) . '"></a>' : '');
+        . '<h1>' . e(poster_text_value($p, $ai, 'title') ?: ('#' . $id)) . '</h1>';
 
-    // AI status line
-    $o .= '<div class="ai">';
+    $aiBox = '<div class="ai">';
     $status = match ($p['ai_status']) {
         'done' => t('ai_done', ['model' => (string)($ai['model'] ?? ''), 'confidence' => (string)($ai['confidence'] ?? '–')]),
         'failed' => t('ai_failed') . ': ' . (string)$p['ai_error'],
         'off' => t('ai_off'),
         default => $p['status'] === 'tagged' ? t('ai_not_used') : t('ai_waiting') . ($p['ai_error'] ? ' (' . t('ai_last_error') . ': ' . $p['ai_error'] . ')' : ''),
     };
-    $o .= '<p>' . e($status) . '</p><form method="post" action="/poster/' . $id . '/suggest">' . csrf_field()
+    $aiBox .= '<p>' . e($status) . '</p><form method="post" action="/poster/' . $id . '/suggest">' . csrf_field()
         . '<button class="secondary small" data-busy="' . e(t('ai_busy')) . '">' . e(t($p['ai_status'] === 'done' ? 'ai_again' : 'ai_now'))
         . '</button></form></div><script src="/assets/busy.js" defer></script>';
+
+    // Once the suggestions are in, the poster and its tags come first.
+    $aiBelow = $p['ai_status'] === 'done';
+    $o .= $aiBelow ? '' : $aiBox;
 
     $hints = $reviewed ? rule_hints($id, $vocab) : [];
     if ($hints) {
         $o .= '<p class="hint">' . e(t('rule_hint')) . ': ' . e(implode(', ', array_map('family_name', $hints))) . '</p>';
     }
 
-    $o .= '<form method="post" action="/poster/' . $id . '" class="review">' . csrf_field();
+    // assets/review.js turns the <section>s into steps; without it they are one long form.
+    $o .= '<form method="post" action="/poster/' . $id . '" class="review" data-confirm="/poster/' . $id . '/confirm"'
+        . ($reviewed ? '' : ' data-steps') . '>' . csrf_field()
+        . '<div class="stage">' . ($large ? '<a class="enlarge" href="/file/' . e($large['storage_key']) . '" title="' . e(t('enlarge')) . '">'
+            . '<img class="poster" src="/file/' . e($large['storage_key']) . '" alt="' . e(poster_text_value($p, $ai, 'alt_text') ?: t('enlarge')) . '"></a>' : '')
+        . '<div class="where" hidden><div class="step"><p class="count" role="status"></p><progress value="0"></progress>'
+        . '<select aria-label="' . e(t('step_category')) . '"></select><p class="rule"></p></div>'
+        . '<button type="button" class="link mode" data-all="' . e(t('steps_all')) . '" data-single="' . e(t('steps_single')) . '"></button></div>'
+        . '</div><div class="fields">';
     if (!$reviewed && $ai !== null) {
         $o .= '<p class="meta">' . e(t('review_intro')) . '</p>';
     }
     foreach ($vocab as $f) {
-        $o .= '<fieldset><legend>' . e(family_name($f)) . ' <small>' . e(family_rule_label($f)) . '</small></legend><div class="chips">';
+        $o .= '<section data-name="' . e(family_name($f)) . '" data-family="' . e($f['family_key']) . '" data-rule="' . e(family_rule_label($f))
+            . '" data-min="' . (int)$f['min_tags'] . '" data-max="' . e((string)$f['max_tags']) . '">'
+            . '<fieldset><legend>' . e(family_name($f)) . ' <small>' . e(family_rule_label($f)) . '</small></legend><div class="chips">';
         foreach ($f['tags'] as $t) {
             $s = $state[(int)$t['id']] ?? null;
             // Before the first review, AI suggestions start ticked: "accept all" is one tap on Done.
@@ -103,14 +114,14 @@ function page_poster(int $id): void
                 . '<input type="checkbox" name="tags[]" value="' . (int)$t['id'] . '"' . ($checked ? ' checked' : '') . '>'
                 . '<span>' . e(tag_name($t)) . ($isAi ? ' <i>AI</i>' : '') . '</span></label>';
         }
-        $o .= '</div></fieldset>';
+        $o .= '</div></fieldset></section>';
     }
     // The AI's reading, where it differs from the text that counts.
     $aiVersion = static function (string $field) use ($p, $ai): string {
         $text = (string)($ai['checked']['text'][$field] ?? '');
         return $text !== '' && $text !== poster_text_value($p, $ai, $field) ? '<small>' . e(t('ai_version', ['text' => $text])) . '</small>' : '';
     };
-    $o .= '<fieldset><legend>' . e(t('texts')) . '</legend><div class="stack">';
+    $o .= '<section data-name="' . e(t('texts')) . '"><fieldset><legend>' . e(t('texts')) . '</legend><div class="stack">';
     foreach (['title', 'dates', 'venue', 'organiser', 'languages'] as $field) {
         $o .= '<label>' . e(t('field_' . $field)) . '<input name="' . $field . '" value="' . e(poster_text_value($p, $ai, $field)) . '">' . $aiVersion($field) . '</label>';
     }
@@ -119,15 +130,19 @@ function page_poster(int $id): void
             . e(poster_text_value($p, $ai, $field)) . '</textarea>'
             . $aiVersion($field) . '</label>';
     }
-    $o .= '</div></fieldset>' . designer_fields($id)
+    $o .= '</div></fieldset></section><section data-name="' . e(t('credits_place')) . '">' . designer_fields($id)
         . '<label>' . e(t('date_photographed')) . '<input type="date" name="spotted_on" value="'
         . e($p['spotted_source'] === 'upload' ? '' : $p['spotted_on']) . '">'
         . ($p['spotted_source'] === 'upload' ? '<small>' . e(t('date_unknown', ['date' => format_date($p['spotted_on'], lang())])) . '</small>' : '')
         . '</label><dl class="facts"><dt>' . e(t('place')) . '</dt><dd>' . e(place_label($p)) . '</dd></dl>'
         . (places_loaded() ? '<label>' . e(t('place_set')) . '<input name="place" list="places" autocomplete="off" value="'
             . e(place_choice_by_id($p['place_id'] !== null ? (int)$p['place_id'] : null)) . '"><small>' . e(t('place_private')) . '</small></label>' . place_datalist() : '')
-        . '<div class="savebar"><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
-        . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></form>'
+        . '</section><div class="savebar"><button type="button" class="secondary back" hidden>' . e(t('step_back')) . '</button>'
+        . '<button type="button" class="next" hidden>' . e(t('step_next')) . '</button><button name="save" value="1" class="secondary">' . e(t('save')) . '</button>'
+        . '<button name="done" value="1">' . e(t('done_next')) . '</button></div></div></form>'
+        . '<dialog class="viewer" aria-label="' . e(t('enlarge')) . '"><img alt="" draggable="false"><button type="button" class="close" aria-label="'
+        . e(t('close')) . '">×</button></dialog><script src="/assets/review.js" defer></script>'
+        . ($aiBelow ? $aiBox : '')
         . publishing_box($p)
         . '<p class="actions">' . series_button($p) . ' <a class="button secondary" href="/poster/' . $id . '/replace">' . e(t('replace_image')) . '</a> '
         . '<a class="button secondary" href="/poster/' . $id . '/original">' . e(t('download_original')) . '</a></p>'
@@ -135,6 +150,24 @@ function page_poster(int $id): void
         . '<label class="check"><input type="checkbox" name="confirm" value="1" required> ' . e(t('delete_confirm')) . '</label>'
         . '<button class="danger">' . e(t('delete')) . '</button></form>';
     page('#' . $id, $o);
+}
+
+/** Confirms one category while stepping through the review (JSON answer, sent by assets/review.js). */
+function page_poster_confirm(int $id): void
+{
+    require_login();
+    if (!is_post()) {
+        error_page(405, 'Method not allowed');
+    }
+    if (!csrf_valid()) {
+        json_reply(['ok' => false], 400);
+    }
+    $family = (string)($_POST['family'] ?? '');
+    if (find_poster($id) === null || !in_array($family, array_column(vocabulary(), 'family_key'), true)) {
+        json_reply(['ok' => false], 404);
+    }
+    confirm_family($id, $family, (array)($_POST['tags'] ?? []));
+    json_reply(['ok' => true]);
 }
 
 function page_poster_suggest(int $id): void

@@ -77,6 +77,28 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done): voi
 }
 
 /**
+ * Confirms one family of a poster: its given tags become confirmed, its other
+ * tags are removed. Everything else about the poster stays as it is.
+ */
+function confirm_family(int $posterId, string $familyKey, array $tagIds): void
+{
+    $tagIds = array_map('intval', $tagIds);
+    $pdo = db();
+    $st = $pdo->prepare('SELECT id FROM tags WHERE family_key = ? AND merged_into IS NULL');
+    $st->execute([$familyKey]);
+    $family = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    $pdo->beginTransaction();
+    $drop = $pdo->prepare('DELETE FROM poster_tags WHERE poster_id = ? AND tag_id = ?');
+    $keep = $pdo->prepare("INSERT INTO poster_tags (poster_id, tag_id, source, confirmed, created_at)
+        VALUES (?, ?, 'owner', 1, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE confirmed = 1");
+    foreach ($family as $tagId) {
+        (in_array($tagId, $tagIds, true) ? $keep : $drop)->execute([$posterId, $tagId]);
+    }
+    $pdo->prepare('UPDATE posters SET updated_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$posterId]);
+    $pdo->commit();
+}
+
+/**
  * Saves the date photographed from the review form; empty means none. The
  * upload date is not offered in the form, so an empty field leaves it alone.
  * Returns false when the text is not a possible date.

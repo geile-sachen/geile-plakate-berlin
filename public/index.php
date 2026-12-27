@@ -75,6 +75,7 @@ $patterns = [
     '~^/poster/(\d+)/delete$~' => static fn($m) => page_poster_delete((int)$m[1]),
     '~^/poster/(\d+)/original$~' => static fn($m) => page_original((int)$m[1]),
     '~^/poster/(\d+)/suggest$~' => static fn($m) => page_poster_suggest((int)$m[1]),
+    '~^/poster/(\d+)/confirm$~' => static fn($m) => page_poster_confirm((int)$m[1]),
     '~^/poster/(\d+)/publish$~' => static fn($m) => page_poster_publish((int)$m[1]),
     '~^/poster/(\d+)/take-down$~' => static fn($m) => page_poster_take_down((int)$m[1]),
     '~^/poster/(\d+)/series$~' => static fn($m) => page_poster_series((int)$m[1]),

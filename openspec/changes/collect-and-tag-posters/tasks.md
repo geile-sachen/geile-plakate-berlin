@@ -38,6 +38,8 @@
 - [ ] 6.1 Poster page: photo, suggestions per family, confirm/remove/add tags, accept all, Done → next in Inbox, rule hints; verify on a phone one-handed
 - [x] 6.2 Editable text fields with AI version kept; verify a corrected text survives a new AI run
 - [x] 6.3 Tag filter on the Tagged list; verify filtering by two tags
+- [x] 6.4 Tests first for confirming one category; then the step-by-step review with the poster in view and the full-screen view. Browser behaviour ("Come back later", "Last category", "Check a detail") is checked by hand in Chromium and WebKit
+- [ ] 6.5 Manual check by the owner on the phone: step through one poster, enlarge it with two fingers
 
 ## 7. Location
 
