@@ -54,7 +54,8 @@ function page_upload(?int $replaceId = null): void
         . '<label class="drop">' . e(t($replaceId === null ? 'upload_pick' : 'upload_pick_one'))
         . '<input type="file" name="files" accept="image/*,.heic,.heif"' . ($replaceId === null ? ' multiple' : '') . '></label>'
         . '<noscript><p class="error">' . e(t('upload_needs_js')) . '</p></noscript>'
-        . '</form><ul id="queue" class="queue"></ul>';
+        . '</form><ul id="queue" class="queue"></ul>'
+        . ($replaceId === null ? '<p class="meta">' . e(t('shortcut_teaser')) . ' <a href="/shortcut">' . e(t('shortcut')) . '</a></p>' : '');
     page($title, $body);
 }
 

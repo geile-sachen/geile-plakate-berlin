@@ -440,6 +440,6 @@ function page_settings(): void
         . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
         . '<button>' . e(t('save')) . '</button></form>'
         . '<p class="actions"><a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a>'
-        . ' <a class="button secondary" href="/design">' . e(t('design')) . '</a></p>';
+        . ' <a class="button secondary" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary" href="/design">' . e(t('design')) . '</a></p>';
     page(t('settings'), $o);
 }

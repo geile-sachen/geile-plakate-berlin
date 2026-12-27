@@ -39,6 +39,8 @@ $routes = [
     '/tagged' => 'page_tagged',
     '/upload' => static fn() => page_upload(),
     '/upload/known' => 'page_upload_known',
+    '/shortcut' => 'page_shortcut',
+    '/shortcut/upload' => 'page_shortcut_upload',
     '/vocabulary' => 'page_vocabulary',
     '/vocabulary/visible' => 'page_visible_families',
     '/vocabulary/proposals' => 'page_proposals',
