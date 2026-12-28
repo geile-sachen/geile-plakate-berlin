@@ -35,6 +35,10 @@ function shortcut_file_problem(): ?string
     }
     if ($file === null) {
         $names = array_map(strval(...), array_keys($_POST + $_FILES));
+        // A variable put into the name instead of the value arrives as "originalBild IMG_0412".
+        if (array_filter($names, fn(string $name) => str_starts_with($name, 'original')) !== []) {
+            return t('shortcut_answer_in_name');
+        }
         return t('shortcut_answer_missing', ['names' => mb_strimwidth(implode(', ', $names), 0, 100, '…')]);
     }
     $empty = $file['error'] === UPLOAD_ERR_NO_FILE || ($file['error'] === UPLOAD_ERR_OK && $file['size'] === 0);
