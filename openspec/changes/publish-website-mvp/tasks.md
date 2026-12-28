@@ -27,13 +27,16 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [ ] 4.1 Functional mock-up without visual design: stream, poster page, series, lists, phone and computer. Manual check by the owner: pages and functions for the beta are agreed
 - [ ] 4.2 Settle visible tag families and simplify tag names where the mock-ups show a need. Manual check by the owner: the choices are entered in the app
 
+- [ ] 4.3 Clean up tags before the beta: the owner gives posters with a retired tag a new one, then retired and merged tags are deleted; test first that no confirmed tag of an active group is lost
+- [ ] 4.4 US English in tag names, tag keys that appear in addresses (`colour.…`, `layout.centred`), interface texts and dates; test first that posters keep their tags when a key is renamed
+
 ## 5. Public pages
 
 - [ ] 5.1 Web tests first for "Before the beta", "Beta", "Official start", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
 - [ ] 5.2 Web tests first for "New poster", "More than one page", "Nothing published", "Facts missing", "No title" and "Only the upload date is known"; then the stream and the poster page; verify that they pass
 - [ ] 5.2a Web tests first for "Designer unknown", "Designer known", "Series with one unknown designer" and "No contact address"; then the contact address in the settings and the link; verify that they pass
-- [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
-- [ ] 5.4 Web tests first for "Switch language", "Shared link", "Change the address" and "Owner changes the imprint"; then the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
+- [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Retired tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
+- [ ] 5.4 Web tests first for "Switch language", all scenarios of "Addresses that stay", "Shared link", "Change the address" and "Owner changes the imprint"; then the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
 - [ ] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name, plus "Image download"; verify that it fails when a leak is put in on purpose and passes without it
 - [ ] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
 

@@ -45,14 +45,32 @@ test covers the scenario from this side too.
 rendered pages of a poster with known GPS, an unconfirmed tag and an AI text.
 
 ### Addresses
-| Page | Address |
-| --- | --- |
-| Stream | `/{de,en}/`, older pages with `?before={public_no}` |
-| Poster | `/{de,en}/{public_no}` |
-| Tag | `/{de,en}/tag/{tag_key}` |
-| Kiez | `/{de,en}/kiez/{LOR code}` |
-| Ortsteil | `/{de,en}/ortsteil/{slug}` |
-| Legal | `/de/impressum`, `/en/imprint`, `/de/datenschutz`, `/en/privacy` |
+| Page | German | English |
+| --- | --- | --- |
+| Stream | `/de/` | `/en/` |
+| Poster | `/de/{number}` | `/en/{number}` |
+| Tag | `/de/tag/{tag_key}` | `/en/tag/{tag_key}` |
+| Kiez | `/de/kiez/{LOR code}` | `/en/kiez/{LOR code}` |
+| Ortsteil | `/de/stadtteil/{name}` | `/en/district/{name}` |
+| Designer (reserved) | `/de/gestaltung/{id}-{name}` | `/en/design/{id}-{name}` |
+| Organizer (reserved) | `/de/veranstalter/{id}-{name}` | `/en/organizer/{id}-{name}` |
+| About (reserved) | `/de/ueber` | `/en/about` |
+| Feed (reserved) | `/de/feed` | `/en/feed` |
+| Legal | `/de/impressum`, `/de/datenschutz` | `/en/imprint`, `/en/privacy` |
+
+`{number}` is the running `public_no`; the title is not part of the address. Older pages of the stream and of
+lists use `?before={number}`. Names are written in small letters with hyphens and `ae`, `oe`, `ue`, `ss`.
+Reserved addresses are not built in this change; nothing else may use them. For designers and organizers the
+number decides and the name only makes the address readable: after a rename, or with a wrong or missing name,
+the address redirects permanently to the current one.
+
+A series has no address of its own, because its internal id changes when two series are joined. Each motif
+keeps its page, and lists link a series to the page of its first matching motif.
+
+The beta already runs on the final domain. From the start of the beta an address never stops working without
+an answer: merged tags redirect to the new tag, and retired tags and posters taken down answer "gone". Before
+the beta, retired and merged tags are deleted, so nothing has to redirect at the start. If Berlin changes its
+LOR codes, a list from old to new codes is added then.
 
 Numbers, tag keys and LOR codes stay stable when names change; Kiez names are not unique
 ("Schloßstraße" exists twice). Paging by `public_no` avoids skipped or repeated posters when something is
@@ -173,7 +191,7 @@ system fonts or files served by the site itself.
 1. Migration `003` adds columns and tables only; existing data stays valid. (`002` belongs to the repairs that
    come first.) It can be run again safely after stopping halfway.
 2. Deploy with the site hidden. The owner publishes test posters and tries the site while signed in.
-3. Before the beta: the final domain works, the legal texts are entered, test posters are taken down, and the
+3. Before the beta: retired and merged tags are deleted, tag keys and texts use US English, the final domain works, the legal texts are entered, test posters are taken down, and the
    queue runs. The owner then switches the site to beta.
 4. After at least ten weeks the owner switches it to live.
 5. Rollback: hide the site, or re-run the previous deploy; the added columns are ignored by it.

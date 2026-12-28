@@ -14,6 +14,7 @@ The collection is about Berlin, but the audience for graphic design on the fediv
   and a language switch.
 - Tag names are set in both languages in the vocabulary (ADR-0005). Poster text stays as printed.
 - Posts on social networks are in English only.
+- English texts use US spelling and US dates, also in public addresses (added 2026-12-28).
 
 ## Consequences
 

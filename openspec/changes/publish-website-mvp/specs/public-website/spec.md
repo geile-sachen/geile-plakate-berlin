@@ -67,8 +67,12 @@ Every visible tag, Kiez and Ortsteil on a poster page SHALL link to a list of al
 - **THEN** published posters from all its Kieze are listed
 
 #### Scenario: Merged tag
-- **WHEN** a visitor opens the list of a tag that was merged into another
+- **WHEN** a visitor opens the list of a tag that was merged into another after the beta began
 - **THEN** they are sent permanently to the list of the other tag
+
+#### Scenario: Retired tag
+- **WHEN** a visitor opens the list of a tag that was retired after the beta began
+- **THEN** the page answers "gone"
 
 #### Scenario: Empty or hidden list
 - **WHEN** no published poster has the tag or place, or the tag is not visible to visitors
@@ -81,8 +85,27 @@ The owner SHALL be able to switch each tag family on or off for visitors. Hidden
 - **WHEN** the owner hides a family
 - **THEN** its tags disappear from all public pages and stay on the posters
 
+### Requirement: Addresses that stay
+Public addresses SHALL follow the address table in the design, with German words in German addresses and English words in English ones. The address of a poster SHALL consist of language and number only. Once the beta has begun, an address SHALL keep leading to the same content, also after the launch design. A series SHALL have no address of its own.
+
+#### Scenario: Title corrected during the beta
+- **WHEN** the owner changes the title of poster 12
+- **THEN** `/en/12` still shows it
+
+#### Scenario: District in both languages
+- **WHEN** a visitor on `/de/stadtteil/neukoelln` switches to English
+- **THEN** they see `/en/district/neukoelln`
+
+#### Scenario: More than one spelling
+- **WHEN** a visitor opens a poster or list address with a trailing slash or capital letters
+- **THEN** they are sent permanently to the one correct spelling
+
+#### Scenario: Two series joined
+- **WHEN** the owner joins two published series
+- **THEN** the address of every motif stays the same
+
 ### Requirement: German and English
-Every public page SHALL exist at a German and an English address with a link to the same page in the other language. Texts, tag names and dates SHALL follow the language; the poster's own title SHALL stay as printed.
+Every public page SHALL exist at a German and an English address with a link to the same page in the other language. Texts, tag names and dates SHALL follow the language, with US spelling and US dates in English; the poster's own title SHALL stay as printed.
 
 #### Scenario: Switch language
 - **WHEN** a visitor on the German page of poster 12 switches to English
