@@ -10,6 +10,7 @@ write the code. The tests run on every pull request and again before every deplo
 | `Unit/` | Logic without database or pages | PHPUnit's `TestCase` |
 | `Database/` | Functions that read or write the database | `Support\DatabaseTestCase` |
 | `Web/` | Pages and requests, as a visitor or the signed-in owner | `Support\WebTestCase` |
+| `Browser/` | What `public/assets/*.js` does, in a real Chrome; few, because they are slower | `Support\BrowserTestCase` |
 
 Use the simplest one that can show the scenario. Name the class after the spec, and put the scenario
 name and its expected result in `#[TestDox('Scenario name: result')]`, so a test run reads like the spec.
@@ -19,7 +20,8 @@ owner. No test calls the AI service.
 
 ## Running them
 
-Needs PHP 8.3 or newer, Composer and MariaDB. Once:
+Needs PHP 8.3 or newer, Composer, MariaDB, and for `Browser/` Chrome with ChromeDriver of the same
+version (`CHROMEDRIVER` and `CHROME_BINARY` name them if they are not found by themselves). Once:
 
 ```sql
 CREATE DATABASE geileplakate_test;

@@ -48,7 +48,7 @@ Designer credits SHALL only be entered by the owner. The AI SHALL NOT add them.
 - **THEN** the designer field stays as it was
 
 ### Requirement: Organisers as records
-Organisers SHALL work like designers: one record per name, linked to posters in order, with a name and an optional link that apply to all their posters, and a list of all organisers. They replace the tag group Absender. Before the first review, the name the AI read from the poster SHALL be offered as the first organiser; it becomes a record only when the owner saves it. Organiser texts saved before this change SHALL become records once, capital letters ignored.
+Organisers SHALL work like designers: one record per name, linked to posters in order, with a name and an optional link that apply to all their posters, and a list of all organisers. They replace the tag group Absender. Before the first review, the name the AI read from the poster SHALL be offered as the first organiser; it becomes a record with the first "Done", or earlier when the owner enters another organiser next to it. Until then a new AI reading replaces it. A reading the owner unticked SHALL NOT be offered again. Organiser texts saved before this change SHALL become records once, capital letters ignored.
 
 #### Scenario: Same organiser on two posters
 - **WHEN** the owner enters "HAU" on one poster and "hau" on another
@@ -58,9 +58,17 @@ Organisers SHALL work like designers: one record per name, linked to posters in 
 - **WHEN** the owner opens a poster in the Inbox and the AI read "SO36"
 - **THEN** the first organiser field says SO36, and after the first review only what the owner saved counts
 
+#### Scenario: Misread name
+- **WHEN** the AI read "S036", the owner asks again without "Done", and the AI now reads "SO36"
+- **THEN** SO36 is offered and there is no organiser S036
+
+#### Scenario: Unticked reading
+- **WHEN** the owner unticks the AI's organiser and saves
+- **THEN** it is not offered again, unless the AI reads another name
+
 #### Scenario: Search
 - **WHEN** the owner searches the Collection for an organiser's name
-- **THEN** its posters are found
+- **THEN** its posters are found, and not those where that name was only the AI's reading
 
 ### Requirement: Easy to enter on the review page
 Designers and organisers SHALL appear as ticked chips; unticking one and saving removes it. A button "+ Gestalter hinzufügen" or "+ Veranstalter hinzufügen" SHALL open a field that suggests known names; without any name only the button is shown. The organiser the AI read SHALL appear as a ticked chip marked AI, under the spelling of a known organiser where there is one. Each designer and organiser SHALL take several links, for example website and Instagram.

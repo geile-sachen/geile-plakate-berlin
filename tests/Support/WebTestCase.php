@@ -28,32 +28,51 @@ abstract class WebTestCase extends DatabaseTestCase
 
     private static function startServer(): string
     {
-        $socket = stream_socket_server('tcp://127.0.0.1:0');
-        $address = stream_socket_get_name($socket, false);
-        fclose($socket);
-
         $root = dirname(__DIR__, 2);
-        $log = ['file', TEST_DIR . '/server.log', 'a'];
-        $process = proc_open(
-            [PHP_BINARY, '-d', 'sendmail_path=true', '-d', 'upload_max_filesize=20M', '-d', 'post_max_size=40M',
-                '-S', $address, '-t', $root . '/public', __DIR__ . '/router.php'],
-            [['file', '/dev/null', 'r'], $log, $log],
-            $pipes,
-            $root,
-            ['GEILEPLAKATE_TEST_DIR' => TEST_DIR] + getenv()
-        );
+        [$address, $process] = self::startOnFreePort(static fn($host, $port) => [PHP_BINARY, '-d', 'sendmail_path=true',
+            '-d', 'upload_max_filesize=20M', '-d', 'post_max_size=40M', '-S', "$host:$port", '-t', $root . '/public', __DIR__ . '/router.php'],
+            TEST_DIR . '/server.log');
         register_shutdown_function(static function () use ($process): void {
             proc_terminate($process);
             proc_close($process);
         });
-        for ($i = 0; $i < 100; $i++) {
+        return "http://$address";
+    }
+
+    /**
+     * Starts a program that listens on a free port and waits until it answers.
+     *
+     * @param callable(string, string): list<string> $command from host and port
+     * @return array{string, resource} its address and process
+     */
+    protected static function startOnFreePort(callable $command, string $logFile): array
+    {
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $address = stream_socket_get_name($socket, false);
+        fclose($socket);
+
+        $log = ['file', $logFile, 'a'];
+        $process = proc_open($command(...explode(':', $address)), [['file', '/dev/null', 'r'], $log, $log], $pipes,
+            dirname(__DIR__, 2), ['GEILEPLAKATE_TEST_DIR' => TEST_DIR] + getenv());
+        for ($i = 0; $process !== false && $i < 100; $i++) {
             if ($connection = @stream_socket_client("tcp://$address", $code, $message, 1)) {
                 fclose($connection);
-                return "http://$address";
+                return [$address, $process];
             }
             usleep(50_000);
         }
-        throw new RuntimeException('Test web server did not start: ' . file_get_contents(TEST_DIR . '/server.log'));
+        throw new RuntimeException(basename($logFile, '.log') . ' did not start: ' . file_get_contents($logFile));
+    }
+
+    protected static function baseUrl(): string
+    {
+        return (string)self::$baseUrl;
+    }
+
+    /** @return array<string, string> */
+    protected function cookies(): array
+    {
+        return $this->cookies;
     }
 
     protected function get(string $path): Response

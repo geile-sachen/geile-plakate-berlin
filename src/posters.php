@@ -273,7 +273,7 @@ function search_conditions(string $search): array
             $conditions[] = '(p.public_no = ' . (int)$word . " OR p.title $like)";
             continue;
         }
-        $conditions[] = "(p.title $like OR p.venue $like OR p.organiser $like OR p.poster_text $like
+        $conditions[] = "(p.title $like OR p.venue $like OR p.poster_text $like
             OR EXISTS (SELECT 1 FROM places pl WHERE pl.id = p.place_id AND (pl.name $like OR pl.ortsteil $like))
             OR EXISTS (SELECT 1 FROM poster_designers pd JOIN designers d ON d.id = pd.designer_id WHERE pd.poster_id = p.id AND d.name $like)
             OR EXISTS (SELECT 1 FROM poster_organisers po JOIN organisers o ON o.id = po.organiser_id WHERE po.poster_id = p.id AND o.name $like))";

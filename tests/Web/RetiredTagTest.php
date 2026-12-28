@@ -59,4 +59,36 @@ final class RetiredTagTest extends WebTestCase
 
         self::assertStringNotContainsString('name="tag[]" value="' . $id . '"', $this->get('/collection')->body);
     }
+
+    #[TestDox('Saving something else: the retired tag stays; choosing a new tag of its group replaces it')]
+    public function testStaysUntilANewOneIsChosen(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster(['status' => 'tagged', 'reviewed_at' => '2026-12-22 10:00:00']);
+        $retired = self::givenRetiredTagOn($poster);
+        self::givenTag($poster, 'site.wall', confirmed: true);
+        $wall = self::tagId('site.wall');
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'title' => 'Nacht', 'tags[0]' => (string)$wall, 'save' => '1']);
+        self::assertEqualsCanonicalizing([$retired, $wall], array_keys(poster_tag_state($poster)));
+
+        $new = self::tagId('site.ad_column');
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'tags[0]' => (string)$wall, 'tags[1]' => (string)$new, 'save' => '1']);
+        self::assertEqualsCanonicalizing([$wall, $new], array_keys(poster_tag_state($poster)));
+    }
+
+    #[TestDox('Confirming a category with a retired tag: it stays when nothing is ticked, and goes with a new choice')]
+    public function testConfirmCategory(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        $retired = self::givenRetiredTagOn($poster);
+
+        $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'site']);
+        self::assertSame([$retired], array_keys(poster_tag_state($poster)));
+
+        $new = self::tagId('site.ad_column');
+        $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'site', 'tags[0]' => (string)$new]);
+        self::assertSame([$new], array_keys(poster_tag_state($poster)));
+    }
 }

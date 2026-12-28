@@ -241,4 +241,141 @@ final class PosterReviewTest extends WebTestCase
         self::assertSame('https://hebbel-am-ufer.de', find_organiser($id)['url']);
         self::assertStringContainsString('HAU Hebbel am Ufer', $this->get("/poster/$poster")->body);
     }
+
+    #[TestDox('Move on from the texts: title and sentence are saved, the poster stays in the Inbox')]
+    public function testConfirmTexts(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenAiAnswer($poster, ['title' => 'Nackt', 'venue' => 'Kanal']);
+
+        $texts = $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'title' => 'Nacht', 'venue' => 'Kanal']);
+        $sentence = $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'note_de' => 'Ein Satz.', 'note_en' => '']);
+
+        self::assertTrue($texts->json()['ok']);
+        self::assertTrue($sentence->json()['ok']);
+        $saved = find_poster($poster);
+        self::assertSame(['Nacht', null, 'Ein Satz.', 'inbox', null],
+            [$saved['title'], $saved['venue'], $saved['note_de'], $saved['status'], $saved['reviewed_at']]);
+    }
+
+    #[TestDox('Move on with an unknown Kiez: the answer says so, and the rest is saved')]
+    public function testConfirmUnknownKiez(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+
+        $answer = $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'place' => 'Atlantis', 'designers[0]' => 'Studio Nord']);
+
+        self::assertSame(422, $answer->status);
+        self::assertStringContainsString('Atlantis', $answer->json()['error']);
+        self::assertSame(['Studio Nord'], array_column(poster_designers($poster), 'name'));
+    }
+
+    #[TestDox('AI answers while the poster is open, then Save: its texts and suggestions are kept, own entries too')]
+    public function testSavedAfterTheAnswerArrived(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster(['ai_status' => 'waiting']);
+        $form = ['csrf' => $csrf, 'ai_run' => self::aiRunOf($this->get("/poster/$poster")->body), 'title' => '', 'venue' => 'Hof', 'alt_text' => ''];
+        self::givenArrivedAnswer($poster);
+
+        $this->post("/poster/$poster", $form + ['save' => '1']);
+
+        $page = $this->get("/poster/$poster")->body;
+        self::assertStringContainsString('name="title" value="Sommerfest"', $page);
+        self::assertStringContainsString('name="venue" value="Hof"', $page);
+        self::assertSame([self::tagId('occasion.music') => ['source' => 'ai', 'confirmed' => false]], poster_tag_state($poster));
+    }
+
+    #[TestDox('AI answers while the poster is open, then Done: the poster stays open and shows the new suggestions')]
+    public function testDoneAfterTheAnswerArrived(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster(['ai_status' => 'waiting']);
+        $form = ['csrf' => $csrf, 'ai_run' => self::aiRunOf($this->get("/poster/$poster")->body), 'title' => ''];
+        self::givenArrivedAnswer($poster);
+
+        $answer = $this->post("/poster/$poster", $form + ['done' => '1']);
+
+        self::assertSame("/poster/$poster", $answer->header('Location'));
+        self::assertSame('inbox', find_poster($poster)['status']);
+        $page = $this->get("/poster/$poster")->body;
+        self::assertStringContainsString('Inzwischen sind KI-Vorschläge gekommen', $page);
+        $this->post("/poster/$poster", ['ai_run' => self::aiRunOf($page), 'title' => 'Sommerfest'] + $form + ['done' => '1']);
+        self::assertSame('tagged', find_poster($poster)['status'], 'once the suggestions were shown');
+    }
+
+    #[TestDox('AI answers while the poster is open, then move on: suggestions the page did not show are kept')]
+    public function testMovedOnAfterTheAnswerArrived(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster(['ai_status' => 'waiting']);
+        $run = self::aiRunOf($this->get("/poster/$poster")->body);
+        self::givenArrivedAnswer($poster);
+
+        $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'ai_run' => $run, 'family' => 'occasion']);
+
+        self::assertArrayHasKey(self::tagId('occasion.music'), poster_tag_state($poster));
+    }
+
+    #[TestDox('Organiser read by the AI, saved without Done: it stays a suggestion, so a better reading replaces it')]
+    public function testOrganiserStaysASuggestion(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenAiAnswer($poster, ['organiser' => 'S036']);
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_organiser' => 'S036', 'organisers[0]' => 'S036', 'organisers[1]' => '']);
+        self::givenAiAnswer($poster, ['organiser' => 'SO36']);
+
+        self::assertSame(['SO36'], organiser_names($poster));
+        self::assertSame(0, self::countRows('organisers'));
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_organiser' => 'SO36', 'organisers[0]' => 'SO36', 'done' => '1']);
+        self::assertSame(['SO36'], array_column(poster_organisers($poster), 'name'), 'a record with Done');
+    }
+
+    #[TestDox('Organiser read by the AI, unticked and saved: it does not come back, but another reading is offered')]
+    public function testUntickedOrganiserStaysAway(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenAiAnswer($poster, ['organiser' => 'S036']);
+        self::assertStringContainsString('name="suggested_organiser" value="S036"', $this->get("/poster/$poster")->body);
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_organiser' => 'S036', 'organisers[1]' => '']);
+
+        self::assertSame([], organiser_names($poster));
+        self::givenAiAnswer($poster, ['organiser' => 's036']);
+        self::assertSame([], organiser_names($poster), 'read the same way again');
+        self::givenAiAnswer($poster, ['organiser' => 'SO36']);
+        self::assertSame(['SO36'], organiser_names($poster));
+    }
+
+    #[TestDox('Organiser corrected: the search finds the poster by the new name only')]
+    public function testSearchAfterCorrection(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenAiAnswer($poster, ['organiser' => 'S036']);
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_organiser' => 'S036', 'organisers[1]' => 'SO36', 'done' => '1']);
+
+        self::assertSame(1, count_posters('tagged', [], 'SO36'));
+        self::assertSame(0, count_posters('tagged', [], 'S036'));
+    }
+
+    private static function aiRunOf(string $page): string
+    {
+        self::assertSame(1, preg_match('~name="ai_run" value="(\d+)"~', $page, $m), 'The form does not say which answer it shows');
+        return $m[1];
+    }
+
+    /** The AI answers for a poster, as the cron job stores it. */
+    private static function givenArrivedAnswer(int $poster): void
+    {
+        self::givenImage($poster, 40, 50);
+        $answer = json_encode(['occasion' => ['occasion.music'], 'title' => 'Sommerfest', 'venue' => 'Kanal']);
+        self::assertNull(ai_suggest($poster, static fn() => ['raw' => $answer, 'ms' => 1, 'http' => 200, 'cost' => 0.01]));
+    }
 }
