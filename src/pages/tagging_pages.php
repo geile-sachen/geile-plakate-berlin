@@ -49,14 +49,14 @@ function save_place_and_date(array $p, array $given): ?string
     return $problem;
 }
 
-/** Saves designers, organisers and the owner's sentence from the review form, as far as they were sent. */
+/** Saves designers, clients and the owner's sentence from the review form, as far as they were sent. */
 function save_credits_and_note(array $p, array $given, bool $done): void
 {
     if (is_array($given['designers'] ?? null)) {
         save_poster_designers((int)$p['id'], $given['designers']);
     }
-    if (is_array($given['organisers'] ?? null)) {
-        save_reviewed_organisers($p, $given['organisers'], (string)($given['suggested_organiser'] ?? ''), $done);
+    if (is_array($given['clients'] ?? null)) {
+        save_reviewed_clients($p, $given['clients'], (string)($given['suggested_client'] ?? ''), $done);
     }
     save_poster_note((int)$p['id'], $given);
 }
@@ -137,6 +137,12 @@ function page_poster(int $id, bool $edit = false): void
     if ($hints) {
         $o .= '<p class="hint">' . e(t('rule_hint')) . ': ' . e(implode(', ', array_map('family_name', $hints))) . '</p>';
     }
+    // After the first review, new suggestions are an offer: unticked, and named here so they are not missed.
+    $offered = $reviewed ? array_filter($vocab, static fn($f) => array_filter($f['tags'],
+        static fn($t) => ($state[(int)$t['id']]['source'] ?? '') === 'ai' && !$state[(int)$t['id']]['confirmed'])) : [];
+    if ($offered) {
+        $o .= '<p class="hint">' . e(t('ai_offered', ['families' => implode(', ', array_map('family_name', $offered))])) . '</p>';
+    }
 
     // assets/review.js turns the <section>s into steps; without it they are one long form.
     $o .= '<form method="post" action="/poster/' . $id . '" class="review" id="review" data-confirm="/poster/' . $id . '/confirm" data-not-saved="' . e(t('step_not_saved')) . '"'
@@ -174,7 +180,8 @@ function page_poster(int $id, bool $edit = false): void
     // The AI's reading, where it differs from the text that counts.
     $aiVersion = static function (string $field) use ($p, $ai): string {
         $text = (string)($ai['checked']['text'][$field] ?? '');
-        return $text !== '' && $text !== poster_text_value($p, $ai, $field) ? '<small>' . e(t('ai_version', ['text' => $text])) . '</small>' : '';
+        return $text !== '' && $text !== poster_text_value($p, $ai, $field) ? '<small>' . e(t('ai_version', ['text' => $text]))
+            . ' <button type="button" class="link" data-take="' . e($field) . '" data-text="' . e($text) . '">' . e(t('ai_take')) . '</button></small>' : '';
     };
     $o .= '<section data-name="' . e(t('texts')) . '"><fieldset><legend>' . e(t('texts')) . '</legend><div class="stack">';
     foreach (['title', 'dates', 'venue', 'languages'] as $field) {
@@ -185,7 +192,7 @@ function page_poster(int $id, bool $edit = false): void
             . e(poster_text_value($p, $ai, $field)) . '</textarea>'
             . $aiVersion($field) . '</label>';
     }
-    $o .= '</div></fieldset></section>' . observation_fields($p, $ai) . '<section data-name="' . e(t('credits_place')) . '">' . designer_fields($id) . organiser_fields($id)
+    $o .= '</div></fieldset></section>' . observation_fields($p, $ai) . '<section data-name="' . e(t('credits_place')) . '">' . designer_fields($id) . client_fields($id)
         . '<label>' . e(t('date_photographed')) . '<input type="date" name="spotted_on" value="'
         . e($p['spotted_source'] === 'upload' ? '' : $p['spotted_on']) . '">'
         . ($p['spotted_source'] === 'upload' ? '<small>' . e(t('date_unknown', ['date' => format_date($p['spotted_on'], lang())])) . '</small>' : '')
@@ -195,7 +202,7 @@ function page_poster(int $id, bool $edit = false): void
         . '</section><div class="savebar"><button type="button" class="secondary back" hidden>' . e(t('step_back')) . '</button>'
         . '<button type="button" class="next" hidden>' . e(t('step_next')) . '</button><button name="save" value="1"' . ($finished ? '' : ' class="secondary"') . '>' . e(t('save')) . '</button>'
         . ($finished ? '' : '<button name="done" value="1">' . e(t('done_next')) . '</button>') . '</div></div></form>'
-        . poster_viewer() . '<script src="' . e(asset('review.js')) . '" defer></script>'
+        . poster_viewer() . '<script src="' . e(asset('review.js')) . '" defer></script><script src="' . e(asset('take.js')) . '" defer></script>'
         . ($aiBelow ? $aiBox : '') . ($finished ? '' : more_actions($p));
     page('#' . $id, $o, true, poster_area($p));
 }
@@ -240,6 +247,19 @@ function page_poster_confirm(int $id): void
     json_reply(['ok' => $problem === null, 'error' => $problem], $problem === null ? 200 : 422);
 }
 
+/** Asks the AI again about a finished poster; confirmed tags and texts stay, new suggestions show in the form. */
+function page_poster_suggest(int $id): void
+{
+    require_login();
+    if (!is_post()) {
+        error_page(405, 'Method not allowed');
+    }
+    require_csrf();
+    find_poster($id) ?? error_page(404, 'Not found');
+    suggest_again($id, []);
+    redirect('/poster/' . $id . '/edit');
+}
+
 /** Asks the AI while the owner waits, without the suggestions they just unticked. */
 function suggest_again(int $id, array $unticked): void
 {
@@ -264,8 +284,8 @@ function page_vocabulary(): void
         redirect('/vocabulary');
     }
     $proposals = count(open_proposals());
-    $o = flash() . '<div class="head"><h1>' . e(t('vocabulary')) . '</h1>'
-        . '<a class="button secondary small" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></div>';
+    $o = flash() . taxonomy_head('vocabulary')
+        . '<p class="actions"><a class="button secondary small" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></p>';
     $o .= '<details class="family"><summary><b>' . e(t('visible_groups')) . '</b></summary><p>' . e(t('visible_groups_hint')) . '</p>'
         . '<form method="post" action="/vocabulary/visible" class="stack">' . csrf_field() . '<div class="chips">';
     foreach (vocabulary() as $f) {
@@ -455,15 +475,21 @@ function page_settings(): void
         redirect('/settings');
     }
     $blocked = ai_blocked_reason();
-    $o = flash() . '<h1>' . e(t('settings')) . '</h1><form method="post" class="stack">' . csrf_field()
+    $o = flash() . '<h1>' . e(t('settings')) . '</h1>'
+        . '<p class="actions"><a class="button secondary small" href="/account">' . e(t('account')) . '</a>'
+        . ' <a class="button secondary small" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary small" href="/backup">' . e(t('backup')) . '</a>'
+        . ' <a class="button secondary small" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary small" href="/design">' . e(t('design')) . '</a></p>'
+        . '<h2>' . e(t('language')) . '</h2><div class="chips states">';
+    foreach (LANGUAGES as $code => $name) {
+        $o .= '<a class="chip" href="' . language_address($code, '/settings') . '" lang="' . $code . '"' . ($code === lang() ? ' aria-current="true"' : '') . '><span>' . $name . '</span></a>';
+    }
+    $o .= '</div><h2>' . e(t('ai_suggestions')) . '</h2><form method="post" class="stack">' . csrf_field()
         . '<label class="check"><input type="checkbox" name="ai_enabled" value="1"' . (setting('ai_enabled', '1') === '1' ? ' checked' : '') . '> '
         . e(t('ai_enabled')) . '</label>'
         . '<label>' . e(t('ai_model')) . '<input name="ai_model" value="' . e(ai_model()) . '" required><small>' . e(t('ai_model_hint')) . '</small></label>'
         . '<label>' . e(t('ai_limit')) . '<input name="ai_monthly_limit" inputmode="decimal" value="' . e(setting('ai_monthly_limit', AI_DEFAULT_MONTHLY_LIMIT)) . '"></label>'
         . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
         . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
-        . '<button>' . e(t('save')) . '</button></form>'
-        . '<p class="actions"><a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a>'
-        . ' <a class="button secondary" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary" href="/design">' . e(t('design')) . '</a></p>';
+        . '<button>' . e(t('save')) . '</button></form>';
     page(t('settings'), $o);
 }

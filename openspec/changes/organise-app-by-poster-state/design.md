@@ -11,7 +11,7 @@ archived yet; they already say Collection.
   queue will add "planned" with its own table.
 - **One list with filters instead of one page per state.** State, search and tags combine, and all are in
   the address, so going back keeps them.
-- **Search is plain SQL `LIKE`.** Each word has to be found somewhere: title, venue, organiser, text on the
+- **Search is plain SQL `LIKE`.** Each word has to be found somewhere: title, venue, client, text on the
   poster, Kiez, Ortsteil or designer. A number only looks at the public number and the title, because dates on
   posters would match almost everything. Fast enough for thousands of posters.
 - **View and form have separate addresses.** `/poster/{id}` shows a finished poster, `/poster/{id}/edit` the form. A

@@ -28,19 +28,19 @@ The owner SHALL be able to see all building blocks of the private app on one pag
 - **WHEN** someone who is not signed in opens the address of the overview
 - **THEN** they are sent to the sign-in page
 
-### Requirement: Language in the menu
-The language switch SHALL be in the menu under "More", and at the bottom of pages that have no menu.
+### Requirement: Language in the settings
+The language SHALL be chosen in the settings, and at the bottom of pages that have no menu.
 
 #### Scenario: Switch the language
-- **WHEN** the signed-in owner opens "More" on the Inbox
-- **THEN** it offers the other language and leads back to the Inbox
+- **WHEN** the signed-in owner chooses the other language in the settings
+- **THEN** the settings appear in that language
 
 ### Requirement: Menu shows the open page
-The menu SHALL mark the page that is open.
+The menu SHALL mark the page that is open, or the entry it is reached from.
 
 #### Scenario: Where am I
-- **WHEN** the owner opens Inbox, Collection, Upload, Vocabulary, Settings or Account
-- **THEN** exactly this entry is marked in the menu
+- **WHEN** the owner opens the account
+- **THEN** exactly one entry, "Settings", is marked in the menu
 
 ### Requirement: Pull down to refresh
 In the app opened from the iPhone's home screen, the owner SHALL be able to refresh a page by pulling it down. Nothing the owner entered SHALL get lost by it.

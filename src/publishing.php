@@ -116,7 +116,7 @@ function poster_public_facts(array $poster, string $lang): array
         'alt_text' => (string)$poster['alt_text'],
         'note' => (string)($en ? $poster['note_en'] : $poster['note_de']),
         'designers' => array_map(public_credit(...), poster_designers((int)$poster['id'])),
-        'organisers' => array_map(public_credit(...), poster_organisers((int)$poster['id'])),
+        'clients' => array_map(public_credit(...), poster_clients((int)$poster['id'])),
         'place' => $place,
         // A date that only comes from the upload is not when the photo was taken.
         'date' => $poster['spotted_on'] !== null && $poster['spotted_source'] !== 'upload'

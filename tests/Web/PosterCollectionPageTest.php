@@ -131,7 +131,7 @@ final class PosterCollectionPageTest extends WebTestCase
         foreach (['/inbox', '/collection', '/upload'] as $path) {
             self::assertStringContainsString("href=\"$path\"", $menu[1]);
         }
-        foreach (['/vocabulary', '/designers', '/settings', '/account'] as $path) {
+        foreach (['/vocabulary', '/settings'] as $path) {
             self::assertStringContainsString("href=\"$path\"", $menu[2]);
             self::assertStringNotContainsString("href=\"$path\"", $menu[1]);
         }

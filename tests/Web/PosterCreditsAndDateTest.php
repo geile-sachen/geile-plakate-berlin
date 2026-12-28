@@ -56,16 +56,16 @@ final class PosterCreditsAndDateTest extends WebTestCase
     public function testOrganiserFromTheAi(): void
     {
         $this->signedInOwner();
-        save_poster_organisers(self::givenPoster(), ['SO36']);
+        save_poster_clients(self::givenPoster(), ['SO36']);
         $poster = self::givenPoster(['ai_status' => 'done']);
         self::givenAiAnswer($poster, ['organiser' => 'so36']);
         $unknown = self::givenPoster(['ai_status' => 'done']);
         self::givenAiAnswer($unknown, ['organiser' => 'Neuer Verein']);
 
-        self::assertStringContainsString('<label class="chip ai"><input type="checkbox" name="organisers[0]" value="SO36" checked><span>SO36 <i>AI</i></span></label>',
+        self::assertStringContainsString('<label class="chip ai"><input type="checkbox" name="clients[0]" value="SO36" checked><span>SO36 <i>AI</i></span></label>',
             $this->get("/poster/$poster")->body);
         self::assertStringContainsString('value="Neuer Verein" checked><span>Neuer Verein <i>AI</i></span>', $this->get("/poster/$unknown")->body);
-        self::assertStringContainsString('<summary>+ Veranstalter hinzufügen</summary>', $this->get("/poster/$unknown")->body);
+        self::assertStringContainsString('<summary>+ Auftraggeber hinzufügen</summary>', $this->get("/poster/$unknown")->body);
     }
 
     #[TestDox('AI suggestions arrive: the designer stays as it was')]
@@ -182,11 +182,11 @@ final class PosterCreditsAndDateTest extends WebTestCase
         [$a, $b, $other] = [self::givenPoster(['title' => 'Nacht']), self::givenPoster(['title' => 'Tag']), self::givenPoster(['title' => 'Fremd'])];
         $keyA = self::givenImage($a, 400, 500);
         $keyB = self::givenImage($b, 400, 500);
-        save_poster_organisers($a, ['SO36']);
-        save_poster_organisers($b, ['SO36', 'HAU']);
-        save_poster_organisers($other, ['HAU']);
+        save_poster_clients($a, ['SO36']);
+        save_poster_clients($b, ['SO36', 'HAU']);
+        save_poster_clients($other, ['HAU']);
 
-        $page = $this->get('/organisers/' . find_organiser_by_name('SO36')['id'])->body;
+        $page = $this->get('/clients/' . find_client_by_name('SO36')['id'])->body;
 
         self::assertStringContainsString('<h2>Plakate (2)</h2>', $page);
         self::assertStringContainsString('<a class="enlarge" href="/file/' . $keyA . '" title="Plakat groß zeigen"><img src="/file/' . $keyA . '"', $page);

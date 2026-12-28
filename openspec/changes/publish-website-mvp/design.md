@@ -55,14 +55,14 @@ rendered pages of a poster with known GPS, an unconfirmed tag and an AI text.
 | Kiez | `/de/kiez/{LOR code}` | `/en/kiez/{LOR code}` |
 | Ortsteil | `/de/stadtteil/{name}` | `/en/district/{name}` |
 | Designer (reserved) | `/de/gestaltung/{id}-{name}` | `/en/design/{id}-{name}` |
-| Organizer (reserved) | `/de/veranstalter/{id}-{name}` | `/en/organizer/{id}-{name}` |
+| Client (reserved) | `/de/auftraggeber/{id}-{name}` | `/en/client/{id}-{name}` |
 | About | `/de/ueber` | `/en/about` |
 | Feed (reserved) | `/de/feed` | `/en/feed` |
 | Legal | `/de/impressum`, `/de/datenschutz` | `/en/imprint`, `/en/privacy` |
 
 `{number}` is the running number of the entry; the title is not part of the address. Older pages of the stream and of
 lists use `?before={number}`. Names are written in small letters with hyphens and `ae`, `oe`, `ue`, `ss`.
-Reserved addresses are not built in this change; nothing else may use them. For designers and organizers the
+Reserved addresses are not built in this change; nothing else may use them. For designers and clients the
 number decides and the name only makes the address readable: after a rename, or with a wrong or missing name,
 the address redirects permanently to the current one.
 
@@ -124,7 +124,7 @@ the owner. A motif found after publishing can still be added. Until it is done, 
 To hide a single motif, the owner takes down only that motif; it stays in the series and its address leads
 there. Taking a public motif out of the series makes it an entry of its own, with a new number.
 
-Occasion, designers, venue and organiser belong to the campaign. They are copied to motifs that lack them, when
+Occasion, designers, venue and client belong to the campaign. They are copied to motifs that lack them, when
 posters are linked and when a motif is marked done for the first time, and are ordinary values from then on.
 Alternative: storing them once on the series; rejected because a motif can differ, and because every page and
 list would have to look in two places. Dates are not copied: motifs of one campaign often announce different days.

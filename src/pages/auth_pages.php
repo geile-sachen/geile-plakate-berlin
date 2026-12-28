@@ -170,7 +170,7 @@ function page_account(): void
         . '<form method="post" action="/account" class="stack">' . csrf_field() . '<input type="hidden" name="action" value="' . $name . '">'
         . '<label>' . e(t('account_current_password')) . '<input type="password" name="password" autocomplete="current-password" required></label>'
         . $fields . '<button>' . e($button) . '</button></form></details>';
-    $o = flash() . '<h1>' . e(t('account')) . '</h1><p class="meta">' . e($user['email']) . '</p>'
+    $o = flash() . '<p class="back-link"><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('account')) . '</h1><p class="meta">' . e($user['email']) . '</p>'
         . ($error !== '' ? '<p class="error" role="alert">' . e($error) . '</p>' : '')
         . $form('password', '<label>' . e(t('account_new_password')) . '<input type="password" name="new_password" autocomplete="new-password" minlength="12" required>'
             . '<small>' . e(t('setup_password_rule')) . ' ' . e(t('account_signs_out')) . '</small></label>'

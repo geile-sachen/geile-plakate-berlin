@@ -148,7 +148,7 @@ Poster pages SHALL provide title, image and description for previews in messenge
 - **THEN** the preview shows the poster image and title
 
 ### Requirement: About page
-The site SHALL have an About page in both languages that says what the site is, how posters are chosen, that showing a poster is not an endorsement of its message, and that misanthropic content is left out. The owner SHALL edit the text in the private area.
+The site SHALL have an About page in both languages that says what the site is, how posters are chosen, that showing a poster is not an endorsement of its message, and that misanthropic content is left out. It SHALL name the project that inspired the site, with a link. The owner SHALL edit the text in the private area.
 
 #### Scenario: Read about the site
 - **WHEN** a visitor on `/de/ueber` switches to English
