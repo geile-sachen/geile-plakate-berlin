@@ -32,7 +32,7 @@ The Collection SHALL show how many entries are in each state and SHALL list only
 - **THEN** only published posters are listed, and the numbers of all states stay visible
 
 ### Requirement: Search the Collection
-The owner SHALL be able to search by title, public number, venue, organiser, text on the poster, Kiez, Ortsteil and designer. Every word SHALL be found. Search, state and tags SHALL work together.
+The owner SHALL be able to search by title, public number, venue, client, text on the poster, Kiez, Ortsteil and designer. Every word SHALL be found. Search, state and tags SHALL work together.
 
 #### Scenario: Find by designer
 - **WHEN** the owner searches for a designer's name

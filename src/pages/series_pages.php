@@ -26,7 +26,7 @@ function page_series_define(): void
 /** @param list<string> $taken names from SHARED_FACTS */
 function series_saved(array $taken): string
 {
-    $names = ['occasion' => t('series_occasion'), 'designers' => t('designers'), 'venue' => t('field_venue'), 'organisers' => t('organisers')];
+    $names = ['occasion' => t('series_occasion'), 'designers' => t('designers'), 'venue' => t('field_venue'), 'clients' => t('clients')];
     return t('saved') . ($taken ? ' ' . t('series_taken', ['facts' => implode(', ', array_map(static fn($name) => $names[$name], $taken))]) : '');
 }
 

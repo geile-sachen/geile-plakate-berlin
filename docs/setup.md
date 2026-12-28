@@ -113,9 +113,9 @@ phone), create new recovery codes and sign out other devices.
   **Edit** opens the form, and rare actions are under **More actions**.
 - **Observations**: a few notes by the AI on what is striking about the design. They are never published. Below them you can write
   one sentence about the poster, in German and English; it is shown to visitors.
-- **Design** and **Organisers**: names appear as chips; untick one to remove it, add one with the **+** button. Known names are
-  offered while typing. An organiser the AI read is marked **AI** until **Done, next**.
-- **More > Design** and **More > Organisers**: change a name on all its posters, add up to five links, and see its posters.
+- **Design** and **Clients**: names appear as chips; untick one to remove it, add one with the **+** button. Known names are
+  offered while typing. A client the AI read is marked **AI** until **Done, next**.
+- **More > Taxonomy > Design** and **Clients**: change a name on all its posters, add up to five links, and see its posters.
 - **Date photographed**: filled from the photo. If the photo has no date, the field is empty; enter
   the date if you know it. An upload date is never published.
 - **Inbox > Make a series**: select posters whose motifs belong together, such as one campaign, and link
@@ -123,8 +123,8 @@ phone), create new recovery codes and sign out other devices.
   the series as one entry with its progress.
 - **Series** on a poster or in the Collection: **Add** a motif, **Move forward** changes the order, **Remove** takes it out. The website will show a series as one
   entry to browse through.
-  Motifs that lack them take over the occasion, designers, venue and organiser from each other.
-- **More > Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
+  Motifs that lack them take over the occasion, designers, venue and client from each other.
+- **More > Taxonomy > Vocabulary**: all families and tags with both names and how often they are used. Tap a tag to
   rename it, change its definition, retire it, or merge it into another tag.
 - **Vocabulary > Visible on the website**: the tag groups visitors will see. Hidden groups stay on
   the posters.

@@ -9,20 +9,20 @@ use GeilePlakate\Tests\Support\DatabaseTestCase;
 use PHPUnit\Framework\Attributes\TestDox;
 
 /** Spec: designer-credits, organisers (replace the tag group Absender) */
-final class OrganiserCreditsTest extends DatabaseTestCase
+final class ClientCreditsTest extends DatabaseTestCase
 {
     #[TestDox('Organisers are records: the same name on two posters is one organiser, shown to visitors')]
     public function testOrganisersAreRecords(): void
     {
         [$a, $b] = [self::givenPoster(), self::givenPoster()];
 
-        save_poster_organisers($a, ['HAU', ' Verein  Süd ']);
-        save_poster_organisers($b, ['hau']);
+        save_poster_clients($a, ['HAU', ' Verein  Süd ']);
+        save_poster_clients($b, ['hau']);
 
-        self::assertSame(['HAU', 'Verein Süd'], array_column(poster_organisers($a), 'name'));
-        self::assertSame(['HAU'], array_column(poster_organisers($b), 'name'));
+        self::assertSame(['HAU', 'Verein Süd'], array_column(poster_clients($a), 'name'));
+        self::assertSame(['HAU'], array_column(poster_clients($b), 'name'));
         self::assertSame(2, self::countRows('organisers'));
-        self::assertSame([['name' => 'HAU', 'url' => '', 'links' => []]], poster_public_facts(find_poster($b), 'de')['organisers']);
+        self::assertSame([['name' => 'HAU', 'url' => '', 'links' => []]], poster_public_facts(find_poster($b), 'de')['clients']);
         self::assertSame(0, self::countRows('designers'), 'designers are kept apart');
     }
 
@@ -34,10 +34,10 @@ final class OrganiserCreditsTest extends DatabaseTestCase
         $reviewed = self::givenPoster(['status' => 'tagged', 'reviewed_at' => gmdate('Y-m-d H:i:s')]);
         self::givenAiAnswer($reviewed, ['organiser' => 'SO36']);
 
-        self::assertSame(['SO36'], organiser_names($inbox));
-        self::assertSame([], organiser_names($reviewed), 'removed by the owner');
-        save_poster_organisers($inbox, ['Club SO36']);
-        self::assertSame(['Club SO36'], organiser_names($inbox));
+        self::assertSame(['SO36'], client_names($inbox));
+        self::assertSame([], client_names($reviewed), 'removed by the owner');
+        save_poster_clients($inbox, ['Club SO36']);
+        self::assertSame(['Club SO36'], client_names($inbox));
     }
 
     #[TestDox('Organisers typed in earlier become records, once')]
@@ -52,9 +52,9 @@ final class OrganiserCreditsTest extends DatabaseTestCase
             migrate();
         }
 
-        self::assertSame(['SO36'], array_column(poster_organisers($a), 'name'));
-        self::assertSame(['SO36'], array_column(poster_organisers($b), 'name'));
-        self::assertSame([], poster_organisers($none));
+        self::assertSame(['SO36'], array_column(poster_clients($a), 'name'));
+        self::assertSame(['SO36'], array_column(poster_clients($b), 'name'));
+        self::assertSame([], poster_clients($none));
         self::assertSame(1, self::countRows('organisers'));
     }
 
@@ -63,7 +63,7 @@ final class OrganiserCreditsTest extends DatabaseTestCase
     {
         $poster = self::givenPoster(['status' => 'tagged', 'reviewed_at' => gmdate('Y-m-d H:i:s')]);
         self::givenPoster(['status' => 'tagged', 'reviewed_at' => gmdate('Y-m-d H:i:s')]);
-        save_poster_organisers($poster, ['Plattenladen Nord']);
+        save_poster_clients($poster, ['Plattenladen Nord']);
 
         self::assertSame([$poster], array_map(intval(...), array_column(list_posters('tagged', [], 1, 'plattenladen'), 'id')));
     }

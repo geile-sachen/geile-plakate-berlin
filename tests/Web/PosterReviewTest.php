@@ -228,17 +228,17 @@ final class PosterReviewTest extends WebTestCase
         $poster = self::givenPoster(['ai_status' => 'done']);
         self::givenAiAnswer($poster, ['organiser' => 'SO36 <Kreuzberg>']);
 
-        self::assertStringContainsString('name="organisers[0]" value="SO36 &lt;Kreuzberg&gt;" checked>',
+        self::assertStringContainsString('name="clients[0]" value="SO36 &lt;Kreuzberg&gt;" checked>',
             $this->get("/poster/$poster")->body);
 
-        $this->post("/poster/$poster", ['csrf' => $csrf, 'organisers[1]' => 'HAU', 'done' => '1']);
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'clients[1]' => 'HAU', 'done' => '1']);
 
-        self::assertSame(['HAU'], array_column(poster_organisers($poster), 'name'));
-        $list = $this->get('/organisers')->body;
+        self::assertSame(['HAU'], array_column(poster_clients($poster), 'name'));
+        $list = $this->get('/clients')->body;
         self::assertStringContainsString('>HAU</a>', $list);
-        $id = (int)find_organiser_by_name('HAU')['id'];
-        $this->post("/organisers/$id", ['csrf' => $csrf, 'name' => 'HAU Hebbel am Ufer', 'links[0]' => 'hebbel-am-ufer.de']);
-        self::assertSame('https://hebbel-am-ufer.de', find_credit('organisers', $id)['url']);
+        $id = (int)find_client_by_name('HAU')['id'];
+        $this->post("/clients/$id", ['csrf' => $csrf, 'name' => 'HAU Hebbel am Ufer', 'links[0]' => 'hebbel-am-ufer.de']);
+        self::assertSame('https://hebbel-am-ufer.de', find_credit('clients', $id)['url']);
         self::assertStringContainsString('HAU Hebbel am Ufer', $this->get("/poster/$poster")->body);
     }
 
@@ -326,13 +326,13 @@ final class PosterReviewTest extends WebTestCase
         $poster = self::givenPoster();
         self::givenAiAnswer($poster, ['organiser' => 'S036']);
 
-        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_organiser' => 'S036', 'organisers[0]' => 'S036', 'organisers[1]' => '']);
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_client' => 'S036', 'clients[0]' => 'S036', 'clients[1]' => '']);
         self::givenAiAnswer($poster, ['organiser' => 'SO36']);
 
-        self::assertSame(['SO36'], organiser_names($poster));
+        self::assertSame(['SO36'], client_names($poster));
         self::assertSame(0, self::countRows('organisers'));
-        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_organiser' => 'SO36', 'organisers[0]' => 'SO36', 'done' => '1']);
-        self::assertSame(['SO36'], array_column(poster_organisers($poster), 'name'), 'a record with Done');
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_client' => 'SO36', 'clients[0]' => 'SO36', 'done' => '1']);
+        self::assertSame(['SO36'], array_column(poster_clients($poster), 'name'), 'a record with Done');
     }
 
     #[TestDox('Organiser read by the AI, unticked and saved: it does not come back, but another reading is offered')]
@@ -341,15 +341,15 @@ final class PosterReviewTest extends WebTestCase
         $csrf = $this->signedInOwner();
         $poster = self::givenPoster();
         self::givenAiAnswer($poster, ['organiser' => 'S036']);
-        self::assertStringContainsString('name="suggested_organiser" value="S036"', $this->get("/poster/$poster")->body);
+        self::assertStringContainsString('name="suggested_client" value="S036"', $this->get("/poster/$poster")->body);
 
-        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_organiser' => 'S036', 'organisers[1]' => '']);
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_client' => 'S036', 'clients[1]' => '']);
 
-        self::assertSame([], organiser_names($poster));
+        self::assertSame([], client_names($poster));
         self::givenAiAnswer($poster, ['organiser' => 's036']);
-        self::assertSame([], organiser_names($poster), 'read the same way again');
+        self::assertSame([], client_names($poster), 'read the same way again');
         self::givenAiAnswer($poster, ['organiser' => 'SO36']);
-        self::assertSame(['SO36'], organiser_names($poster));
+        self::assertSame(['SO36'], client_names($poster));
     }
 
     #[TestDox('Organiser corrected: the search finds the poster by the new name only')]
@@ -359,7 +359,7 @@ final class PosterReviewTest extends WebTestCase
         $poster = self::givenPoster();
         self::givenAiAnswer($poster, ['organiser' => 'S036']);
 
-        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_organiser' => 'S036', 'organisers[1]' => 'SO36', 'done' => '1']);
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'suggested_client' => 'S036', 'clients[1]' => 'SO36', 'done' => '1']);
 
         self::assertSame(1, count_posters('tagged', [], 'SO36'));
         self::assertSame(0, count_posters('tagged', [], 'S036'));
@@ -412,5 +412,47 @@ final class PosterReviewTest extends WebTestCase
         $this->post('/settings', ['csrf' => $csrf, 'ai_model' => 'test/other', 'ai_enabled' => '1', 'ai_monthly_limit' => '7,5']);
 
         self::assertSame(['test/other', '', '7.5'], [ai_model(), setting('ai_paused_model'), setting('ai_monthly_limit')]);
+    }
+
+    #[TestDox('Finished poster: a button asks the AI again; confirmed tags stay, then the form opens')]
+    public function testSuggestForAFinishedPoster(): void
+    {
+        $csrf = $this->signedInOwner();
+        save_setting('ai_enabled', '0');
+        $poster = self::givenPoster(['status' => 'tagged', 'reviewed_at' => gmdate('Y-m-d H:i:s'), 'title' => 'Nacht']);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
+
+        $page = $this->get("/poster/$poster")->body;
+        self::assertStringContainsString('<form method="post" action="/poster/' . $poster . '/suggest" id="suggest">', $page);
+        self::assertStringContainsString('data-busy="Schlage vor …">KI-Vorschläge anfordern</button>', $page);
+
+        $answer = $this->post("/poster/$poster/suggest", ['csrf' => $csrf]);
+
+        self::assertSame("/poster/$poster/edit", $answer->header('Location'));
+        self::assertTrue(poster_tag_state($poster)[self::tagId('occasion.music')]['confirmed']);
+        self::assertSame('tagged', find_poster($poster)['status']);
+        self::assertStringContainsString('KI-Vorschläge fehlgeschlagen', $this->get("/poster/$poster/edit")->body);
+        self::assertSame(405, $this->get("/poster/$poster/suggest")->status);
+        self::assertSame(400, $this->post("/poster/$poster/suggest", [])->status, 'without the form key');
+    }
+
+    #[TestDox('New AI suggestions for a finished poster: offered unticked, named at the top; a differing text can be taken over')]
+    public function testNewSuggestionsAsAnOffer(): void
+    {
+        $this->signedInOwner();
+        $poster = self::givenPoster(['status' => 'tagged', 'reviewed_at' => gmdate('Y-m-d H:i:s'), 'ai_status' => 'done', 'title' => 'Nacht']);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
+        self::givenTag($poster, 'type.grotesk', confirmed: false);
+        self::givenTag($poster, 'img.photo', confirmed: false);
+        self::givenAiAnswer($poster, ['title' => 'Nachtschicht']);
+
+        $page = $this->get("/poster/$poster/edit")->body;
+
+        self::assertStringContainsString('<p class="hint">Neue KI-Vorschläge in: Schriftart, Bildsprache. Antippen, um sie zu übernehmen.</p>', $page);
+        self::assertStringContainsString('value="' . self::tagId('type.grotesk') . '"><span>Serifenlos <i>AI</i>', $page, 'not ticked');
+        self::assertStringContainsString('value="' . self::tagId('occasion.music') . '" checked>', $page);
+        self::assertStringContainsString('<small>KI-Fassung: Nachtschicht <button type="button" class="link" data-take="title" data-text="Nachtschicht">Übernehmen</button></small>', $page);
+        self::assertStringContainsString(asset('take.js'), $page);
+        self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/take.js');
     }
 }

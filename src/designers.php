@@ -1,22 +1,23 @@
 <?php
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Designers and studios credited on posters, and organisers (spec: designer-credits).
-// Only the owner enters designers, never the AI. For organisers the AI's reading is a first suggestion.
+// Designers and studios credited on posters, and clients ("Auftraggeber": who commissioned the poster,
+// e.g. a club, shop or party; spec: designer-credits). Only the owner enters designers, never the AI.
+// For clients the AI's reading of the organiser printed on the poster is a first suggestion.
 
 declare(strict_types=1);
 
 const MAX_DESIGNERS = 10;
-/** Links per designer or organiser, e.g. website and Instagram. */
+/** Links per designer or client, e.g. website and Instagram. */
 const MAX_CREDIT_LINKS = 5;
 
 /**
- * Credited names: designers, and organisers (who put the poster up). Both work the same way,
- * each in its own tables.
+ * Credited names: designers, and clients. Both work the same way, each in its own tables. The tables of
+ * clients keep their first name, organisers.
  */
 const CREDIT_KINDS = [
     'designers' => ['table' => 'designers', 'link' => 'poster_designers', 'key' => 'designer_id'],
-    'organisers' => ['table' => 'organisers', 'link' => 'poster_organisers', 'key' => 'organiser_id'],
+    'clients' => ['table' => 'organisers', 'link' => 'poster_organisers', 'key' => 'organiser_id'],
 ];
 
 /** @return array{table: string, link: string, key: string} */
@@ -34,7 +35,7 @@ function poster_credits(string $kind, int $posterId): array
     return $st->fetchAll();
 }
 
-/** Posters a designer or organiser is credited on, newest photo first, with their image keys. */
+/** Posters a designer or client is credited on, newest photo first, with their image keys. */
 function credit_posters(string $kind, int $id): array
 {
     ['link' => $link, 'key' => $key] = credit_kind($kind);
@@ -140,13 +141,13 @@ function update_credit(string $kind, int $id, string $name, string|array $links)
     return null;
 }
 
-/** The links of a designer or organiser, stored one per line. @return list<string> */
+/** The links of a designer or client, stored one per line. @return list<string> */
 function credit_links(array $record): array
 {
     return array_values(array_filter(explode("\n", (string)$record['url']), static fn($l) => $l !== ''));
 }
 
-/** How visitors see a designer or organiser: name, first link and all links. */
+/** How visitors see a designer or client: name, first link and all links. */
 function public_credit(array $record): array
 {
     $links = credit_links($record);
@@ -156,53 +157,53 @@ function public_credit(array $record): array
 function poster_designers(int $posterId): array { return poster_credits('designers', $posterId); }
 function save_poster_designers(int $posterId, array $names): void { save_poster_credits('designers', $posterId, $names); }
 
-function poster_organisers(int $posterId): array { return poster_credits('organisers', $posterId); }
-function find_organiser_by_name(string $name): ?array { return find_credit_by_name('organisers', $name); }
-function save_poster_organisers(int $posterId, array $names): void { save_poster_credits('organisers', $posterId, $names); }
+function poster_clients(int $posterId): array { return poster_credits('clients', $posterId); }
+function find_client_by_name(string $name): ?array { return find_credit_by_name('clients', $name); }
+function save_poster_clients(int $posterId, array $names): void { save_poster_credits('clients', $posterId, $names); }
 
 /**
- * The organiser the AI read, to be confirmed by the owner: only for a poster without organisers
- * before its first review. A known organiser is offered under its own spelling.
+ * The client the AI read (the organiser printed on the poster), to be confirmed by the owner: only for a poster without clients
+ * before its first review. A known client is offered under its own spelling.
  */
-function organiser_suggestion(int $posterId): ?string
+function client_suggestion(int $posterId): ?string
 {
     $poster = find_poster($posterId);
-    if ($poster === null || $poster['reviewed_at'] !== null || poster_organisers($posterId)) {
+    if ($poster === null || $poster['reviewed_at'] !== null || poster_clients($posterId)) {
         return null;
     }
     $read = clean_designer_name((string)(ai_latest($posterId)['checked']['text']['organiser'] ?? ''));
-    $name = $read !== '' ? (find_organiser_by_name($read)['name'] ?? $read) : null;
+    $name = $read !== '' ? (find_client_by_name($read)['name'] ?? $read) : null;
     return $name !== null && mb_strtolower($name) !== mb_strtolower((string)($poster['organiser_rejected'] ?? '')) ? $name : null;
 }
 
 /**
- * Saves the organisers from the review form. $suggested is the AI's reading the form offered, or ''.
+ * Saves the clients from the review form. $suggested is the AI's reading the form offered, or ''.
  * Until the first "Done" it stays a suggestion while it is the only one ticked, so that a better
  * reading can replace it. Once unticked it is not offered again.
  */
-function save_reviewed_organisers(array $poster, array $names, string $suggested, bool $done): void
+function save_reviewed_clients(array $poster, array $names, string $suggested, bool $done): void
 {
     $id = (int)$poster['id'];
     $names = array_values(array_filter(array_map(static fn($n) => is_string($n) ? clean_designer_name($n) : '', $names), static fn($n) => $n !== ''));
     if ($poster['reviewed_at'] === null && $suggested !== '') {
-        if (!$done && $names === [$suggested] && !poster_organisers($id)) {
+        if (!$done && $names === [$suggested] && !poster_clients($id)) {
             return;
         }
         if (!in_array($suggested, $names, true)) {
             db()->prepare('UPDATE posters SET organiser_rejected = ? WHERE id = ?')->execute([clean_designer_name($suggested), $id]);
         }
     }
-    save_poster_organisers($id, $names);
+    save_poster_clients($id, $names);
 }
 
 /**
  * Organisers to show for a poster: its records, or the AI's suggestion.
  * @return list<string>
  */
-function organiser_names(int $posterId): array
+function client_names(int $posterId): array
 {
-    $suggestion = organiser_suggestion($posterId);
-    return $suggestion !== null ? [$suggestion] : array_column(poster_organisers($posterId), 'name');
+    $suggestion = client_suggestion($posterId);
+    return $suggestion !== null ? [$suggestion] : array_column(poster_clients($posterId), 'name');
 }
 
 /** An http(s) address, '' for none, or null when it is not one. "example.org" becomes "https://example.org". */

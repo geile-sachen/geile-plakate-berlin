@@ -45,7 +45,7 @@ function language_address(string $language, string $back): string
 
 /** Pages reached from the taxonomy or the settings, so the menu marks the right entry. */
 const AREAS = [
-    '/vocabulary' => ['/designers', '/organisers'],
+    '/vocabulary' => ['/designers', '/clients'],
     '/settings' => ['/account', '/backup', '/shortcut', '/design'],
 ];
 
@@ -74,7 +74,7 @@ function menu(string $here, string $area = ''): string
 function taxonomy_head(string $list): string
 {
     $o = '<h1>' . e(t('taxonomy')) . '</h1><nav class="chips states" aria-label="' . e(t('taxonomy')) . '">';
-    foreach (['vocabulary', 'designers', 'organisers'] as $each) {
+    foreach (['vocabulary', 'designers', 'clients'] as $each) {
         $o .= '<a class="chip" href="/' . $each . '"' . ($each === $list ? ' aria-current="page"' : '') . '><span>' . e(t($each)) . '</span></a>';
     }
     return $o . '</nav>';

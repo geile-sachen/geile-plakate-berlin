@@ -124,7 +124,7 @@ the owner. A motif found after publishing can still be added. Until it is done, 
 To hide a single motif, the owner takes down only that motif; it stays in the series and its address leads
 there. Taking a public motif out of the series makes it an entry of its own, with a new number.
 
-Occasion, designers, venue and organiser belong to the campaign. They are copied to motifs that lack them, when
+Occasion, designers, venue and client belong to the campaign. They are copied to motifs that lack them, when
 posters are linked and when a motif is marked done for the first time, and are ordinary values from then on.
 Alternative: storing them once on the series; rejected because a motif can differ, and because every page and
 list would have to look in two places. Dates are not copied: motifs of one campaign often announce different days.

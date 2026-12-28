@@ -14,11 +14,11 @@ The menu SHALL show Inbox and Collection, a button to upload, and "More" with ta
 - **THEN** the menu marks Inbox for an unfinished poster and Collection for a finished one
 
 ### Requirement: Taxonomy in one place
-Vocabulary, designers and organisers SHALL share one entry in the menu. Each of the three lists SHALL lead to the other two and show which one is open.
+Vocabulary, designers and clients SHALL share one entry in the menu. Each of the three lists SHALL lead to the other two and show which one is open.
 
 #### Scenario: Move within the taxonomy
 - **WHEN** the owner opens "Taxonomy" and then the list of designers
-- **THEN** the menu still marks "Taxonomy", and vocabulary and organisers are one tap away
+- **THEN** the menu still marks "Taxonomy", and vocabulary and clients are one tap away
 
 ### Requirement: Settings in one place
 Account, language, legal texts, backup, iPhone shortcut and building blocks SHALL be reached from the settings.

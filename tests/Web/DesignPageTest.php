@@ -61,7 +61,7 @@ final class DesignPageTest extends WebTestCase
     public function testTaxonomyLists(): void
     {
         $this->signedInOwner();
-        $lists = ['/vocabulary', '/designers', '/organisers'];
+        $lists = ['/vocabulary', '/designers', '/clients'];
         foreach ($lists as $path) {
             $page = $this->get($path)->body;
             self::assertStringContainsString('<h1>Taxonomie</h1>', $page);
@@ -83,7 +83,7 @@ final class DesignPageTest extends WebTestCase
         foreach (['/inbox', '/collection', '/upload', '/vocabulary', '/settings'] as $path) {
             self::assertSame([$path => 'page'], $marked($path));
         }
-        foreach (['/vocabulary/proposals', '/designers', '/organisers'] as $path) {
+        foreach (['/vocabulary/proposals', '/designers', '/clients'] as $path) {
             self::assertSame(['/vocabulary' => 'true'], $marked($path));
         }
         foreach (['/account', '/settings/site', '/backup', '/shortcut', '/design'] as $path) {
