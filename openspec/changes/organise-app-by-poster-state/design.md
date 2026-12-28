@@ -2,7 +2,7 @@
 
 `posters.status` is `inbox` or `tagged`; publication is in `is_public` and `public_no`. A series is one
 entry in the list of finished posters. The specs `poster-tagging`, `poster-series` and `admin-interface` are not
-archived yet. Where they say "Tagged" list, this change means the Collection.
+archived yet; they already say Collection.
 
 ## Decisions
 

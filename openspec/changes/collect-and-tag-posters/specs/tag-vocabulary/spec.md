@@ -13,12 +13,12 @@ Tags SHALL belong to one family. Families and tags SHALL each have a stable id, 
 - **WHEN** the owner opens the vocabulary page
 - **THEN** all families are listed with their tags, both names, definitions and how many posters use each tag
 
-### Requirement: First vocabulary from taxonomy draft 2
-The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. Loading SHALL not overwrite tags the owner already edited. Tags the file lists as retired, for example after a tag was split, SHALL be retired when the file is loaded again. Tags the file merges SHALL be merged, and tags SHALL follow the file into another family.
+### Requirement: Vocabulary file
+The app SHALL load the vocabulary in `data/vocabulary.json` on first setup and again whenever the file changes. Loading SHALL not overwrite tags the owner already edited. Tags the file lists as retired, for example after a tag was split, SHALL be retired when the file is loaded again. Tags the file merges SHALL be merged, and tags SHALL follow the file into another family.
 
 #### Scenario: First start
 - **WHEN** the app is set up with an empty database
-- **THEN** the 10 families and their tags of the current vocabulary, with one or two occasions per poster are available
+- **THEN** all families and tags of the file are available
 
 #### Scenario: A tag split in the seed file
 - **WHEN** a new version of the file replaces a tag with several narrower ones and lists the old one as retired
@@ -30,10 +30,10 @@ The app SHALL load taxonomy draft 2 as the starting vocabulary on first setup. L
 
 #### Scenario: A family dropped from the seed file
 - **WHEN** a new version of the file no longer has a family
-- **THEN** its tags are retired and hidden everywhere, also in the Tagged filter
+- **THEN** its tags are retired and hidden everywhere, also in the filter of the Collection; posters keep them for the record
 
 ### Requirement: Edit the vocabulary
-The owner SHALL be able to add tags, rename them in either language, change definitions, and retire tags. A retired tag SHALL stay on posters that have it but SHALL no longer be suggested or offered.
+The owner SHALL be able to add tags, rename them in either language, change definitions, and retire tags. A retired tag SHALL stay on posters that have it until the owner chooses a new tag of its family, but SHALL no longer be suggested or offered.
 
 #### Scenario: Rename
 - **WHEN** the owner renames a tag
@@ -45,7 +45,11 @@ The owner SHALL be able to add tags, rename them in either language, change defi
 
 #### Scenario: Retired tag still on posters
 - **WHEN** a retired tag is still confirmed on posters
-- **THEN** the Tagged filter offers it, marked as retired, and each poster's review names it so the owner can choose a new tag
+- **THEN** the filter of the Collection offers it, marked as retired, and each poster's review names it so the owner can choose a new tag
+
+#### Scenario: Saving something else
+- **WHEN** the owner changes only the title of a poster with a retired tag
+- **THEN** the retired tag is still there
 
 ### Requirement: Merge tags
 The owner SHALL be able to merge one tag into another. Every poster with the merged tag SHALL then carry the target tag once, and the merge SHALL be recorded.

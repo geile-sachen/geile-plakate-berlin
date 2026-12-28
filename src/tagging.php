@@ -57,7 +57,7 @@ function poster_text_value(array $poster, ?array $ai, string $field): string
 
 /**
  * Saves a review: the checked tags become confirmed, the rest of the AI
- * suggestions are dropped. $done moves the poster to Tagged and fixes all
+ * suggestions are dropped. $done moves the poster to the Collection and fixes all
  * texts as the owner's version, so a later AI run cannot change them. Before
  * that, only text that differs from the AI version is stored.
  *

@@ -154,14 +154,9 @@ function public_credit(array $record): array
 }
 
 function poster_designers(int $posterId): array { return poster_credits('designers', $posterId); }
-function list_designers(): array { return list_credits('designers'); }
-function find_designer(int $id): ?array { return find_credit('designers', $id); }
-function find_designer_by_name(string $name): ?array { return find_credit_by_name('designers', $name); }
 function save_poster_designers(int $posterId, array $names): void { save_poster_credits('designers', $posterId, $names); }
-function update_designer(int $id, string $name, string|array $links): ?string { return update_credit('designers', $id, $name, $links); }
 
 function poster_organisers(int $posterId): array { return poster_credits('organisers', $posterId); }
-function find_organiser(int $id): ?array { return find_credit('organisers', $id); }
 function find_organiser_by_name(string $name): ?array { return find_credit_by_name('organisers', $name); }
 function save_poster_organisers(int $posterId, array $names): void { save_poster_credits('organisers', $posterId, $names); }
 

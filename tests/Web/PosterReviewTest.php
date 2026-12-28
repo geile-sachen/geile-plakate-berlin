@@ -238,7 +238,7 @@ final class PosterReviewTest extends WebTestCase
         self::assertStringContainsString('>HAU</a>', $list);
         $id = (int)find_organiser_by_name('HAU')['id'];
         $this->post("/organisers/$id", ['csrf' => $csrf, 'name' => 'HAU Hebbel am Ufer', 'links[0]' => 'hebbel-am-ufer.de']);
-        self::assertSame('https://hebbel-am-ufer.de', find_organiser($id)['url']);
+        self::assertSame('https://hebbel-am-ufer.de', find_credit('organisers', $id)['url']);
         self::assertStringContainsString('HAU Hebbel am Ufer', $this->get("/poster/$poster")->body);
     }
 

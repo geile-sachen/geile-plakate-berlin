@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: Menu follows the poster
-The menu SHALL show Inbox and Collection, a button to upload, and "More" with vocabulary, designers, settings, account, language and sign-out.
+The menu SHALL show Inbox and Collection, a button to upload, and "More" with vocabulary, designers, organisers, settings, account, language and sign-out.
 
 #### Scenario: What is where
 - **WHEN** the owner opens the Inbox
-- **THEN** Inbox, Collection and upload are visible at once, and vocabulary and designers are under "More"
+- **THEN** Inbox, Collection and upload are visible at once, and vocabulary, designers and organisers are under "More"
 
 #### Scenario: On the page of a poster
 - **WHEN** the owner opens a poster

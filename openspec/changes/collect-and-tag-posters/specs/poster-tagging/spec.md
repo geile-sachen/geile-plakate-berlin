@@ -10,8 +10,8 @@ Lets the owner review each poster, settle its tags and text, and find posters ag
 The owner SHALL see per poster: the photo, AI suggestions per family, confirmed tags, the text fields and the place, and SHALL be able to confirm or remove each suggestion and add any active tag.
 
 #### Scenario: Accept all suggestions
-- **WHEN** the owner chooses "Accept all suggestions" and then "Done"
-- **THEN** all suggested tags become confirmed tags and the poster moves to Tagged
+- **WHEN** the owner changes nothing and chooses "Done"
+- **THEN** all suggested tags become confirmed tags and the poster moves to the Collection
 
 #### Scenario: Correct one tag
 - **WHEN** the owner removes a suggested tag and picks another one from the same family
@@ -66,7 +66,7 @@ Family rules SHALL be shown as hints. A poster that breaks a rule (for example n
 - **THEN** it is saved and shown with a "missing occasion" hint
 
 ### Requirement: Text fields are editable
-Title, dates, venue, organiser, languages, poster text and alt text SHALL be editable. When a poster is marked done, all of them SHALL be fixed as the owner's version, also those left unchanged or empty. Before that, unchanged fields SHALL follow the latest AI suggestions. Where the AI version differs, it SHALL be shown for comparison.
+Title, dates, venue, languages, poster text and alt text SHALL be editable. When a poster is marked done, all of them SHALL be fixed as the owner's version, also those left unchanged or empty. Before that, unchanged fields SHALL follow the latest AI suggestions. Where the AI version differs, it SHALL be shown for comparison.
 
 #### Scenario: Fix a misread word
 - **WHEN** the owner corrects the poster text
@@ -103,7 +103,7 @@ The review page SHALL show the AI's 4 to 5 observations about the poster's desig
 - **THEN** it is stored in that language and shown with the poster; an empty field means no sentence
 
 ### Requirement: Poster lists and filter
-The app SHALL list posters as Inbox (not reviewed) and Tagged, newest first, and SHALL filter by one or more tags. Long lists SHALL be split into pages, with the full number of posters in the heading.
+The app SHALL list posters that are not reviewed in the Inbox and finished ones in the Collection (spec `poster-collection`), newest first, and SHALL filter the Collection by one or more tags. Long lists SHALL be split into pages, with the full number of posters in the heading.
 
 #### Scenario: Filter by tag
 - **WHEN** the owner filters by "grotesk" and "two-colour"

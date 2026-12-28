@@ -57,9 +57,9 @@ Linked posters SHALL take over approved facts that belong to the campaign from e
 - **THEN** the field stays empty
 
 ### Requirement: One entry for the owner
-The Tagged list SHALL show a series as one entry with the number of motifs and how many are done or published, as soon as one motif is done. In the Inbox each motif SHALL stay a poster of its own, because it is tagged by itself.
+The Collection SHALL show a series as one entry with the number of motifs and how many are done or published, as soon as one motif is done. In the Inbox each motif SHALL stay a poster of its own, because it is tagged by itself.
 
-#### Scenario: Series in the Tagged list
+#### Scenario: Series in the Collection
 - **WHEN** two of three motifs are done
 - **THEN** the list shows the series once, with "3 motifs, 2 done", and it opens the page with all motifs
 

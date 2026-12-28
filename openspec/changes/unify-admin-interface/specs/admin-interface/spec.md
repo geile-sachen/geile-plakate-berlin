@@ -39,5 +39,5 @@ The language switch SHALL be in the menu under "More", and at the bottom of page
 The menu SHALL mark the page that is open.
 
 #### Scenario: Where am I
-- **WHEN** the owner opens Inbox, Tagged, Upload, Vocabulary, Settings or Account
+- **WHEN** the owner opens Inbox, Collection, Upload, Vocabulary, Settings or Account
 - **THEN** exactly this entry is marked in the menu

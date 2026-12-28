@@ -86,17 +86,17 @@ final class PosterCreditsAndDateTest extends WebTestCase
     {
         $csrf = $this->signedInOwner();
         save_poster_designers(self::givenPoster(), ['Zora Beispil']);
-        $id = (int)find_designer_by_name('Zora Beispil')['id'];
+        $id = (int)find_credit_by_name('designers', 'Zora Beispil')['id'];
 
         self::assertStringContainsString("/designers/$id", $this->get('/designers')->body);
         $refused = $this->post("/designers/$id", ['csrf' => $csrf, 'name' => 'Zora Beispiel', 'links[0]' => 'example.org', 'links[1]' => 'javascript:alert(1)']);
         self::assertSame(422, $refused->status);
         self::assertStringContainsString('role="alert"', $refused->body);
-        self::assertSame('', find_designer($id)['url'], 'nothing is saved');
+        self::assertSame('', find_credit('designers', $id)['url'], 'nothing is saved');
         $this->post("/designers/$id", ['csrf' => $csrf, 'name' => 'Zora Beispiel', 'links[0]' => 'https://example.org', 'links[1]' => '', 'links[2]' => 'instagram.com/zora']);
 
-        self::assertSame('Zora Beispiel', find_designer($id)['name']);
-        self::assertSame(['https://example.org', 'https://instagram.com/zora'], credit_links(find_designer($id)));
+        self::assertSame('Zora Beispiel', find_credit('designers', $id)['name']);
+        self::assertSame(['https://example.org', 'https://instagram.com/zora'], credit_links(find_credit('designers', $id)));
         $form = $this->get("/designers/$id")->body;
         self::assertStringContainsString('name="links[1]" inputmode="url" maxlength="500" value="https://instagram.com/zora"', $form);
         self::assertStringContainsString('name="links[2]" inputmode="url" maxlength="500" value=""', $form, 'one empty field for another link');
@@ -204,7 +204,7 @@ final class PosterCreditsAndDateTest extends WebTestCase
         self::givenImage($poster, 400, 500);
         save_poster_designers($poster, ['Zora Beispiel']);
 
-        $page = $this->get('/designers/' . find_designer_by_name('Zora Beispiel')['id'])->body;
+        $page = $this->get('/designers/' . find_credit_by_name('designers', 'Zora Beispiel')['id'])->body;
 
         self::assertStringContainsString('<h2>Plakate (1)</h2>', $page);
         self::assertStringContainsString('<a href="/poster/' . $poster . '">Nacht</a>', $page);

@@ -14,7 +14,7 @@ grows and the vocabulary can be tested on real posters before anything is publis
 - Upload from the phone or computer: pick several photos at once. Each lands in an **Inbox**.
   The full-size original is kept privately; a cleaned copy (resized, metadata removed) is made for
   viewing and for the AI (ADR-0004).
-- The tag vocabulary (taxonomy draft 2: families, tags with German and English names and short
+- The tag vocabulary (families, tags with German and English names and short
   definitions) is loaded into the app and can be edited there: rename, add, retire, merge (ADR-0005).
 - For every new photo the app asks the AI model for tag suggestions, the poster text, title, dates,
   venue, organiser, languages and a draft alt text. The model is a setting; the first choice is

@@ -34,7 +34,7 @@ final class DesignerCreditsTest extends DatabaseTestCase
         save_poster_designers($poster, ['', 'Studio Muster']);
 
         self::assertSame(['Studio Muster'], self::credits($poster));
-        self::assertNull(find_designer_by_name('Zora Beispiel'), 'a record without posters and link is removed');
+        self::assertNull(find_credit_by_name('designers', 'Zora Beispiel'), 'a record without posters and link is removed');
     }
 
     #[TestDox('Remove a designer who has a link: the record stays')]
@@ -42,12 +42,12 @@ final class DesignerCreditsTest extends DatabaseTestCase
     {
         $poster = self::givenPoster();
         save_poster_designers($poster, ['Zora Beispiel']);
-        update_designer((int)find_designer_by_name('Zora Beispiel')['id'], 'Zora Beispiel', 'https://example.org');
+        update_credit('designers', (int)find_credit_by_name('designers', 'Zora Beispiel')['id'], 'Zora Beispiel', 'https://example.org');
 
         save_poster_designers($poster, []);
 
         self::assertSame([], self::credits($poster));
-        self::assertNotNull(find_designer_by_name('Zora Beispiel'));
+        self::assertNotNull(find_credit_by_name('designers', 'Zora Beispiel'));
     }
 
     #[TestDox('Known name: the existing designer is credited, accents make a difference')]
@@ -74,7 +74,7 @@ final class DesignerCreditsTest extends DatabaseTestCase
         save_poster_designers($poster, ['Zora Beispiel']);
 
         self::assertSame([['name' => 'Zora Beispiel', 'url' => '', 'links' => []]], poster_public_facts(find_poster($poster), 'de')['designers']);
-        update_designer((int)find_designer_by_name('Zora Beispiel')['id'], 'Zora Beispiel', ['zora.example', 'instagram.com/zora']);
+        update_credit('designers', (int)find_credit_by_name('designers', 'Zora Beispiel')['id'], 'Zora Beispiel', ['zora.example', 'instagram.com/zora']);
         self::assertSame([['name' => 'Zora Beispiel', 'url' => 'https://zora.example', 'links' => ['https://zora.example', 'https://instagram.com/zora']]],
             poster_public_facts(find_poster($poster), 'de')['designers'], 'url is the first link');
     }
@@ -87,7 +87,7 @@ final class DesignerCreditsTest extends DatabaseTestCase
             save_poster_designers($poster, ['Zora Beispil']);
         }
 
-        self::assertNull(update_designer((int)find_designer_by_name('Zora Beispil')['id'], 'Zora Beispiel', 'example.org/zora'));
+        self::assertNull(update_credit('designers', (int)find_credit_by_name('designers', 'Zora Beispil')['id'], 'Zora Beispiel', 'example.org/zora'));
 
         foreach ($posters as $poster) {
             self::assertSame(['Zora Beispiel'], self::credits($poster));
@@ -101,7 +101,7 @@ final class DesignerCreditsTest extends DatabaseTestCase
         $poster = self::givenPoster();
         save_poster_designers($poster, ['Zora Beispiel', 'Studio Muster']);
 
-        self::assertNotNull(update_designer((int)find_designer_by_name('Studio Muster')['id'], 'zora beispiel', ''));
+        self::assertNotNull(update_credit('designers', (int)find_credit_by_name('designers', 'Studio Muster')['id'], 'zora beispiel', ''));
 
         self::assertSame(['Zora Beispiel', 'Studio Muster'], self::credits($poster));
     }
@@ -111,11 +111,11 @@ final class DesignerCreditsTest extends DatabaseTestCase
     public function testUnsafeLink(string $link): void
     {
         save_poster_designers(self::givenPoster(), ['Zora Beispiel']);
-        $id = (int)find_designer_by_name('Zora Beispiel')['id'];
+        $id = (int)find_credit_by_name('designers', 'Zora Beispiel')['id'];
 
-        self::assertNotNull(update_designer($id, 'Zora Beispiel', $link));
+        self::assertNotNull(update_credit('designers', $id, 'Zora Beispiel', $link));
 
-        self::assertSame('', find_designer($id)['url']);
+        self::assertSame('', find_credit('designers', $id)['url']);
     }
 
     /** @return list<array{string}> */

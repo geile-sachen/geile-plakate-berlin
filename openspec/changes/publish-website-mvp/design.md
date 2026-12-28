@@ -105,11 +105,11 @@ first image of a series loads at once. Captions can later use the same order for
 Alternative: one record with several images; rejected because motifs differ in tags, place, date and
 sometimes designer, and each needs an address that can be shared.
 
-The existing tag "Serie" describes several copies hanging side by side in one photo. It is unrelated, and
-its name is looked at again when tag names are simplified.
+The former tag "Serie" (several copies side by side in one photo) was unrelated. It was retired with the
+vocabulary of 2026-12-27.
 
 ### Visible tag families
-`families.is_public`, set to 1 at the start for `occasion`, `typography`, `imagery` and `style`: by the
+`families.is_public`, set to 1 at the start for `occasion`, `typography` and `imagery`: by the
 migration in an existing database, by the vocabulary seed when it adds a family to a new one. The seed
 never changes the column of a family that exists, so the owner's choice survives updates.
 
