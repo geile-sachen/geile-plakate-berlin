@@ -378,4 +378,39 @@ final class PosterReviewTest extends WebTestCase
         $answer = json_encode(['occasion' => ['occasion.music'], 'title' => 'Sommerfest', 'venue' => 'Kanal']);
         self::assertNull(ai_suggest($poster, static fn() => ['raw' => $answer, 'ms' => 1, 'http' => 200, 'cost' => 0.01]));
     }
+
+    #[TestDox('Finished without an occasion: it is saved, and the form points to the group')]
+    public function testMissingOccasion(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'done' => '1']);
+
+        self::assertSame('tagged', find_poster($poster)['status']);
+        self::assertSame(1, preg_match('~<p class="hint">[^<]*Anlass~', $this->get("/poster/$poster/edit")->body));
+    }
+
+    #[TestDox('Tag edited on its page: the new names are saved')]
+    public function testEditTag(): void
+    {
+        $csrf = $this->signedInOwner();
+        $tag = self::tagId('occasion.music');
+
+        $this->post("/vocabulary/tag/$tag", ['csrf' => $csrf, 'name_de' => 'Konzerte', 'name_en' => 'Gigs', 'definition' => 'Livemusik']);
+
+        self::assertSame(['Konzerte', 'Gigs', 'Livemusik', null],
+            array_values(array_intersect_key(find_tag($tag), array_flip(['name_de', 'name_en', 'definition', 'retired_at']))));
+    }
+
+    #[TestDox('Another AI model chosen in the settings: it is used from then on, a pause ends')]
+    public function testChooseModel(): void
+    {
+        $csrf = $this->signedInOwner();
+        save_setting('ai_paused_model', ai_model());
+
+        $this->post('/settings', ['csrf' => $csrf, 'ai_model' => 'test/other', 'ai_enabled' => '1', 'ai_monthly_limit' => '7,5']);
+
+        self::assertSame(['test/other', '', '7.5'], [ai_model(), setting('ai_paused_model'), setting('ai_monthly_limit')]);
+    }
 }

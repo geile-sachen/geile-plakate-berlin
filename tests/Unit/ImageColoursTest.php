@@ -65,4 +65,22 @@ final class ImageColoursTest extends TestCase
         }
         return str_pad('', 128, "\0") . $table . $data;
     }
+
+    #[TestDox('Phone held upright: the copy is turned the way the photo was taken')]
+    public function testOrientation(): void
+    {
+        $image = imagecreatetruecolor(80, 40);
+        ob_start();
+        imagejpeg($image);
+        $jpeg = (string)ob_get_clean();
+        // A minimal EXIF block with the one entry Orientation (0x0112) = 6.
+        $exif = "Exif\0\0MM\0*" . pack('NnnnNnnN', 8, 1, 0x0112, 3, 1, 6, 0, 0);
+        $file = tempnam(sys_get_temp_dir(), 'gp');
+        file_put_contents($file, substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2));
+
+        $upright = gd_load($file, 'image/jpeg', 100);
+        unlink($file);
+
+        self::assertSame([40, 80], [imagesx($upright), imagesy($upright)]);
+    }
 }

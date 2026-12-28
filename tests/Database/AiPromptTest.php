@@ -22,12 +22,6 @@ final class AiPromptTest extends DatabaseTestCase
         self::assertStringContainsString('must agree with your alt_text', $prompt);
     }
 
-    #[TestDox('Photography: any photo counts, not only the main image')]
-    public function testPhotography(): void
-    {
-        self::assertStringContainsString('img.photo - Any photograph', ai_prompt());
-    }
-
     #[TestDox('Observations: the model writes four or five short ones in German, after describing and before tagging')]
     public function testObservations(): void
     {

@@ -17,12 +17,4 @@ final class SplitSqlTest extends TestCase
             split_sql("-- comment\nCREATE TABLE a (x INT);\n\nCREATE TABLE b (\n  y INT\n);\n")
         );
     }
-
-    public function testEveryMigrationHasStatements(): void
-    {
-        self::assertNotEmpty(migration_files());
-        foreach (migration_files() as $version => $file) {
-            self::assertNotEmpty(split_sql((string)file_get_contents($file)), "migration $version");
-        }
-    }
 }

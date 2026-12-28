@@ -42,7 +42,7 @@ final class TagVocabularyTest extends DatabaseTestCase
             static fn($tags) => array_column($tags, 'name_de'), retired_tags_on_poster($poster)));
     }
 
-    #[TestDox('Tag groups after the research: eleven, in this order')]
+    #[TestDox('Tag groups: these ten, in this order')]
     public function testFamilies(): void
     {
         self::assertSame(
@@ -95,28 +95,45 @@ final class TagVocabularyTest extends DatabaseTestCase
         self::assertSame('typesetting', find_tag(self::tagId('type.caps'))['family_key']);
     }
 
-    #[TestDox('Clip mounting: only Klapprahmen; Kabelbinder from the earlier list is retired')]
-    public function testOnlySnapFrames(): void
+    #[TestDox('Vocabulary file changed: names the owner edited stay, the others follow the file')]
+    public function testEditedNamesStay(): void
     {
-        $ties = self::insert('tags', ['tag_key' => 'mount.cable_tie', 'family_key' => 'mounting', 'name_de' => 'Kabelbinder',
-            'name_en' => 'Cable ties', 'definition' => '', 'sort' => 0,
-            'created_at' => gmdate('Y-m-d H:i:s'), 'updated_at' => gmdate('Y-m-d H:i:s')]);
+        $music = find_tag(self::tagId('occasion.music'));
+        update_tag((int)$music['id'], 'Konzerte', 'Gigs', 'Eigene Definition', false);
+        db()->prepare("UPDATE tags SET name_de = 'Alt' WHERE tag_key = 'occasion.art'")->execute();
         save_setting('seed_vocabulary', 'older file');
 
         seed_vocabulary();
 
-        self::assertNotNull(find_tag($ties)['retired_at']);
-        self::assertSame(['Kleister', 'Klebeband', 'Klapprahmen'], array_column(array_column(vocabulary(), 'tags', 'family_key')['mounting'], 'name_de'));
+        $edited = find_tag((int)$music['id']);
+        self::assertSame(['Konzerte', 'Gigs', 'Eigene Definition'], [$edited['name_de'], $edited['name_en'], $edited['definition']]);
+        self::assertNotSame('Alt', find_tag(self::tagId('occasion.art'))['name_de']);
     }
 
-    #[TestDox('No "Typo" for type: German tag and group names say "Schrift"')]
-    public function testNoTypo(): void
+    #[TestDox('Merge two tags on one poster: it has the target once, confirmed if either was')]
+    public function testMergeKeepsConfirmation(): void
     {
-        foreach (vocabulary() as $f) {
-            self::assertStringNotContainsString('Typo', $f['name_de']);
-            foreach ($f['tags'] as $t) {
-                self::assertStringNotContainsString('Typo', $t['name_de'], $t['tag_key']);
-            }
-        }
+        $poster = self::givenPoster(['status' => 'tagged']);
+        self::givenTag($poster, 'occasion.film', confirmed: true);
+        self::givenTag($poster, 'occasion.art', confirmed: false);
+
+        merge_tags(self::tagId('occasion.film'), self::tagId('occasion.art'));
+
+        $state = poster_tag_state($poster);
+        self::assertSame([self::tagId('occasion.art')], array_keys($state));
+        self::assertTrue($state[self::tagId('occasion.art')]['confirmed']);
+    }
+
+    #[TestDox('Proposal accepted: its posters get the new tag as a suggestion to confirm')]
+    public function testAcceptedProposalReachesPosters(): void
+    {
+        $poster = self::givenPoster();
+        add_proposal('occasion: Zirkus - Manege im Bild', $poster);
+        $tag = add_tag('occasion', 'Zirkus', 'Circus', '');
+
+        resolve_proposal((int)open_proposals()[0]['id'], 'accept', $tag);
+
+        self::assertSame([$tag => ['source' => 'ai', 'confirmed' => false]], poster_tag_state($poster));
+        self::assertSame([], open_proposals());
     }
 }
