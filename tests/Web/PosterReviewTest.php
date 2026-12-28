@@ -403,17 +403,6 @@ final class PosterReviewTest extends WebTestCase
             array_values(array_intersect_key(find_tag($tag), array_flip(['name_de', 'name_en', 'definition', 'retired_at']))));
     }
 
-    #[TestDox('Another AI model chosen in the settings: it is used from then on, a pause ends')]
-    public function testChooseModel(): void
-    {
-        $csrf = $this->signedInOwner();
-        save_setting('ai_paused_model', ai_model());
-
-        $this->post('/settings', ['csrf' => $csrf, 'ai_model' => 'test/other', 'ai_enabled' => '1', 'ai_monthly_limit' => '7,5']);
-
-        self::assertSame(['test/other', '', '7.5'], [ai_model(), setting('ai_paused_model'), setting('ai_monthly_limit')]);
-    }
-
     #[TestDox('Finished poster: a button asks the AI again; confirmed tags stay, then the form opens')]
     public function testSuggestForAFinishedPoster(): void
     {

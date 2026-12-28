@@ -53,6 +53,7 @@ $routes = [
     '/vocabulary/cleanup' => 'page_tag_cleanup',
     '/vocabulary/proposals' => 'page_proposals',
     '/settings' => 'page_settings',
+    '/settings/ai' => 'page_ai_settings',
     '/settings/site' => 'page_site_settings',
     '/settings/log' => 'page_error_log',
     '/designers' => 'page_designers',

@@ -1,7 +1,7 @@
 <?php
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Poster review screen, vocabulary, proposals, settings.
+// Poster review screen, vocabulary, proposals.
 
 declare(strict_types=1);
 
@@ -484,47 +484,4 @@ function page_proposals(): void
             . '<input type="hidden" name="action" value="reject"><button class="link">' . e(t('proposal_reject')) . '</button></form></section>';
     }
     page(t('proposals'), $o);
-}
-
-function page_settings(): void
-{
-    require_login();
-    if (is_post()) {
-        require_csrf();
-        $model = trim((string)($_POST['ai_model'] ?? ''));
-        if (preg_match('~^[a-z0-9._-]+/[a-z0-9._:-]+$~i', $model)) {
-            if ($model !== ai_model()) {
-                save_setting('ai_paused_model', '');
-            }
-            save_setting('ai_model', $model);
-        }
-        save_setting('ai_enabled', isset($_POST['ai_enabled']) ? '1' : '0');
-        $limit = (float)str_replace(',', '.', (string)($_POST['ai_monthly_limit'] ?? AI_DEFAULT_MONTHLY_LIMIT));
-        save_setting('ai_monthly_limit', (string)max(0, min(1000, $limit)));
-        if (isset($_POST['ai_enabled'])) {
-            db()->exec("UPDATE posters SET ai_status = 'waiting', ai_tries = 0, ai_next_try_at = NULL
-                WHERE ai_status = 'off' AND status = 'inbox'");
-        }
-        flash(t('saved'));
-        redirect('/settings');
-    }
-    $blocked = ai_blocked_reason();
-    $o = flash() . '<h1>' . e(t('settings')) . '</h1>'
-        . '<p class="actions"><a class="button secondary small" href="/account">' . e(t('account')) . '</a>'
-        . ' <a class="button secondary small" href="/settings/site">' . e(t('website')) . '</a> <a class="button secondary small" href="/backup">' . e(t('backup')) . '</a>'
-        . ' <a class="button secondary small" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary small" href="/design">' . e(t('design')) . '</a>'
-        . ' <a class="button secondary small" href="/settings/log">' . e(t('error_log')) . '</a></p>'
-        . '<h2>' . e(t('language')) . '</h2><div class="chips states">';
-    foreach (LANGUAGES as $code => $name) {
-        $o .= '<a class="chip" href="' . language_address($code, '/settings') . '" lang="' . $code . '"' . ($code === lang() ? ' aria-current="true"' : '') . '><span>' . $name . '</span></a>';
-    }
-    $o .= '</div><h2>' . e(t('ai_suggestions')) . '</h2><form method="post" class="stack">' . csrf_field()
-        . '<label class="check"><input type="checkbox" name="ai_enabled" value="1"' . (setting('ai_enabled', '1') === '1' ? ' checked' : '') . '> '
-        . e(t('ai_enabled')) . '</label>'
-        . '<label>' . e(t('ai_model')) . '<input name="ai_model" value="' . e(ai_model()) . '" required><small>' . e(t('ai_model_hint')) . '</small></label>'
-        . '<label>' . e(t('ai_limit')) . '<input name="ai_monthly_limit" inputmode="decimal" value="' . e(setting('ai_monthly_limit', AI_DEFAULT_MONTHLY_LIMIT)) . '"></label>'
-        . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
-        . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
-        . '<button>' . e(t('save')) . '</button></form>';
-    page(t('settings'), $o);
 }
