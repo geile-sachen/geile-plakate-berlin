@@ -20,7 +20,7 @@
   document.documentElement.classList.add('splashing');
   const words = [...document.querySelectorAll('.frame .name span')];
   const marks = [...splash.querySelectorAll('.card span')];
-  const rest = [...document.querySelectorAll('nav.frame, .frame .beta')];
+  const rest = [...document.querySelectorAll('.frame nav, .frame .beta')];
   let targets = [];
   let starts = [];
   let sizes = [];
@@ -30,6 +30,12 @@
     queued = false;
     const p = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.6)));
     const k = 1 - p * p * (3 - 2 * p);
+    if (k === 0) {
+      // Arrived: the frame places the words again, so they move with it when the footer pushes it up.
+      words.forEach((word) => { word.style.transform = ''; word.style.fontSize = ''; });
+      rest.forEach((el) => { el.style.opacity = ''; });
+      return;
+    }
     words.forEach((word, i) => {
       const from = starts[i];
       const to = targets[i];
