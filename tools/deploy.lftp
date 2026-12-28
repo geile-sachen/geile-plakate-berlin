@@ -8,7 +8,7 @@ set xfer:temp-file-name .in.*
 
 # 1. Upload what is missing or has another size, then all files that changed
 #    according to git (made by tools/changed-files.sh), and the configuration.
-mirror --reverse --overwrite --ignore-time --verbose --no-perms --parallel=2 --exclude "^REVISION$" build/ ./
+mirror --reverse --overwrite --ignore-time --verbose --no-perms --parallel=2 --exclude "^(REVISION|VERSION)$" build/ ./
 source changed.lftp
 put build/config/config.php -o config/config.php
 
@@ -22,5 +22,7 @@ mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclu
 mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/migrations/ ./migrations/
 mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/data/ ./data/
 
-# 3. Last: the revision, which says that the deploy is complete.
+# 3. Last: the version that the app shows, and the revision. They say that the
+#    deploy is complete.
+put build/VERSION -o VERSION
 put build/REVISION -o REVISION

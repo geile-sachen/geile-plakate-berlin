@@ -5,6 +5,7 @@
 - [x] 1.3 Tests, then the overview page (scenarios "Look at everything at once", "A stranger opens the overview")
 - [x] 1.4 Tests, then the language switch in the menu (scenario "Switch the language")
 - [x] 1.5 Tests, then pulling down to refresh (scenario "Answer to a form"); the gesture itself checked by hand in Chromium
+- [x] 1.6 Tests, then version and reload under "More" (scenarios "See the version", "Load the page again"); the order of the upload is in `tools/deploy.lftp`
 
 ## 2. Manual checks
 

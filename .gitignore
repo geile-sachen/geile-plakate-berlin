@@ -2,5 +2,6 @@
 /var/*
 !/var/.htaccess
 /REVISION
+/VERSION
 /vendor/
 /.phpunit.cache/

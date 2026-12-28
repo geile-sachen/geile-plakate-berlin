@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: Menu follows the poster
-The menu SHALL show Inbox and Collection, a button to upload, and "More" with taxonomy, settings and sign-out.
+The menu SHALL show Inbox and Collection, a button to upload, and "More" with taxonomy, settings, reload, sign-out and the version.
 
 #### Scenario: What is where
 - **WHEN** the owner opens the Inbox
-- **THEN** Inbox, Collection and upload are visible at once, and taxonomy, settings and sign-out are under "More"
+- **THEN** Inbox, Collection and upload are visible at once, and taxonomy, settings, reload, sign-out and the version are under "More"
 
 #### Scenario: On the page of a poster
 - **WHEN** the owner opens a poster
