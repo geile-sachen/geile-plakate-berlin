@@ -264,8 +264,8 @@ function page_vocabulary(): void
         redirect('/vocabulary');
     }
     $proposals = count(open_proposals());
-    $o = flash() . '<div class="head"><h1>' . e(t('vocabulary')) . '</h1>'
-        . '<a class="button secondary small" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></div>';
+    $o = flash() . taxonomy_head('vocabulary')
+        . '<p class="actions"><a class="button secondary small" href="/vocabulary/proposals">' . e(t('proposals')) . ' (' . $proposals . ')</a></p>';
     $o .= '<details class="family"><summary><b>' . e(t('visible_groups')) . '</b></summary><p>' . e(t('visible_groups_hint')) . '</p>'
         . '<form method="post" action="/vocabulary/visible" class="stack">' . csrf_field() . '<div class="chips">';
     foreach (vocabulary() as $f) {
@@ -455,7 +455,11 @@ function page_settings(): void
         redirect('/settings');
     }
     $blocked = ai_blocked_reason();
-    $o = flash() . '<h1>' . e(t('settings')) . '</h1><form method="post" class="stack">' . csrf_field()
+    $o = flash() . '<h1>' . e(t('settings')) . '</h1><h2>' . e(t('language')) . '</h2><div class="chips states">';
+    foreach (LANGUAGES as $code => $name) {
+        $o .= '<a class="chip" href="' . language_address($code, '/settings') . '" lang="' . $code . '"' . ($code === lang() ? ' aria-current="true"' : '') . '><span>' . $name . '</span></a>';
+    }
+    $o .= '</div><h2>' . e(t('ai_suggestions')) . '</h2><form method="post" class="stack">' . csrf_field()
         . '<label class="check"><input type="checkbox" name="ai_enabled" value="1"' . (setting('ai_enabled', '1') === '1' ? ' checked' : '') . '> '
         . e(t('ai_enabled')) . '</label>'
         . '<label>' . e(t('ai_model')) . '<input name="ai_model" value="' . e(ai_model()) . '" required><small>' . e(t('ai_model_hint')) . '</small></label>'
@@ -463,7 +467,8 @@ function page_settings(): void
         . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
         . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
         . '<button>' . e(t('save')) . '</button></form>'
-        . '<p class="actions"><a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a>'
+        . '<h2>' . e(t('more_settings')) . '</h2><p class="actions"><a class="button secondary" href="/account">' . e(t('account')) . '</a>'
+        . ' <a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a>'
         . ' <a class="button secondary" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary" href="/design">' . e(t('design')) . '</a></p>';
     page(t('settings'), $o);
 }

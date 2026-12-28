@@ -73,7 +73,7 @@ function page_shortcut(): void
     $button = static fn(string $action, string $text, string $class): string => '<form method="post" action="/shortcut">' . csrf_field()
         . '<input type="hidden" name="action" value="' . $action . '"><button class="' . $class . '">' . e($text) . '</button></form>';
 
-    $o = flash() . '<h1>' . e(t('shortcut')) . '</h1><p>' . e(t('shortcut_intro')) . '</p>'
+    $o = flash() . '<p class="back-link"><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('shortcut')) . '</h1><p>' . e(t('shortcut_intro')) . '</p>'
         . '<h2>' . e(t('shortcut_key')) . '</h2><p>' . e(t('shortcut_key_hint')) . '</p>';
     if ($key !== null) {
         $o .= '<p class="hint">' . e(t('shortcut_key_once')) . '</p><p><code class="key" id="key">' . $key . '</code></p>' . $copy('key');

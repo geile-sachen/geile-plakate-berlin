@@ -9,7 +9,7 @@ function page_backup(): void
 {
     require_login();
     $last = (int)setting('backup_downloaded_at');
-    $o = '<h1>' . e(t('backup')) . '</h1><p>' . e(t('backup_intro')) . '</p>'
+    $o = '<p class="back-link"><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('backup')) . '</h1><p>' . e(t('backup_intro')) . '</p>'
         . '<p class="hint">' . e(t('backup_private')) . '</p>'
         . '<p><a class="button" href="/backup/database">' . e(t('backup_database')) . '</a></p>'
         . '<p class="meta">' . e($last > 0 ? t('backup_last', ['date' => date('d.m.Y', $last)]) : t('backup_never')) . '</p>'
