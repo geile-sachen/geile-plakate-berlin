@@ -23,6 +23,10 @@ function db(): PDO
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
         $pdo->exec("SET time_zone = '+00:00'");
+        // Newer MariaDB refuses a locking read of a row that changed since the transaction's first read
+        // (error 1020, innodb_snapshot_isolation), so a second press of Publish failed instead of waiting.
+        // Every transaction here locks what it changes, so it only needs to see the newest committed rows.
+        $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
     }
     return $pdo;
 }

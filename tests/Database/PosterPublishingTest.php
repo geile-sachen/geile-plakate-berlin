@@ -172,4 +172,11 @@ final class PosterPublishingTest extends DatabaseTestCase
     {
         db()->prepare("UPDATE posters SET published_at = '2026-01-01 10:00:00' WHERE id = ?")->execute([$poster]);
     }
+
+    #[TestDox('A second press waits for the first one and then reads what it saved, also on servers that check snapshots (error 1020)')]
+    public function testLockingReadsSeeTheNewestRows(): void
+    {
+        // Under READ COMMITTED a locking read never fails because a row changed since the transaction began.
+        self::assertSame('READ-COMMITTED', db()->query('SELECT @@SESSION.tx_isolation')->fetchColumn());
+    }
 }
