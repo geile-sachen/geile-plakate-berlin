@@ -27,7 +27,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [ ] 4.1 Functional mock-up without visual design: stream, poster page, series, lists, phone and computer. Manual check by the owner: pages and functions for the beta are agreed
 - [ ] 4.2 Settle visible tag families and simplify tag names where the mock-ups show a need. Manual check by the owner: the choices are entered in the app
 
-- [ ] 4.3 Clean up tags before the beta: the owner gives posters with a retired tag a new one, then retired and merged tags are deleted; test first that no confirmed tag of an active group is lost
+- [ ] 4.3 Clean up tags before the beta: the owner gives posters with a retired tag a new one, then retired and merged tags are deleted; test first that no confirmed tag of an active group is lost (button on the vocabulary page built; the owner runs it)
 - [ ] 4.4 US English in tag names, tag keys that appear in addresses (`colour.…`, `layout.centred`), interface texts and dates; test first that posters keep their tags when a key is renamed
 
 ## 5. Public pages

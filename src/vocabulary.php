@@ -180,6 +180,51 @@ function update_tag(int $id, string $de, string $en, string $definition, bool $r
         ->execute([$de, $en, $definition, $retired ? 1 : 0, $id]);
 }
 
+/**
+ * Retired tags still waiting on a poster for a new choice in their (active) group: tag name => number of posters.
+ * The clean-up waits for these (spec: tag-vocabulary).
+ */
+function retired_tags_waiting(): array
+{
+    $rows = db()->query('SELECT t.*, COUNT(*) AS posters FROM poster_tags pt JOIN tags t ON t.id = pt.tag_id
+        WHERE pt.confirmed = 1 AND t.retired_at IS NOT NULL AND t.merged_into IS NULL
+          AND EXISTS (SELECT 1 FROM tags a WHERE a.family_key = t.family_key AND a.retired_at IS NULL AND a.merged_into IS NULL)
+        GROUP BY t.id ORDER BY t.sort, t.id')->fetchAll();
+    return $rows;
+}
+
+/** Number of retired and merged tags the clean-up would delete. */
+function retired_tag_count(): int
+{
+    return (int)db()->query('SELECT COUNT(*) FROM tags WHERE retired_at IS NOT NULL OR merged_into IS NOT NULL')->fetchColumn();
+}
+
+/**
+ * Deletes retired and merged tags with their places on posters, and groups left without tags. Does nothing
+ * while a poster still waits for a new choice. The merge history keeps the old keys. Returns the tags deleted.
+ */
+function delete_retired_tags(): int
+{
+    if (retired_tags_waiting()) {
+        return 0;
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    $old = 'SELECT id FROM tags WHERE retired_at IS NOT NULL OR merged_into IS NOT NULL';
+    $ids = array_map(intval(...), $pdo->query($old)->fetchAll(PDO::FETCH_COLUMN));
+    if ($ids) {
+        $in = implode(',', $ids);
+        $pdo->exec("DELETE FROM poster_tags WHERE tag_id IN ($in)");
+        $pdo->exec("DELETE FROM tag_merges WHERE to_tag_id IN ($in)");
+        $pdo->exec("UPDATE tags SET merged_into = NULL WHERE id IN ($in)");
+        $pdo->exec("DELETE FROM tags WHERE id IN ($in)");
+    }
+    $pdo->exec('DELETE FROM families WHERE family_key NOT IN (SELECT DISTINCT family_key FROM tags)');
+    $pdo->commit();
+    app_log('Retired tags deleted: ' . count($ids));
+    return count($ids);
+}
+
 /** Merges tag $from into $to: posters keep one $to tag, the merge is recorded. */
 function merge_tags(int $from, int $to): int
 {
