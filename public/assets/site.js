@@ -23,6 +23,7 @@
   const rest = [...document.querySelectorAll('nav.frame, .frame .beta')];
   let targets = [];
   let starts = [];
+  let sizes = [];
   let queued = false;
 
   const update = () => {
@@ -32,14 +33,20 @@
     words.forEach((word, i) => {
       const from = starts[i];
       const to = targets[i];
-      const scale = 1 + (from.height / to.height - 1) * k;
-      word.style.transform = `translate(${(from.left - to.left) * k}px, ${(from.top - to.top) * k}px) scale(${scale})`;
+      // A real font size instead of a scaled picture of small text, so the letters stay sharp.
+      word.style.transform = '';
+      word.style.fontSize = `${sizes[i] * (1 + (from.height / to.height - 1) * k)}px`;
+      const now = word.getBoundingClientRect();
+      const left = from.left * k + to.left * (1 - k);
+      const top = (from.top - scrollY) * k + to.top * (1 - k);
+      word.style.transform = `translate(${left - now.left}px, ${top - now.top}px)`;
     });
     rest.forEach((el) => { el.style.opacity = String(p); });
   };
   const measure = () => {
-    words.forEach((word) => { word.style.transform = ''; });
+    words.forEach((word) => { word.style.transform = ''; word.style.fontSize = ''; });
     targets = words.map((word) => word.getBoundingClientRect());
+    sizes = words.map((word) => parseFloat(getComputedStyle(word).fontSize));
     // Where the words sit on the card before any scrolling; they glide from there to the frame.
     starts = marks.map((mark) => {
       const r = mark.getBoundingClientRect();

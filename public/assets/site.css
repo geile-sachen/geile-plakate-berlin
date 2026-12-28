@@ -19,7 +19,7 @@ a:hover, a:focus-visible, [aria-current] { text-decoration: underline; text-unde
 .top-left { top: var(--edge); left: var(--edge); }
 .top-centre { top: var(--edge); left: 0; right: 0; width: max-content; margin: 0 auto; }
 .top-right { top: var(--edge); right: var(--edge); }
-.frame .beta { top: calc(var(--edge) + 1.7em); left: 0; right: 0; width: max-content; margin: 0 auto; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; }
+.frame .beta { top: calc(var(--edge) + 2.3em); left: 0; right: 0; width: max-content; margin: 0 auto; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; }
 .frame .submit { bottom: var(--edge); left: var(--edge); }
 .frame .languages { bottom: var(--edge); right: var(--edge); }
 
