@@ -24,6 +24,43 @@ function flash(?string $set = null): string
     return '';
 }
 
+/** The AI answer the review form showed, 0 for none; null when the form does not say. */
+function shown_ai_run(): ?int
+{
+    return isset($_POST['ai_run']) ? (int)$_POST['ai_run'] : null;
+}
+
+/** Saves place and date from the review form, as far as they were sent. Returns what is wrong with them, or null. */
+function save_place_and_date(array $p, array $given): ?string
+{
+    $problem = null;
+    if (isset($given['place']) && places_loaded()) {
+        $wanted = trim((string)$given['place']);
+        $newPlace = find_place_choice($wanted);
+        if ($wanted !== '' && $newPlace === null) {
+            $problem = t('place_unknown', ['place' => mb_substr($wanted, 0, 100)]);
+        } elseif ($newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
+            set_poster_place((int)$p['id'], $newPlace);
+        }
+    }
+    if (isset($given['spotted_on']) && !save_photo_date($p, trim((string)$given['spotted_on']))) {
+        $problem = t('date_impossible');
+    }
+    return $problem;
+}
+
+/** Saves designers, organisers and the owner's sentence from the review form, as far as they were sent. */
+function save_credits_and_note(array $p, array $given, bool $done): void
+{
+    if (is_array($given['designers'] ?? null)) {
+        save_poster_designers((int)$p['id'], $given['designers']);
+    }
+    if (is_array($given['organisers'] ?? null)) {
+        save_reviewed_organisers($p, $given['organisers'], (string)($given['suggested_organiser'] ?? ''), $done);
+    }
+    save_poster_note((int)$p['id'], $given);
+}
+
 /** Saves the review. Shows a finished poster (collection_pages.php), or the form: always for one in the Inbox, otherwise on request. */
 function page_poster(int $id, bool $edit = false): void
 {
@@ -33,31 +70,16 @@ function page_poster(int $id, bool $edit = false): void
         require_csrf();
         $done = isset($_POST['done']);
         $suggest = isset($_POST['suggest']);
-        $problem = null;
         $form = '/poster/' . $id . ($p['status'] === 'tagged' ? '/edit' : '');
-        if (isset($_POST['place']) && places_loaded()) {
-            $wanted = trim((string)$_POST['place']);
-            $newPlace = find_place_choice($wanted);
-            if ($wanted !== '' && $newPlace === null) {
-                $problem = t('place_unknown', ['place' => mb_substr($wanted, 0, 100)]);
-            } elseif ($newPlace !== ($p['place_id'] !== null ? (int)$p['place_id'] : null)) {
-                set_poster_place($id, $newPlace);
-            }
-        }
-        if (isset($_POST['spotted_on']) && !save_photo_date($p, trim((string)$_POST['spotted_on']))) {
-            $problem = t('date_impossible');
-        }
-        if (is_array($_POST['designers'] ?? null)) {
-            save_poster_designers($id, $_POST['designers']);
-        }
-        if (is_array($_POST['organisers'] ?? null)) {
-            save_poster_organisers($id, $_POST['organisers']);
-        }
-        save_poster_note($id, $_POST);
-        save_review($id, (array)($_POST['tags'] ?? []), array_intersect_key($_POST, AI_TEXT_FIELDS + ['languages' => 0]),
-            $done && $problem === null, $suggest);
-        if ($problem !== null) {
-            flash($problem);
+        $shownRun = shown_ai_run();
+        // The AI answered while the form was open: its suggestions have to be seen before they count.
+        $arrived = $p['reviewed_at'] === null && $shownRun !== null && (int)(ai_latest($id)['id'] ?? 0) > $shownRun;
+        $problem = save_place_and_date($p, $_POST);
+        $done = $done && $problem === null && !$arrived;
+        save_credits_and_note($p, $_POST, $done);
+        save_review($id, (array)($_POST['tags'] ?? []), $_POST, $done, $suggest || $arrived, $shownRun);
+        if ($problem !== null || $arrived) {
+            flash($problem ?? t('ai_arrived'));
             redirect($form);
         }
         // Only the first time, so that a field emptied on another motif later stays empty.
@@ -117,14 +139,14 @@ function page_poster(int $id, bool $edit = false): void
     }
 
     // assets/review.js turns the <section>s into steps; without it they are one long form.
-    $o .= '<form method="post" action="/poster/' . $id . '" class="review" id="review" data-confirm="/poster/' . $id . '/confirm"'
-        . ($reviewed ? '' : ' data-steps') . '>' . csrf_field()
+    $o .= '<form method="post" action="/poster/' . $id . '" class="review" id="review" data-confirm="/poster/' . $id . '/confirm" data-not-saved="' . e(t('step_not_saved')) . '"'
+        . ($reviewed ? '' : ' data-steps') . '>' . csrf_field() . '<input type="hidden" name="ai_run" value="' . (int)($ai['id'] ?? 0) . '">'
         . '<div class="stage">' . ($large ? '<a class="enlarge" href="/file/' . e($large['storage_key']) . '" title="' . e(t('enlarge')) . '">'
             . '<img class="poster" src="/file/' . e($large['storage_key']) . '" alt="' . e(poster_text_value($p, $ai, 'alt_text') ?: t('enlarge')) . '"></a>' : '')
         . '<div class="where" hidden><div class="step"><p class="count" role="status"></p><progress value="0"></progress>'
         . '<select aria-label="' . e(t('step_category')) . '"></select><p class="rule"></p></div>'
         . '<button type="button" class="link mode" data-all="' . e(t('steps_all')) . '" data-single="' . e(t('steps_single')) . '"></button></div>'
-        . '</div><div class="fields">';
+        . '</div><div class="fields"><p class="error not-saved" role="alert" hidden></p>';
     if (!$reviewed && $ai !== null) {
         $o .= '<p class="meta">' . e(t('review_intro')) . '</p>';
     }
@@ -193,7 +215,7 @@ function observation_fields(array $p, ?array $ai): string
     return $o . '<small>' . e(t('note_hint')) . '</small></div></fieldset></section>';
 }
 
-/** Confirms one category while stepping through the review (JSON answer, sent by assets/review.js). */
+/** Saves one step while going through the review: a category, or the fields sent (JSON answer, sent by assets/review.js). */
 function page_poster_confirm(int $id): void
 {
     require_login();
@@ -203,12 +225,19 @@ function page_poster_confirm(int $id): void
     if (!csrf_valid()) {
         json_reply(['ok' => false], 400);
     }
-    $family = (string)($_POST['family'] ?? '');
-    if (find_poster($id) === null || !in_array($family, array_column(vocabulary(), 'family_key'), true)) {
+    $poster = find_poster($id);
+    $family = $_POST['family'] ?? null;
+    if ($poster === null || ($family !== null && !in_array($family, array_column(vocabulary(), 'family_key'), true))) {
         json_reply(['ok' => false], 404);
     }
-    confirm_family($id, $family, (array)($_POST['tags'] ?? []));
-    json_reply(['ok' => true]);
+    if ($family !== null) {
+        confirm_family($id, $family, (array)($_POST['tags'] ?? []), shown_ai_run());
+        json_reply(['ok' => true]);
+    }
+    $problem = save_place_and_date($poster, $_POST);
+    save_credits_and_note($poster, $_POST, false);
+    save_review_texts($poster, $_POST, $poster['reviewed_at'] !== null, shown_ai_run());
+    json_reply(['ok' => $problem === null, 'error' => $problem], $problem === null ? 200 : 422);
 }
 
 /** Asks the AI while the owner waits, without the suggestions they just unticked. */

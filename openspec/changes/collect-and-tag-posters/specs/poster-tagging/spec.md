@@ -18,7 +18,7 @@ The owner SHALL see per poster: the photo, AI suggestions per family, confirmed 
 - **THEN** only the chosen tag is confirmed
 
 ### Requirement: Review one category at a time
-A poster that has not been reviewed SHALL open one category at a time: each tag family, then the texts, then designers, date and place. Moving on SHALL confirm the ticked tags of that family at once and drop its other suggestions. Going back, jumping to any category and showing all categories together SHALL be possible at any time. A poster that was reviewed before SHALL open with all categories together. Without JavaScript all categories SHALL be shown together.
+A poster that has not been reviewed SHALL open one category at a time: each tag family, then the texts, then designers, date and place. Moving on SHALL save the step at once: for a family, its ticked tags are confirmed and its other suggestions dropped; for the other steps, what was entered. A step that was changed SHALL also be saved when it is left by going back or jumping. A step SHALL be marked as done only once it is saved; if saving fails, a message SHALL name the step. Going back, jumping to any category and showing all categories together SHALL be possible at any time. A poster that was reviewed before SHALL open with all categories together. Without JavaScript all categories SHALL be shown together.
 
 #### Scenario: Confirm one category
 - **WHEN** the owner confirms a category in which one suggestion was removed and another tag added
@@ -31,6 +31,14 @@ A poster that has not been reviewed SHALL open one category at a time: each tag 
 #### Scenario: Come back later
 - **WHEN** the owner confirmed some categories, left the page and opens the poster again
 - **THEN** the review continues at the first category with open suggestions, and the confirmed ones are kept
+
+#### Scenario: Leave after the texts
+- **WHEN** the owner corrects the title, writes a sentence, moves on and leaves the page
+- **THEN** both are there when the poster is opened again
+
+#### Scenario: Connection lost
+- **WHEN** a step cannot be saved
+- **THEN** it gets no tick, a message names it, and "Done" still sends everything
 
 #### Scenario: Last category
 - **WHEN** the owner reaches the last category
@@ -71,6 +79,17 @@ Title, dates, venue, organiser, languages, poster text and alt text SHALL be edi
 #### Scenario: Saved but not done
 - **WHEN** the owner saves a poster without "Done" and the AI reads it again
 - **THEN** changed texts stay, and unchanged ones follow the new suggestions
+
+### Requirement: Suggestions that arrive while a poster is open
+When the AI answers after a review page was opened, saving that page SHALL keep the new suggestions and texts, together with what the owner entered. "Done" SHALL then leave the poster open and point to the new suggestions.
+
+#### Scenario: Save after the answer arrived
+- **WHEN** the owner opens a poster without suggestions, the AI answers, and the owner saves
+- **THEN** the AI's texts and suggestions are kept, and fields the owner filled in show the owner's text
+
+#### Scenario: Done after the answer arrived
+- **WHEN** the owner chooses "Done" instead
+- **THEN** the entries are saved, the poster stays in the Inbox, and the new suggestions are shown with a message
 
 ### Requirement: Observations and an optional sentence
 The review page SHALL show the AI's 4 to 5 observations about the poster's design, in German, and two optional fields for one sentence by the owner, in German and English. The observations SHALL NOT be published; the sentence SHALL be part of what visitors see. This is a trial: after about ten tagged posters the owner decides whether it stays.

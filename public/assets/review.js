@@ -28,9 +28,12 @@
   let single = 'steps' in form.dataset;
   let current = 0;
   let saving = Promise.resolve();
+  const problem = form.querySelector('.not-saved');
+  const problems = new Map(); // step => why it is not saved
+  const changed = new Set(); // steps with changes that are not saved yet
 
-  const openSuggestions = function (step) { return step.querySelector('.chip.ai') !== null; };
-  const confirmedTags = function (step) { return step.querySelector('.chip:not(.ai) input:checked') !== null; };
+  const openSuggestions = function (step) { return 'family' in step.dataset && step.querySelector('.chip.ai') !== null; };
+  const confirmedTags = function (step) { return 'family' in step.dataset && step.querySelector('.chip:not(.ai) input:checked') !== null; };
 
   /** Where to go on: after what was confirmed on an earlier visit. */
   function firstOpen() {
@@ -73,32 +76,61 @@
     if (top < 0) window.scrollBy(0, top);
   }
 
-  /** Saves the ticks of one category. If that fails, "Done" still sends them all. */
-  function confirmStep(index) {
+  /** Says which steps could not be saved, or nothing. */
+  function showProblems() {
+    problem.textContent = Array.from(problems.values()).join(' ');
+    problem.hidden = problems.size === 0;
+  }
+
+  /** Saves what one step holds. Its tick appears once that worked. If it fails, "Done" still sends everything. */
+  function saveStep(index) {
     const step = steps[index];
-    jump.options[index].textContent = '✓ ' + step.dataset.name;
-    if (!step.dataset.family) return;
     const data = new FormData();
     data.append('csrf', form.elements.csrf.value);
-    data.append('family', step.dataset.family);
-    step.querySelectorAll('input:checked').forEach(function (box) { data.append('tags[]', box.value); });
+    data.append('ai_run', form.elements.ai_run.value);
+    if (step.dataset.family) data.append('family', step.dataset.family);
+    step.querySelectorAll('input, textarea').forEach(function (field) {
+      if (field.name && (field.type !== 'checkbox' || field.checked)) data.append(field.name, field.value);
+    });
+    changed.delete(index);
     saving = saving.then(function () {
       return fetch(form.dataset.confirm, { method: 'POST', body: data });
     }).then(function (answer) {
-      if (!answer.ok || answer.redirected) return;
+      // A redirect leads to the sign-in page.
+      return answer.redirected ? { ok: false } : answer.json();
+    }).catch(function () { return { ok: false }; }).then(function (result) {
+      jump.options[index].textContent = (result.ok ? '✓ ' : '') + step.dataset.name;
+      if (result.ok) {
+        problems.delete(index);
+      } else {
+        changed.add(index);
+        problems.set(index, result.error || form.dataset.notSaved.replace('{name}', step.dataset.name));
+      }
+      showProblems();
+      if (!result.ok || !step.dataset.family) return;
       step.querySelectorAll('.chip.ai').forEach(function (chip) {
         chip.classList.remove('ai');
         chip.querySelector('i').remove();
       });
-    }).catch(function () {});
+    });
+  }
+
+  /** Leaving a step by another way than "next" saves it too if something was changed there. */
+  function leaveTo(to) {
+    if (changed.has(current)) saveStep(current);
+    go(to);
   }
 
   steps.forEach(function (step, i) { jump.add(new Option(step.dataset.name, String(i))); });
-  jump.addEventListener('change', function () { go(Number(jump.value)); });
-  back.addEventListener('click', function () { go(current - 1); });
-  next.addEventListener('click', function () { confirmStep(current); go(current + 1); });
+  jump.addEventListener('change', function () { leaveTo(Number(jump.value)); });
+  back.addEventListener('click', function () { leaveTo(current - 1); });
+  next.addEventListener('click', function () { saveStep(current); go(current + 1); });
   mode.addEventListener('click', function () { single = !single; go(current); });
   form.addEventListener('change', showRule);
+  form.addEventListener('input', function (event) {
+    const index = steps.indexOf(event.target.closest('section'));
+    if (index >= 0) changed.add(index);
+  });
   current = firstOpen();
   where.hidden = false;
   show();

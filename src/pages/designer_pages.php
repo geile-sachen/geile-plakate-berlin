@@ -88,7 +88,8 @@ function designer_fields(int $posterId): string
 function organiser_fields(int $posterId): string
 {
     $suggestion = organiser_suggestion($posterId);
-    return credit_fields('organisers', $suggestion !== null ? [$suggestion] : array_column(poster_organisers($posterId), 'name'), $suggestion);
+    return ($suggestion !== null ? '<input type="hidden" name="suggested_organiser" value="' . e($suggestion) . '">' : '')
+        . credit_fields('organisers', $suggestion !== null ? [$suggestion] : array_column(poster_organisers($posterId), 'name'), $suggestion);
 }
 
 /**

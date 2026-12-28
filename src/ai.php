@@ -377,11 +377,11 @@ function ai_pause_for_model(string $model, string $error): void
     }
 }
 
-/** Latest successful AI answer for a poster (checked form), or null. */
-function ai_latest(int $posterId): ?array
+/** Latest successful AI answer for a poster (checked form), or the one with this id; null when there is none. */
+function ai_latest(int $posterId, ?int $runId = null): ?array
 {
-    $st = db()->prepare('SELECT * FROM ai_runs WHERE poster_id = ? AND error IS NULL ORDER BY id DESC LIMIT 1');
-    $st->execute([$posterId]);
+    $st = db()->prepare('SELECT * FROM ai_runs WHERE poster_id = ? AND error IS NULL AND id = COALESCE(?, id) ORDER BY id DESC LIMIT 1');
+    $st->execute([$posterId, $runId]);
     $r = $st->fetch();
     if (!$r) {
         return null;

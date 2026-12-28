@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 /** Characters of the owner's sentence about a poster. */
 const POSTER_NOTE_LENGTH = 300;
+/** Text fields of the review form => longest text. The organiser the AI reads becomes a record instead (designers.php). */
+const REVIEW_TEXT_FIELDS = ['title' => 255, 'dates' => 255, 'venue' => 255, 'languages' => 100, 'poster_text' => 5000, 'alt_text' => 1000];
 
 /** tag_id => ['source' => ai|owner, 'confirmed' => bool] for a poster. */
 function poster_tag_state(int $posterId): array
@@ -62,11 +64,13 @@ function poster_text_value(array $poster, ?array $ai, string $field): string
  * $keepSuggestions is for saving before asking the AI again: until the first
  * review, suggestions still ticked stay suggestions, so new ones can replace
  * them.
+ *
+ * $shownRun is the AI answer the form showed (0: none yet). Suggestions and
+ * texts of a newer one were never seen, so the form says nothing about them.
  */
-function save_review(int $posterId, array $tagIds, array $text, bool $done, bool $keepSuggestions = false): void
+function save_review(int $posterId, array $tagIds, array $text, bool $done, bool $keepSuggestions = false, ?int $shownRun = null): void
 {
     $tagIds = array_values(array_unique(array_map('intval', $tagIds)));
-    $ai = ai_latest($posterId);
     $pdo = db();
     $pdo->beginTransaction();
     $state = poster_tag_state($posterId);
@@ -77,56 +81,94 @@ function save_review(int $posterId, array $tagIds, array $text, bool $done, bool
     // Suggestions start ticked only before the first review; after it, unticked says nothing.
     $undecided = $poster['reviewed_at'] === null
         ? array_keys(array_filter($state, static fn($s) => $s['source'] === 'ai' && !$s['confirmed'])) : [];
-    foreach ($state as $tagId => $s) {
-        if (!in_array($tagId, $valid, true)) {
-            $pdo->prepare('DELETE FROM poster_tags WHERE poster_id = ? AND tag_id = ?')->execute([$posterId, $tagId]);
-        }
+    $confirm = $keepSuggestions ? array_diff($valid, $undecided) : $valid;
+    $new = array_filter($confirm, static fn($id) => empty($state[$id]['confirmed']));
+    $keep = [...$valid, ...unseen_suggestions($posterId, $shownRun), ...retired_tags_to_keep($posterId, $new)];
+    foreach (array_diff(array_keys($state), $keep) as $tagId) {
+        $pdo->prepare('DELETE FROM poster_tags WHERE poster_id = ? AND tag_id = ?')->execute([$posterId, $tagId]);
     }
     $up = $pdo->prepare("INSERT INTO poster_tags (poster_id, tag_id, source, confirmed, created_at)
         VALUES (?, ?, 'owner', 1, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE confirmed = 1");
-    foreach ($keepSuggestions ? array_diff($valid, $undecided) : $valid as $tagId) {
+    foreach ($confirm as $tagId) {
         $up->execute([$posterId, $tagId]);
     }
-    $approved = $done || $poster['reviewed_at'] !== null;
+    save_review_texts($poster, $text, $done || $poster['reviewed_at'] !== null, $shownRun);
+    if ($done) {
+        $pdo->prepare("UPDATE posters SET status = 'tagged', reviewed_at = UTC_TIMESTAMP() WHERE id = ?")->execute([$posterId]);
+    }
+    $pdo->commit();
+}
+
+/** Ids of suggestions that arrived after the AI answer a form showed. @return list<int> */
+function unseen_suggestions(int $posterId, ?int $shownRun): array
+{
+    $st = db()->prepare("SELECT tag_id FROM poster_tags WHERE poster_id = ? AND source = 'ai' AND confirmed = 0 AND ai_run_id > ?");
+    $st->execute([$posterId, $shownRun]);
+    return array_map(intval(...), $st->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/**
+ * Ids of the retired tags that stay on a poster: those whose family has none of the newly chosen tags.
+ * @param array<int> $chosen
+ * @return list<int>
+ */
+function retired_tags_to_keep(int $posterId, array $chosen): array
+{
+    $families = $chosen ? db()->query('SELECT family_key FROM tags WHERE id IN (' . implode(',', $chosen) . ')')->fetchAll(PDO::FETCH_COLUMN) : [];
+    $keep = array_diff_key(retired_tags_on_poster($posterId), array_flip($families));
+    return array_map(intval(...), array_column(array_merge(...array_values($keep)), 'id'));
+}
+
+/**
+ * Saves the text fields sent. Once $approved, all of them are stored; before that, only those that
+ * differ from the AI's version. A field still as the form showed it (see save_review()) was not edited.
+ */
+function save_review_texts(array $poster, array $text, bool $approved, ?int $shownRun = null): void
+{
+    $id = (int)$poster['id'];
+    $ai = ai_latest($id);
+    $shown = $shownRun !== null ? ai_latest($id, $shownRun) : $ai;
     $sets = [];
     $vals = [];
-    foreach (AI_TEXT_FIELDS + ['languages' => 100] as $field => $length) {
-        $given = array_key_exists($field, $text);
-        if (!$given && !$approved) {
-            continue;
+    foreach (REVIEW_TEXT_FIELDS as $field => $length) {
+        $v = array_key_exists($field, $text) ? trim(str_replace("\r\n", "\n", (string)$text[$field])) : null;
+        if ($v === null || $v === trim(poster_text_value($poster, $shown, $field))) {
+            if (!$approved) {
+                continue;
+            }
+            $v = poster_text_value($poster, $ai, $field);
         }
-        $v = $given ? trim(str_replace("\r\n", "\n", (string)$text[$field])) : poster_text_value($poster, $ai, $field);
         $v = mb_substr($v, 0, $length);
         $sets[] = "$field = ?";
         $vals[] = !$approved && $v === (string)($ai['checked']['text'][$field] ?? '') ? null : $v;
     }
     $sets[] = 'updated_at = UTC_TIMESTAMP()';
-    if ($done) {
-        $sets[] = "status = 'tagged'";
-        $sets[] = 'reviewed_at = UTC_TIMESTAMP()';
-    }
-    $vals[] = $posterId;
-    $pdo->prepare('UPDATE posters SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
-    $pdo->commit();
+    db()->prepare('UPDATE posters SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute([...$vals, $id]);
 }
 
 /**
  * Confirms one family of a poster: its given tags become confirmed, its other
- * tags are removed. Everything else about the poster stays as it is.
+ * tags are removed, except a retired one while nothing is chosen instead, and
+ * suggestions the page did not show (see save_review()). Everything else about
+ * the poster stays as it is.
  */
-function confirm_family(int $posterId, string $familyKey, array $tagIds): void
+function confirm_family(int $posterId, string $familyKey, array $tagIds, ?int $shownRun = null): void
 {
-    $tagIds = array_map('intval', $tagIds);
     $pdo = db();
     $st = $pdo->prepare('SELECT id FROM tags WHERE family_key = ? AND merged_into IS NULL');
     $st->execute([$familyKey]);
     $family = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    $chosen = array_intersect($family, array_map('intval', $tagIds));
+    $keep = [...$chosen, ...unseen_suggestions($posterId, $shownRun), ...retired_tags_to_keep($posterId, $chosen)];
     $pdo->beginTransaction();
     $drop = $pdo->prepare('DELETE FROM poster_tags WHERE poster_id = ? AND tag_id = ?');
-    $keep = $pdo->prepare("INSERT INTO poster_tags (poster_id, tag_id, source, confirmed, created_at)
+    foreach (array_diff($family, $keep) as $tagId) {
+        $drop->execute([$posterId, $tagId]);
+    }
+    $confirm = $pdo->prepare("INSERT INTO poster_tags (poster_id, tag_id, source, confirmed, created_at)
         VALUES (?, ?, 'owner', 1, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE confirmed = 1");
-    foreach ($family as $tagId) {
-        (in_array($tagId, $tagIds, true) ? $keep : $drop)->execute([$posterId, $tagId]);
+    foreach ($chosen as $tagId) {
+        $confirm->execute([$posterId, $tagId]);
     }
     $pdo->prepare('UPDATE posters SET updated_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$posterId]);
     $pdo->commit();

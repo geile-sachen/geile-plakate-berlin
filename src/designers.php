@@ -175,8 +175,29 @@ function organiser_suggestion(int $posterId): ?string
     if ($poster === null || $poster['reviewed_at'] !== null || poster_organisers($posterId)) {
         return null;
     }
-    $read = clean_designer_name(poster_text_value($poster, ai_latest($posterId), 'organiser'));
-    return $read !== '' ? (find_organiser_by_name($read)['name'] ?? $read) : null;
+    $read = clean_designer_name((string)(ai_latest($posterId)['checked']['text']['organiser'] ?? ''));
+    $name = $read !== '' ? (find_organiser_by_name($read)['name'] ?? $read) : null;
+    return $name !== null && mb_strtolower($name) !== mb_strtolower((string)($poster['organiser_rejected'] ?? '')) ? $name : null;
+}
+
+/**
+ * Saves the organisers from the review form. $suggested is the AI's reading the form offered, or ''.
+ * Until the first "Done" it stays a suggestion while it is the only one ticked, so that a better
+ * reading can replace it. Once unticked it is not offered again.
+ */
+function save_reviewed_organisers(array $poster, array $names, string $suggested, bool $done): void
+{
+    $id = (int)$poster['id'];
+    $names = array_values(array_filter(array_map(static fn($n) => is_string($n) ? clean_designer_name($n) : '', $names), static fn($n) => $n !== ''));
+    if ($poster['reviewed_at'] === null && $suggested !== '') {
+        if (!$done && $names === [$suggested] && !poster_organisers($id)) {
+            return;
+        }
+        if (!in_array($suggested, $names, true)) {
+            db()->prepare('UPDATE posters SET organiser_rejected = ? WHERE id = ?')->execute([clean_designer_name($suggested), $id]);
+        }
+    }
+    save_poster_organisers($id, $names);
 }
 
 /**
