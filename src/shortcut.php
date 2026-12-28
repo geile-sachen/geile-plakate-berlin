@@ -40,3 +40,20 @@ function use_upload_key(string $key): bool
     db()->prepare('UPDATE upload_keys SET last_used_at = UTC_TIMESTAMP() WHERE key_hash = ?')->execute([$hash]);
     return true;
 }
+
+const SHORTCUT_LOG = 10; // attempts kept
+
+/** The last attempts with a valid key, newest first: {id, at, received, answer, poster}. */
+function shortcut_log(): array
+{
+    $log = json_decode(setting('shortcut_log', '[]'), true);
+    return is_array($log) ? $log : [];
+}
+
+/** Keeps what happened to an attempt; the same id again replaces its earlier entry. */
+function log_shortcut(string $id, string $received, string $answer, ?int $poster = null): void
+{
+    $log = array_filter(shortcut_log(), static fn(array $entry): bool => $entry['id'] !== $id);
+    array_unshift($log, ['id' => $id, 'at' => time(), 'received' => $received, 'answer' => $answer, 'poster' => $poster]);
+    save_setting('shortcut_log', (string)json_encode(array_slice($log, 0, SHORTCUT_LOG), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+}

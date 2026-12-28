@@ -41,6 +41,38 @@ function shortcut_file_problem(): ?string
     return $empty ? t('shortcut_answer_empty') : null;
 }
 
+/** The hint for a HEIC photo without a JPEG version, or null when the photo can be used. */
+function shortcut_heic_problem(): ?string
+{
+    $type = detect_image_type((string)uploaded_file('original', true));
+    $jpeg = uploaded_file('jpeg', false);
+    return in_array($type, ['image/heic', 'image/heif'], true) && ($jpeg === null || detect_image_type($jpeg) !== 'image/jpeg')
+        ? t('shortcut_answer_heic') : null;
+}
+
+/** Type and size of the file that arrived, for the list of attempts. */
+function shortcut_received(): string
+{
+    $file = $_FILES['original'] ?? null;
+    if ($file === null || $file['error'] !== UPLOAD_ERR_OK) {
+        return t('shortcut_no_file');
+    }
+    $type = (string)(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    return $type . ', ' . number_format($file['size'] / 1024 ** 2, 1, lang() === 'de' ? ',' : '.', '') . ' MB';
+}
+
+/** The last attempts, so that a problem shows here even if the shortcut shows no answer. */
+function shortcut_attempts(): string
+{
+    $o = '';
+    foreach (shortcut_log() as $entry) {
+        $poster = $entry['poster'] !== null && find_poster((int)$entry['poster']) !== null
+            ? ' · <a href="/poster/' . (int)$entry['poster'] . '">' . e(t('shortcut_open')) . '</a>' : '';
+        $o .= '<dt>' . date('d.m. H:i', (int)$entry['at']) . '</dt><dd>' . e($entry['answer']) . $poster . '<br><small>' . e($entry['received']) . '</small></dd>';
+    }
+    return $o === '' ? '' : '<h2>' . e(t('shortcut_attempts')) . '</h2><dl class="facts">' . $o . '</dl>';
+}
+
 /** One photo from the shortcut. The key replaces session and CSRF token: no browser sends it by itself. */
 function page_shortcut_upload(): void
 {
@@ -57,21 +89,26 @@ function page_shortcut_upload(): void
     if (!is_string($key) || !use_upload_key(trim($key))) {
         text_reply(t('shortcut_answer_key'), 403);
     }
-    if (($problem = shortcut_file_problem()) !== null) {
-        text_reply($problem, 422);
-    }
-    @set_time_limit(120);
+    $attempt = bin2hex(random_bytes(6));
+    $received = shortcut_received();
+    // Stays if the app breaks off before it has an answer.
+    log_shortcut($attempt, $received, t('shortcut_answer_broken'));
+    $poster = null;
+    $status = 422;
     try {
-        $type = detect_image_type((string)uploaded_file('original', true));
-        $jpeg = uploaded_file('jpeg', false);
-        if (in_array($type, ['image/heic', 'image/heif'], true) && ($jpeg === null || detect_image_type($jpeg) !== 'image/jpeg')) {
-            text_reply(t('shortcut_answer_heic'), 422);
+        $answer = shortcut_file_problem() ?? shortcut_heic_problem();
+        if ($answer === null) {
+            @set_time_limit(120);
+            $r = create_poster_from_upload([]);
+            $poster = $r['poster'];
+            $status = 200;
+            $answer = t($r['duplicate'] ? 'shortcut_answer_duplicate' : 'shortcut_answer_done');
         }
-        $r = create_poster_from_upload([]);
     } catch (UploadError $e) {
-        text_reply($e->getMessage(), 422);
+        $answer = $e->getMessage();
     }
-    text_reply(t($r['duplicate'] ? 'shortcut_answer_duplicate' : 'shortcut_answer_done'));
+    log_shortcut($attempt, $received, $answer, $poster);
+    text_reply($answer, $status);
 }
 
 /** Address of the upload for the shortcut. */
@@ -116,6 +153,7 @@ function page_shortcut(): void
     } else {
         $o .= $button('create', t('shortcut_create'), '');
     }
+    $o .= shortcut_attempts();
     $step = static fn(string $name, string $more = ''): string => '<li><p>' . e(t('shortcut_step_' . $name)) . '</p>' . $more . '</li>';
     $fields = '<dl class="facts">';
     foreach (['key', 'original'] as $field) {

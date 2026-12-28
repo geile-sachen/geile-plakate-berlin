@@ -119,6 +119,32 @@ final class ShareSheetUploadTest extends WebTestCase
         self::assertSame(0, self::countRows('posters'));
     }
 
+    #[TestDox('Look up the last attempts: the page shows each result, with a link to the poster')]
+    public function testLastAttempts(): void
+    {
+        $key = $this->givenKey();
+        $this->send($key, self::jpeg());
+        $this->post('/shortcut/upload', ['key' => $key, 'original' => '<b>text']);
+        $this->send($key, self::jpeg());
+
+        $page = $this->get('/shortcut')->body;
+
+        $poster = (int)db()->query('SELECT id FROM posters')->fetchColumn();
+        self::assertMatchesRegularExpression("~Schon vorhanden · <a href=\"/poster/$poster\".*kam als Text an.*keine Datei.*Hochgeladen · <a href=\"/poster/$poster\".*image/jpeg, 0,0 MB~s", $page);
+        for ($i = 0; $i < 12; $i++) {
+            log_shortcut("test$i", '', 'x');
+        }
+        self::assertCount(10, shortcut_log());
+    }
+
+    #[TestDox('Upload breaks off: the attempt is listed as broken off')]
+    public function testUploadBreaksOff(): void
+    {
+        log_shortcut('a', 'image/jpeg, 3,0 MB', t('shortcut_answer_broken'));
+        $this->signedInOwner();
+        self::assertStringContainsString('Abgebrochen', $this->get('/shortcut')->body);
+    }
+
     #[TestDox('Method left on GET: the answer says that nothing was uploaded')]
     public function testMethodLeftOnGet(): void
     {

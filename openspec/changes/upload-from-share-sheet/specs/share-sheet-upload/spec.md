@@ -33,6 +33,17 @@ The app SHALL accept photos that are sent with a valid upload key, without a sig
 - **WHEN** a photo arrives with a wrong key or none
 - **THEN** it is refused and nothing is stored
 
+### Requirement: Last attempts
+The page of the shortcut SHALL list the last ten attempts with a valid key: time, result, and type and size of the file.
+
+#### Scenario: Look up the last attempts
+- **WHEN** the owner opens the page after a photo was uploaded, one was refused and one was there already
+- **THEN** it lists all three results, with a link to the poster where there is one
+
+#### Scenario: Upload breaks off
+- **WHEN** the app broke off while it was working on a photo
+- **THEN** the attempt is listed as broken off
+
 ### Requirement: HEIC photos
 A HEIC photo SHALL be accepted when a JPEG version comes with it. The HEIC original SHALL be stored unchanged; copies, date and position SHALL come from the JPEG version.
 
