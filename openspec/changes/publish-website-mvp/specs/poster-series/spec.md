@@ -38,7 +38,7 @@ The owner SHALL be able to link posters to a series, set their order and remove 
 - **THEN** the other motifs and their order stay
 
 ### Requirement: Share the facts of the campaign
-Linked posters SHALL take over approved facts that belong to the campaign from each other where they lack them: occasion, designers, venue and organisers. Values a motif already has SHALL stay, except an occasion that is only a suggestion. Suggestions the owner has not approved SHALL NOT be passed on. Everything that belongs to the single motif or photo SHALL stay separate, such as title, dates, colours, imagery, site, condition, Kiez and date photographed.
+Linked posters SHALL take over approved facts that belong to the campaign from each other where they lack them: occasion, designers, venue and clients. Values a motif already has SHALL stay, except an occasion that is only a suggestion. Suggestions the owner has not approved SHALL NOT be passed on. Everything that belongs to the single motif or photo SHALL stay separate, such as title, dates, colours, imagery, site, condition, Kiez and date photographed.
 
 #### Scenario: Shared facts
 - **WHEN** the owner links a poster without occasion and designers to one that has them

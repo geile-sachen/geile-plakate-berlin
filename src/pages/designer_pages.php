@@ -7,8 +7,8 @@ declare(strict_types=1);
 
 function page_designers(): void { page_credits('designers'); }
 function page_designer(int $id): void { page_credit('designers', $id); }
-function page_organisers(): void { page_credits('organisers'); }
-function page_organiser(int $id): void { page_credit('organisers', $id); }
+function page_clients(): void { page_credits('clients'); }
+function page_client(int $id): void { page_credit('clients', $id); }
 
 function page_credits(string $kind): void
 {
@@ -85,11 +85,11 @@ function designer_fields(int $posterId): string
 }
 
 /** Organisers on the review page; what the AI read comes as a ticked suggestion. */
-function organiser_fields(int $posterId): string
+function client_fields(int $posterId): string
 {
-    $suggestion = organiser_suggestion($posterId);
-    return ($suggestion !== null ? '<input type="hidden" name="suggested_organiser" value="' . e($suggestion) . '">' : '')
-        . credit_fields('organisers', $suggestion !== null ? [$suggestion] : array_column(poster_organisers($posterId), 'name'), $suggestion);
+    $suggestion = client_suggestion($posterId);
+    return ($suggestion !== null ? '<input type="hidden" name="suggested_client" value="' . e($suggestion) . '">' : '')
+        . credit_fields('clients', $suggestion !== null ? [$suggestion] : array_column(poster_clients($posterId), 'name'), $suggestion);
 }
 
 /**

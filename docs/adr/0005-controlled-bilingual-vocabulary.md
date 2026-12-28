@@ -19,8 +19,8 @@ Tags come from a controlled vocabulary that the project owner maintains and edit
 - Tags can be added, renamed and merged at any time; every poster follows.
 - The text printed on the poster is stored as well, read by AI and corrected by hand.
 - Designers and studios are their own records with links to website and fediverse account.
-  Credits can be added later. Organisers work the same way (added 2026-12-27). They replace a tag group for the kind of
-  organiser, which asked for an interpretation; larger groups can be formed once there is enough data.
+  Credits can be added later. Clients ("Auftraggeber", who commissioned the poster) work the same way (added 2026-12-27, renamed from organisers 2026-12-28). They replace a tag group for the kind of
+  sender, which asked for an interpretation; larger groups can be formed once there is enough data.
 - A new tag proposed by AI is marked as a proposal until a person accepts or rejects it.
 
 ## Consequences
