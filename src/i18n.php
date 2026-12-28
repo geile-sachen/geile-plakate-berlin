@@ -294,7 +294,6 @@ function t(string $key, array $vars = []): string
         'taxonomy' => ['Taxonomie', 'Taxonomy'],
         'language' => ['Sprache', 'Language'],
         'ai_suggestions' => ['KI-Vorschläge', 'AI suggestions'],
-        'more_settings' => ['Weitere Einstellungen', 'More settings'],
         'design' => ['Bausteine', 'Building blocks'],
         'design_intro' => ['Alles, woraus die App besteht, auf einer Seite. Die Knöpfe und Felder hier sind Muster und speichern nichts.', 'Everything the app is made of, on one page. The buttons and fields here are samples and save nothing.'],
         'design_colours' => ['Farben', 'Colours'],

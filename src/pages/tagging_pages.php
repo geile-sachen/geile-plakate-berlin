@@ -475,7 +475,11 @@ function page_settings(): void
         redirect('/settings');
     }
     $blocked = ai_blocked_reason();
-    $o = flash() . '<h1>' . e(t('settings')) . '</h1><h2>' . e(t('language')) . '</h2><div class="chips states">';
+    $o = flash() . '<h1>' . e(t('settings')) . '</h1>'
+        . '<p class="actions"><a class="button secondary small" href="/account">' . e(t('account')) . '</a>'
+        . ' <a class="button secondary small" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary small" href="/backup">' . e(t('backup')) . '</a>'
+        . ' <a class="button secondary small" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary small" href="/design">' . e(t('design')) . '</a></p>'
+        . '<h2>' . e(t('language')) . '</h2><div class="chips states">';
     foreach (LANGUAGES as $code => $name) {
         $o .= '<a class="chip" href="' . language_address($code, '/settings') . '" lang="' . $code . '"' . ($code === lang() ? ' aria-current="true"' : '') . '><span>' . $name . '</span></a>';
     }
@@ -486,9 +490,6 @@ function page_settings(): void
         . '<label>' . e(t('ai_limit')) . '<input name="ai_monthly_limit" inputmode="decimal" value="' . e(setting('ai_monthly_limit', AI_DEFAULT_MONTHLY_LIMIT)) . '"></label>'
         . '<p class="meta">' . e(t('ai_spent', ['usd' => number_format(ai_month_cost(), 2)])) . '</p>'
         . ($blocked !== null ? '<p class="hint">' . e($blocked) . '</p>' : '')
-        . '<button>' . e(t('save')) . '</button></form>'
-        . '<h2>' . e(t('more_settings')) . '</h2><p class="actions"><a class="button secondary" href="/account">' . e(t('account')) . '</a>'
-        . ' <a class="button secondary" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary" href="/backup">' . e(t('backup')) . '</a>'
-        . ' <a class="button secondary" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary" href="/design">' . e(t('design')) . '</a></p>';
+        . '<button>' . e(t('save')) . '</button></form>';
     page(t('settings'), $o);
 }
