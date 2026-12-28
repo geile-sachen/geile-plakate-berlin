@@ -15,19 +15,50 @@ function text_reply(string $text, int $status = 200): never
     exit;
 }
 
+/** Field names as typed on a phone: capital letters and spaces around them do not matter. */
+function forgiving_names(array $fields): array
+{
+    $clean = [];
+    foreach ($fields as $name => $value) {
+        // PHP itself turns spaces in names into "_".
+        $clean[strtolower(trim((string)$name, " _\u{A0}"))] = $value;
+    }
+    return $clean;
+}
+
+/** What is wrong with the field "original", or null when a file arrived in it. */
+function shortcut_file_problem(): ?string
+{
+    $file = $_FILES['original'] ?? null;
+    if (isset($_POST['original'])) {
+        return t($_POST['original'] === '' ? 'shortcut_answer_empty' : 'shortcut_answer_text');
+    }
+    if ($file === null) {
+        $names = array_map(strval(...), array_keys($_POST + $_FILES));
+        return t('shortcut_answer_missing', ['names' => mb_strimwidth(implode(', ', $names), 0, 100, '…')]);
+    }
+    $empty = $file['error'] === UPLOAD_ERR_NO_FILE || ($file['error'] === UPLOAD_ERR_OK && $file['size'] === 0);
+    return $empty ? t('shortcut_answer_empty') : null;
+}
+
 /** One photo from the shortcut. The key replaces session and CSRF token: no browser sends it by itself. */
 function page_shortcut_upload(): void
 {
     if (!is_post()) {
-        error_page(405, 'Method not allowed');
+        text_reply(t('shortcut_answer_method'), 405);
     }
     $max = ini_bytes('post_max_size');
     if ($max > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) {
         text_reply(t('upload_too_large'), 413);
     }
+    $_POST = forgiving_names($_POST);
+    $_FILES = forgiving_names($_FILES);
     $key = $_POST['key'] ?? '';
     if (!is_string($key) || !use_upload_key(trim($key))) {
         text_reply(t('shortcut_answer_key'), 403);
+    }
+    if (($problem = shortcut_file_problem()) !== null) {
+        text_reply($problem, 422);
     }
     @set_time_limit(120);
     try {
@@ -87,7 +118,7 @@ function page_shortcut(): void
     }
     $step = static fn(string $name, string $more = ''): string => '<li><p>' . e(t('shortcut_step_' . $name)) . '</p>' . $more . '</li>';
     $fields = '<dl class="facts">';
-    foreach (['key', 'original', 'jpeg'] as $field) {
+    foreach (['key', 'original'] as $field) {
         $fields .= '<dt><code>' . $field . '</code></dt><dd>' . e(t('shortcut_field_' . $field)) . '</dd>';
     }
     $o .= '<h2>' . e(t('shortcut_build')) . '</h2><p class="meta">' . e(t('shortcut_build_hint')) . '</p><ol>'

@@ -160,6 +160,7 @@ progress { -webkit-appearance: none; appearance: none; display: block; width: 10
 progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: var(--ink); }
 progress::-moz-progress-bar { background: var(--ink); }
+.refresh { margin: 0; padding: var(--s3) var(--s4); background: var(--soft); color: var(--muted); font-size: var(--text-small); text-align: center; }
 .uploads { position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); padding: var(--s3) var(--s4); }
 .uploads p { margin: var(--s1) 0 0; font-size: var(--text-small); }
 .drop { align-items: center; gap: var(--s4); border: 1px dashed var(--field); border-radius: var(--corner); padding: var(--s6) var(--s4); text-align: center; cursor: pointer; }

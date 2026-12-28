@@ -29,10 +29,19 @@ function page(string $title, string $body, bool $nav = true, string $area = ''):
     $here = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     if ($user !== null) {
         echo menu($here, $area) . upload_bar();
+        // Not after a form was sent: reloading would send it again.
+        echo in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true) ? pull_to_refresh() : '';
     }
     echo '<main>' . $body . '</main>'
         . ($user === null ? '<footer><a href="' . language_address($other, $here) . '" lang="' . $other . '">' . LANGUAGES[$other] . '</a></footer>' : '')
         . '</body></html>';
+}
+
+/** Hint and script for pulling the page down to refresh it. */
+function pull_to_refresh(): string
+{
+    return '<p id="refresh" class="refresh" role="status" hidden data-pull="' . e(t('refresh_pull')) . '" data-release="' . e(t('refresh_release'))
+        . '" data-busy="' . e(t('refresh_busy')) . '"></p><script src="' . e(asset('refresh.js')) . '" defer></script>';
 }
 
 const LANGUAGES = ['de' => 'Deutsch', 'en' => 'English'];

@@ -4,8 +4,10 @@
 - [x] 1.2 Tests, then the menu with the open page marked (scenario "Where am I")
 - [x] 1.3 Tests, then the overview page (scenarios "Look at everything at once", "A stranger opens the overview")
 - [x] 1.4 Tests, then the language switch in the menu (scenario "Switch the language")
+- [x] 1.5 Tests, then pulling down to refresh (scenario "Answer to a form"); the gesture itself checked by hand in Chromium
 
 ## 2. Manual checks
 
 - [x] 2.1 Claude: every page in light and dark, on phone and computer size
 - [ ] 2.2 Owner: look at the overview and the daily pages on the phone, and say what should change
+- [ ] 2.3 Owner: pull down to refresh in the app on the iPhone's home screen
