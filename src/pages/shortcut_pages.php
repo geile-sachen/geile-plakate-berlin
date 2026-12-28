@@ -87,7 +87,7 @@ function page_shortcut(): void
     }
     $step = static fn(string $name, string $more = ''): string => '<li><p>' . e(t('shortcut_step_' . $name)) . '</p>' . $more . '</li>';
     $fields = '<dl class="facts">';
-    foreach (['key', 'original', 'jpeg'] as $field) {
+    foreach (['key', 'original'] as $field) {
         $fields .= '<dt><code>' . $field . '</code></dt><dd>' . e(t('shortcut_field_' . $field)) . '</dd>';
     }
     $o .= '<h2>' . e(t('shortcut_build')) . '</h2><p class="meta">' . e(t('shortcut_build_hint')) . '</p><ol>'

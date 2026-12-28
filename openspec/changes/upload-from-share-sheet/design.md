@@ -1,11 +1,11 @@
 # Design
 
-- **Request.** `POST /shortcut/upload`, one form per photo: `key` (text), `original` (file) and `jpeg` (file). The
+- **Request.** `POST /shortcut/upload`, one form per photo: `key` (text), `original` (file) and optionally `jpeg` (file). The
   answer is plain text, so the shortcut can show it without taking it apart. Without a language cookie it is German.
-- **Why two files.** GD cannot read HEIC. The shortcut converts each photo to JPEG with its metadata; the server
-  makes the copies from that and reads date and position from it. The original is stored unchanged, so a photo
-  that was also uploaded in the browser can be recognised by its checksum. If the iPhone sends a JPEG as the
-  original, the server uses that directly.
+- **JPEG from the phone.** GD cannot read HEIC, and the iPhone may send a Live Photo as a video. So the
+  shortcut converts each photo to a JPEG in full size with its metadata and sends that as the original. A photo that was also uploaded in the browser as HEIC is then not recognised by its checksum.
+- **Optional second file.** The server also accepts a HEIC original together with a JPEG version in `jpeg`. The first
+  version of the guide used this; it does not work for Live Photos.
 - **Key.** 32 random bytes, shown once. The table `upload_keys` holds one SHA-256 hash per user, and is left out of
   the backup. The key travels in the form body, not in the address, so it does not reach server logs. Guessing
   it is not realistic, so wrong keys do not count towards the sign-in lockout, which could otherwise lock the

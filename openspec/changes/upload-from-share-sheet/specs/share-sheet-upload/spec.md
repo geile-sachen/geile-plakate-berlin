@@ -22,7 +22,7 @@ The app SHALL accept photos that are sent with a valid upload key, without a sig
 - **THEN** it is refused and nothing is stored
 
 ### Requirement: HEIC photos
-For HEIC photos the shortcut SHALL also send a JPEG version. The original SHALL be stored unchanged; copies, date and position SHALL come from the JPEG version.
+A HEIC photo SHALL be accepted when a JPEG version comes with it. The HEIC original SHALL be stored unchanged; copies, date and position SHALL come from the JPEG version.
 
 #### Scenario: HEIC photo
 - **WHEN** a HEIC photo arrives with its JPEG version, which holds date and position

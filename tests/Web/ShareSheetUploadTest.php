@@ -86,7 +86,7 @@ final class ShareSheetUploadTest extends WebTestCase
         $answer = $this->send($key, new CURLFile($heic, 'image/heic'));
 
         self::assertSame(422, $answer->status);
-        self::assertStringContainsString('jpeg', $answer->body);
+        self::assertStringContainsString('Konvertiertes Bild', $answer->body);
         self::assertSame(0, self::countRows('posters'));
     }
 
