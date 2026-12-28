@@ -305,4 +305,41 @@ final class AiSuggestionsTest extends DatabaseTestCase
     {
         return (int)db()->query("SELECT COUNT(*) FROM posters WHERE ai_status = '$aiStatus' AND id IN (SELECT poster_id FROM poster_files)")->fetchColumn();
     }
+
+    #[TestDox('AI switched off: the cron run sends nothing')]
+    public function testSwitchedOff(): void
+    {
+        self::givenImage(self::givenPoster(['ai_status' => 'waiting']), 40, 50);
+        save_setting('ai_enabled', '0');
+
+        self::assertSame(0, ai_process_queue(null, static fn() => self::fail('a request was sent')));
+    }
+
+    #[TestDox('Model withdrawn: it is paused until the owner chooses another one')]
+    public function testModelWithdrawn(): void
+    {
+        $poster = self::givenPoster(['ai_status' => 'waiting']);
+        self::givenImage($poster, 40, 50);
+
+        ai_suggest($poster, static fn() => ['error' => 'No endpoints found', 'http' => 404, 'model_gone' => true]);
+
+        self::assertStringContainsString(ai_model(), (string)ai_blocked_reason(false));
+        save_setting('ai_model', 'test/other');
+        self::assertNull(ai_blocked_reason(false));
+    }
+
+    #[TestDox('Cron job: it looks after the AI queue')]
+    public function testCronJob(): void
+    {
+        // Without a key nothing is sent, but a request that broke off is put back in the queue.
+        $poster = self::givenPoster(['ai_status' => 'running', 'ai_tries' => 1, 'updated_at' => gmdate('Y-m-d H:i:s', time() - 3600)]);
+        $setup = TEST_DIR . '/cron-setup.php';
+        file_put_contents($setup, "<?php define('APP_VAR_DIR', " . var_export(TEST_DIR, true) . "); define('APP_CONFIG_FILE', APP_VAR_DIR . '/config.php');");
+
+        exec(implode(' ', array_map(escapeshellarg(...), [PHP_BINARY, '-d', "auto_prepend_file=$setup", dirname(__DIR__, 2) . '/cron/heartbeat.php'])) . ' 2>&1', $output, $status);
+
+        self::assertSame([0, []], [$status, $output], 'cron mails everything that is printed');
+        self::assertSame('waiting', find_poster($poster)['ai_status']);
+        self::assertNotNull(ai_last_cron_run());
+    }
 }

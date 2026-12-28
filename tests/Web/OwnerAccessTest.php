@@ -199,4 +199,74 @@ final class OwnerAccessTest extends WebTestCase
                 'ip_hash' => hash('sha256', $from === 'many' ? "$from $i" : $from)]);
         }
     }
+
+    #[TestDox('Thirty days without a visit: the owner has to sign in again')]
+    public function testSessionExpires(): void
+    {
+        $this->signedInOwner();
+        $lastSeen = db()->prepare('UPDATE sessions SET last_seen_at = ?');
+
+        $lastSeen->execute([gmdate('Y-m-d H:i:s', time() - 29 * 86400)]);
+        self::assertSame(200, $this->get('/inbox')->status);
+        $lastSeen->execute([gmdate('Y-m-d H:i:s', time() - 31 * 86400)]);
+        self::assertSame('/login', $this->get('/inbox')->header('Location'));
+    }
+
+    #[TestDox('Sign out: the session ends on the server too')]
+    public function testSignOut(): void
+    {
+        $csrf = $this->signedInOwner();
+
+        self::assertSame('/login', $this->post('/logout', ['csrf' => $csrf])->header('Location'));
+
+        self::assertSame(0, self::countRows('sessions'));
+    }
+
+    #[TestDox('Recovery code: it works once')]
+    public function testRecoveryCodeWorksOnce(): void
+    {
+        $user = self::insert('users', ['email' => 'owner@example.org', 'password_hash' => 'unused', 'totp_secret' => 'unused',
+            'created_at' => gmdate('Y-m-d H:i:s')]);
+        self::insert('recovery_codes', ['user_id' => $user, 'code_hash' => password_hash('abcdefghjk', PASSWORD_BCRYPT, ['cost' => 4])]);
+
+        self::assertTrue(use_recovery_code($user, 'ABCDE-fghjk'));
+        self::assertFalse(use_recovery_code($user, 'ABCDE-fghjk'));
+    }
+
+    #[TestDox('Setup page: open with the token until there is an owner, then gone')]
+    public function testSetupClosesAfterwards(): void
+    {
+        $setup = '/setup?token=' . config('setup_token');
+        self::assertSame(200, $this->get($setup)->status);
+        self::assertSame(404, $this->get('/setup?token=wrong')->status);
+
+        $this->signedInOwner();
+        self::assertSame(404, $this->get($setup)->status);
+    }
+
+    #[TestDox('Lockouts again and again: the owner is told at most once a day')]
+    public function testOneLockoutMailADay(): void
+    {
+        $recently = (string)(time() - 3600);
+        save_setting('lockout_mailed_at', $recently);
+        notify_lockout();
+        self::assertSame($recently, setting('lockout_mailed_at'));
+
+        save_setting('lockout_mailed_at', (string)(time() - 2 * 86400));
+        notify_lockout();
+        self::assertGreaterThanOrEqual(time() - 60, (int)setting('lockout_mailed_at'));
+    }
+
+    #[TestDox('Every page: the browser is told to run only the app\'s own scripts and never to frame it')]
+    public function testSecurityHeaders(): void
+    {
+        $this->signedInOwner();
+        foreach (['/inbox', '/nothing-here'] as $path) {
+            $page = $this->get($path);
+            self::assertStringContainsString("script-src 'self';", $page->header('Content-Security-Policy'), $path);
+            self::assertStringContainsString("frame-ancestors 'none'", $page->header('Content-Security-Policy'), $path);
+            self::assertSame('nosniff', $page->header('X-Content-Type-Options'), $path);
+            self::assertSame('no-referrer', $page->header('Referrer-Policy'), $path);
+        }
+    }
 }

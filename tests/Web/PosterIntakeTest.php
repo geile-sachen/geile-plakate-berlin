@@ -107,6 +107,7 @@ final class PosterIntakeTest extends WebTestCase
         self::assertFalse($replace(10)['duplicate']);
 
         self::assertSame(hash_file('sha256', TEST_DIR . '/photo-10.jpg'), poster_file($poster, 'original')['sha256']);
+        self::assertSame(3, (int)db()->query("SELECT COUNT(*) FROM poster_files WHERE kind = 'original'")->fetchColumn(), 'earlier originals are kept');
     }
 
     #[TestDox('Photo of another poster: it is not used as a replacement')]
@@ -143,5 +144,33 @@ final class PosterIntakeTest extends WebTestCase
         $path = TEST_DIR . "/photo-$red.jpg";
         imagejpeg($image, $path);
         return new CURLFile($path, 'image/jpeg');
+    }
+
+    #[TestDox('Original photo with its GPS data: not under the address of the shown copies, only as a download')]
+    public function testOriginalStaysApart(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = $this->post('/upload', ['csrf' => $csrf, 'original' => self::photo()])->json()['poster'];
+
+        self::assertSame(200, $this->get('/file/' . poster_file($poster, 'large')['storage_key'])->status);
+        self::assertSame(404, $this->get('/file/' . poster_file($poster, 'original')['storage_key'])->status);
+    }
+
+    #[TestDox('Delete a poster: only after confirming, and then its files are gone too')]
+    public function testDelete(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = $this->post('/upload', ['csrf' => $csrf, 'original' => self::photo()])->json()['poster'];
+        $files = array_map(storage_path(...), db()->query('SELECT storage_key FROM poster_files')->fetchAll(\PDO::FETCH_COLUMN));
+        self::assertCount(3, $files);
+
+        $this->post("/poster/$poster/delete", ['csrf' => $csrf]);
+        self::assertNotNull(find_poster($poster));
+        self::assertCount(3, array_filter($files, is_file(...)));
+
+        $this->post("/poster/$poster/delete", ['csrf' => $csrf, 'confirm' => '1']);
+        clearstatcache();
+        self::assertNull(find_poster($poster));
+        self::assertSame([], array_filter($files, is_file(...)));
     }
 }

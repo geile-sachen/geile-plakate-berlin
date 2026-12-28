@@ -8,7 +8,8 @@
 
 declare(strict_types=1);
 
-$file = dirname(__DIR__) . '/var/cron-heartbeat.json';
+// The tests use a folder of their own.
+$file = (defined('APP_VAR_DIR') ? APP_VAR_DIR : dirname(__DIR__) . '/var') . '/cron-heartbeat.json';
 $data = is_file($file) ? (json_decode((string)file_get_contents($file), true) ?: []) : [];
 $data['last'] = time();
 $data['count'] = (int)($data['count'] ?? 0) + 1;
