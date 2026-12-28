@@ -372,6 +372,8 @@ final class PublicSiteTest extends WebTestCase
         self::assertMatchesRegularExpression('~<script src="/assets/site\.js\?v=[0-9a-f]+" defer></script>~', $home);
         self::assertStringNotContainsString('class="splash"', $this->get('/de/?before=2')->body);
         self::assertStringNotContainsString('class="splash"', $this->get('/en/3')->body);
+        // The card arrives hidden and stays out of sight whenever site.js leaves it so (reduced motion, a visit from within the site).
+        self::assertMatchesRegularExpression('~\.splash\[hidden\] \{ display: none; \}~', (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/site.css'));
     }
 
     /** The title card only knows a visitor came from within the site if public pages pass their address along, and only to the site itself. */

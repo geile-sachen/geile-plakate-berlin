@@ -39,6 +39,7 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* Title card: a white sheet in DIN A proportions (1 : 1.414) with the three words set large. */
 .splash { min-height: 100svh; margin-top: calc(-1 * var(--frame) - 3rem); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; }
+.splash[hidden] { display: none; }
 .splash .card { --card: min(78vw, calc(70svh / 1.4142)); width: var(--card); aspect-ratio: 1 / 1.4142; background: #f2f2f2; display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--card) * .11); }
 .splash .card span { font-family: Anton, "Helvetica Neue", Arial, sans-serif; font-size: calc(var(--card) * .255); line-height: 1; visibility: hidden; }
 .splash .down { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: #f2f2f2; color: var(--text); font: inherit; cursor: pointer; }
