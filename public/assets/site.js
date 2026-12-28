@@ -2,15 +2,17 @@
 //
 // Title card of the stream (layout idea by etarak-36, 2026-12-28): the three
 // words start large on a card in DIN A proportions and travel to their places
-// in the frame as the page scrolls. Only on arrival from another site, never
-// with reduced motion; nothing is stored in the browser.
+// in the frame as the page scrolls. Only on arrival from outside the public
+// pages (another site, a typed address, or the private app on the same domain),
+// never with reduced motion; nothing is stored in the browser.
 (() => {
   const splash = document.querySelector('.splash');
   if (!splash || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return;
   }
   try {
-    if (document.referrer && new URL(document.referrer).origin === location.origin) {
+    const from = document.referrer ? new URL(document.referrer) : null;
+    if (from && from.origin === location.origin && /^\/(de|en)(\/|$)/.test(from.pathname)) {
       return;
     }
   } catch (e) {

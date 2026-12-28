@@ -124,6 +124,8 @@ function public_page(string $lang, string $title, string $body, string $alternat
     // The frame stays in place while the posters scroll beneath it (layout reference by etarak-36, 2026-12-28).
     echo '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        // Within the site only, so the title card can tell a visitor who comes back to the start from one arriving from outside.
+        . '<meta name="referrer" content="same-origin">'
         . ($state !== 'live' ? '<meta name="robots" content="noindex">' : '')
         . '<title>' . e($title) . '</title><link rel="stylesheet" href="' . e(asset('site.css')) . '"></head><body>'
         // The frame sticks to the screen while the page scrolls; at the end the footer pushes page and frame up together.
