@@ -101,9 +101,15 @@ abstract class DatabaseTestCase extends TestCase
     }
 
     /** A poster without image files; pass columns to override the defaults. */
+    /** A poster; with 'public_no' it is the only poster of an entry with that number. */
     protected static function givenPoster(array $columns = []): int
     {
         $now = gmdate('Y-m-d H:i:s');
+        $number = $columns['public_no'] ?? null;
+        unset($columns['public_no']);
+        if ($number !== null) {
+            $columns += ['entry_id' => self::insert('entries', ['public_no' => $number, 'published_at' => $now, 'last_motif_no' => 1]), 'motif_no' => 1];
+        }
         return self::insert('posters', $columns + [
             'status' => 'inbox', 'spotted_on' => '2026-12-01', 'ai_status' => 'done',
             'created_at' => $now, 'updated_at' => $now,

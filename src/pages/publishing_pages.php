@@ -19,9 +19,7 @@ function page_poster_publish(int $id): void
         try {
             $number = publish_poster($id);
             $poster = find_poster($id);
-            flash($poster['series_id'] !== null
-                ? t('publish_series_done', ['numbers' => implode(', ', array_column(series_motifs($poster), 'public_no'))])
-                : t('publish_done', ['n' => $number]));
+            flash(t($poster['series_id'] !== null ? 'publish_series_done' : 'publish_done', ['n' => $number]));
             redirect($back);
         } catch (PublishError $e) {
             $error = $e->getMessage();
@@ -40,8 +38,9 @@ function page_poster_publish(int $id): void
             . e(poster_name($m)) . '</a></li>', $unfinished)) . '</ul>' : ''), true, poster_area($poster));
         return;
     }
-    // Motifs that are public already need no check; a single poster can always be looked at.
-    $new = $isSeries ? array_filter($motifs, static fn($m) => !$m['is_public']) : $motifs;
+    // When the series is online, only motifs without a number join it; a single poster can always be looked at.
+    $online = array_filter($motifs, static fn($m) => $m['is_public']);
+    $new = $isSeries && $online ? array_filter($motifs, static fn($m) => $m['entry_id'] === null) : $motifs;
     if (!$new) {
         page(t('publish'), $o . '<p class="hint">' . e(t('publish_series_complete')) . '</p>', true, poster_area($poster));
         return;
@@ -107,7 +106,7 @@ function series_publishing_box(int $id, array $motifs): string
     $o = '<p><strong>' . e(series_progress($size, $ready, $public)) . '</strong></p>';
     if ($ready < $size) {
         $o .= '<p class="hint">' . e(t('publish_series_unfinished')) . '</p>';
-    } elseif ($public < $size) {
+    } elseif ($public === 0 || array_filter($motifs, static fn($m) => $m['entry_id'] === null)) {
         $o .= '<p><a class="button" href="/poster/' . $id . '/publish">' . e(t('publish_series')) . ' …</a></p>';
     }
     if ($public > 0) {

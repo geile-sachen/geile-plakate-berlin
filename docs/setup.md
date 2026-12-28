@@ -143,9 +143,13 @@ The public website does not exist yet. Publishing already prepares posters for i
 
 - A poster marked as done has a **Publish …** button. It opens a page with everything visitors will
   see and a list of what is missing. **Publish** gives the poster its permanent number.
+  Single posters and series share one count, so a series has one number, such as 50. Its motifs have fixed
+  numbers within it (50/1, 50/2 …) that do not change when the order changes.
 - A series is published and taken down as a whole, on its page. All its motifs must be done first. A motif
-  added later is published by pressing **Publish series** again. To hide a single motif, remove it from the
-  series and then take it down.
+  added later is published by pressing **Publish series** again and gets the next motif number. **Take offline**
+  hides a single motif; **Back online** shows it again.
+- When a published series changes, old addresses lead to the new ones: a motif taken out gets a number of its
+  own, two published series joined keep the older number, and two published posters linked become a new series.
 - Later corrections to texts, tags, designers, date or image apply at once. There is no need to
   publish again.
 - **Take down** hides a poster from visitors. It keeps its number, also when it is published again.

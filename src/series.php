@@ -15,7 +15,7 @@ function series_motifs(array $poster): array
     if ($poster['series_id'] === null) {
         return [];
     }
-    $st = db()->prepare("SELECT p.*, f.storage_key AS thumb_key FROM posters p
+    $st = db()->prepare("SELECT p.*, e.public_no, f.storage_key AS thumb_key FROM posters p LEFT JOIN entries e ON e.id = p.entry_id
         LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
         WHERE p.series_id = ? ORDER BY p.series_sort, p.id");
     $st->execute([$poster['series_id']]);
@@ -51,6 +51,7 @@ function link_posters(int $posterId, int $otherId): array
     if ($other['series_id'] !== null) {
         $pdo->prepare('DELETE FROM series WHERE id = ?')->execute([$other['series_id']]);
     }
+    join_entries((int)$seriesId);
     $pdo->commit();
     // Read both sides before writing: within one side, a field may be empty on purpose.
     [$facts, $otherFacts] = [shared_facts($ids), shared_facts($otherIds)];
@@ -157,6 +158,7 @@ function remove_from_series(int $posterId): void
 {
     $seriesId = find_poster($posterId)['series_id'] ?? null;
     if ($seriesId !== null) {
+        leave_entry($posterId);
         db()->prepare('UPDATE posters SET series_id = NULL, series_sort = 0 WHERE id = ?')->execute([$posterId]);
         end_small_series((int)$seriesId);
     }

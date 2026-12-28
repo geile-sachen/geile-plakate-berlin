@@ -16,8 +16,10 @@ final class PublishError extends RuntimeException
 
 /**
  * Makes a poster public, together with its whole series, and returns its
- * number. Either all motifs become public or none. Safe to repeat: number and
- * time of the first publication never change.
+ * number. Either all motifs become public or none. Safe to repeat: numbers and
+ * time of the first publication never change. When the entry is public
+ * already, only motifs without a number join it; a motif taken down on its
+ * own stays down (see publish_motif_again()).
  * @throws PublishError
  */
 function publish_poster(int $posterId): int
@@ -26,11 +28,22 @@ function publish_poster(int $posterId): int
     $files = [];
     $pdo->beginTransaction();
     try {
-        $numbers = [];
-        foreach (lock_entry($posterId) as $poster) {
-            $id = (int)$poster['id'];
+        $motifs = lock_entry($posterId);
+        if (!in_array($posterId, array_map(intval(...), array_column($motifs, 'id')), true)) {
+            throw new PublishError(t('publish_not_reviewed'));
+        }
+        foreach ($motifs as $poster) {
             if ($poster['status'] !== 'tagged') {
                 throw new PublishError(t($poster['series_id'] === null ? 'publish_not_reviewed' : 'publish_series_unfinished'));
+            }
+        }
+        $entries = array_values(array_filter(array_column($motifs, 'entry_id')));
+        $entryId = $entries ? (int)$entries[0] : new_entry();
+        $onlyNew = (bool)array_filter(array_column($motifs, 'is_public'));
+        foreach ($motifs as $poster) {
+            $id = (int)$poster['id'];
+            if ($onlyNew && $poster['entry_id'] !== null) {
+                continue;
             }
             $name = $poster['series_id'] === null ? '' : poster_name($poster) . ': ';
             $large = poster_file($id, 'large') ?? throw new PublishError($name . t('publish_no_image'));
@@ -39,17 +52,13 @@ function publish_poster(int $posterId): int
                 $files = [...$files, ...array_values($new)];
                 insert_file_rows($id, $new);
             }
-            $number = $poster['public_no'];
-            if ($number === null) {
-                $number = 1 + (int)$pdo->query("SELECT value FROM settings WHERE name = 'last_public_no' FOR UPDATE")->fetchColumn();
-                save_setting('last_public_no', (string)$number);
+            if ($poster['entry_id'] === null) {
+                add_to_entry($id, $entryId);
             }
-            $pdo->prepare('UPDATE posters SET is_public = 1, public_no = ?, published_at = COALESCE(published_at, UTC_TIMESTAMP()) WHERE id = ?')
-                ->execute([$number, $id]);
-            $numbers[$id] = (int)$number;
+            $pdo->prepare('UPDATE posters SET is_public = 1, published_at = COALESCE(published_at, UTC_TIMESTAMP()) WHERE id = ?')->execute([$id]);
         }
         $pdo->commit();
-        return $numbers[$posterId] ?? throw new PublishError(t('publish_not_reviewed'));
+        return (int)find_entry($entryId)['public_no'];
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -57,6 +66,18 @@ function publish_poster(int $posterId): int
         }
         throw $e;
     }
+}
+
+/** Shows a motif again that was taken down on its own. */
+function publish_motif_again(int $posterId): void
+{
+    db()->prepare('UPDATE posters SET is_public = 1 WHERE id = ? AND entry_id IS NOT NULL')->execute([$posterId]);
+}
+
+/** Hides one motif of a series; the others stay public and its address leads to them. */
+function take_down_motif(int $posterId): void
+{
+    db()->prepare('UPDATE posters SET is_public = 0 WHERE id = ?')->execute([$posterId]);
 }
 
 /** The poster or all motifs of its series in order. The lock makes a second press wait for the first one. */
@@ -68,7 +89,7 @@ function lock_entry(int $posterId): array
     return $st->fetchAll();
 }
 
-/** Hides a poster and the other motifs of its series from visitors. The numbers stay reserved for them. */
+/** Hides a poster and the other motifs of its series from visitors. Their numbers stay reserved for them. */
 function take_down_poster(int $posterId): void
 {
     $ids = implode(',', motif_ids(find_poster($posterId) ?? ['id' => $posterId, 'series_id' => null]));
