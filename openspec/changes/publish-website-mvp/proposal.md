@@ -27,7 +27,7 @@ scroll and discover. Searching becomes useful once there are many posters, so it
   posters that share it.
 - **Choice of visible tag groups.** The owner decides which tag families visitors see.
 - **About page** in both languages: what the site is, how posters are chosen, and that showing a poster is
-  not an endorsement of its message.
+  not an endorsement of its message. It credits the project that inspired the site.
 - **German and English**, imprint and privacy page, and a switch with three states: hidden, beta
   and live. The beta fills the site slot by slot; the official start follows after at least ten weeks.
 - **Social captions** will be built from the same checked fields as the poster page instead of being

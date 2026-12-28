@@ -13,7 +13,7 @@ function page_client(int $id): void { page_credit('clients', $id); }
 function page_credits(string $kind): void
 {
     require_login();
-    $o = '<h1>' . e(t($kind)) . '</h1><p>' . e(t($kind . '_intro')) . '</p>';
+    $o = taxonomy_head($kind) . '<p>' . e(t($kind . '_intro')) . '</p>';
     $records = list_credits($kind);
     if (!$records) {
         $o .= '<p>' . e(t('list_empty')) . '</p>';

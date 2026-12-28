@@ -33,26 +33,61 @@ final class DesignPageTest extends WebTestCase
         self::assertSame('/login', $this->get('/design')->header('Location'));
     }
 
-    #[TestDox('Switch the language: found in the menu when signed in, at the bottom of the sign-in page otherwise')]
+    #[TestDox('Switch the language: found in the settings when signed in, at the bottom of the sign-in page otherwise')]
     public function testLanguage(): void
     {
         $this->signedInOwner();
-        $page = $this->get('/inbox')->body;
-        self::assertSame(1, preg_match('~<div id="more".*?</div>~s', $page, $menu));
-        self::assertStringContainsString('href="/lang?to=en&amp;back=%2Finbox"', $menu[0]);
-        self::assertSame(1, substr_count($page, '/lang?'));
+        self::assertStringNotContainsString('/lang?', $this->get('/inbox')->body);
+        $settings = $this->get('/settings')->body;
+        self::assertStringContainsString('href="/lang?to=en&amp;back=%2Fsettings"', $settings);
+        self::assertMatchesRegularExpression('~aria-current="true"[^>]*><span>Deutsch</span>~', $settings);
         $this->signOut();
         self::assertStringContainsString('<footer><a href="/lang?to=en&amp;back=%2Flogin"', $this->get('/login')->body);
     }
 
-    #[TestDox('Where am I: the menu marks the open page')]
+    #[TestDox('What is where: "More" holds only taxonomy, settings and sign-out')]
+    public function testMoreMenu(): void
+    {
+        $this->signedInOwner();
+        self::assertSame(1, preg_match('~<div id="more".*?</div>~s', $this->get('/inbox')->body, $menu));
+        preg_match_all('~<a href="([^"]+)"~', $menu[0], $links);
+        self::assertSame(['/vocabulary', '/settings'], $links[1]);
+        self::assertStringContainsString('action="/logout"', $menu[0]);
+        self::assertStringContainsString('href="/account"', $this->get('/settings')->body);
+        self::assertStringContainsString('<p class="back-link"><a href="/settings">', $this->get('/account')->body);
+    }
+
+    #[TestDox('Move within the taxonomy: every list leads to the others and marks itself')]
+    public function testTaxonomyLists(): void
+    {
+        $this->signedInOwner();
+        $lists = ['/vocabulary', '/designers', '/clients'];
+        foreach ($lists as $path) {
+            $page = $this->get($path)->body;
+            self::assertStringContainsString('<h1>Taxonomie</h1>', $page);
+            preg_match_all('~<a class="chip" href="([^"]+)"( aria-current="page")?>~', $page, $links);
+            self::assertSame($lists, $links[1]);
+            self::assertSame($path, $links[1][array_search(' aria-current="page"', $links[2], true)]);
+        }
+    }
+
+    #[TestDox('Where am I: the menu marks the open page or the area it belongs to')]
     public function testCurrentPage(): void
     {
         $this->signedInOwner();
-        foreach (['/inbox', '/collection', '/upload', '/vocabulary', '/designers', '/settings', '/account'] as $path) {
-            preg_match_all('~<a href="([^"]+)" aria-current="page"~', $this->get($path)->body, $marked);
-            self::assertSame([$path], $marked[1]);
+        $marked = function (string $path): array {
+            self::assertSame(1, preg_match('~<header.*?</header>~s', $this->get($path)->body, $header));
+            preg_match_all('~<a href="([^"]+)" aria-current="(page|true)"~', $header[0], $m);
+            return array_combine($m[1], $m[2]);
+        };
+        foreach (['/inbox', '/collection', '/upload', '/vocabulary', '/settings'] as $path) {
+            self::assertSame([$path => 'page'], $marked($path));
         }
-        self::assertStringContainsString('<a href="/vocabulary" aria-current="true">', $this->get('/vocabulary/proposals')->body);
+        foreach (['/vocabulary/proposals', '/designers', '/clients'] as $path) {
+            self::assertSame(['/vocabulary' => 'true'], $marked($path));
+        }
+        foreach (['/account', '/settings/site', '/backup', '/shortcut', '/design'] as $path) {
+            self::assertSame(['/settings' => 'true'], $marked($path));
+        }
     }
 }
