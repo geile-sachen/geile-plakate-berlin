@@ -1,0 +1,342 @@
+<?php
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace GeilePlakate\Tests\Web;
+
+use GeilePlakate\Tests\Support\WebTestCase;
+use PHPUnit\Framework\Attributes\TestDox;
+
+/** Spec: public-website (launch switch, stream, poster page, tips) and poster-publishing (take down). */
+final class PublicSiteTest extends WebTestCase
+{
+    private static function site(string $state): void
+    {
+        foreach (['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'] as $name) {
+            save_setting($name, 'Text');
+        }
+        save_setting('site_state', $state);
+    }
+
+    private static function published(array $columns = []): int
+    {
+        $poster = self::givenReviewedPoster($columns);
+        publish_poster($poster);
+        return $poster;
+    }
+
+    private static function webImage(int $poster): string
+    {
+        return (string)poster_file($poster, 'web_l')['storage_key'];
+    }
+
+    #[TestDox('Before the beta: strangers see the placeholder for every address, the owner sees the site')]
+    public function testBeforeTheBeta(): void
+    {
+        $poster = self::published(['title' => 'Geheimes Plakat']);
+        $placeholder = $this->get('/');
+
+        foreach (['/de/', '/en/', '/de/1', '/de/99', '/de/1/1'] as $path) {
+            $page = $this->get($path);
+            self::assertSame([200, $placeholder->body], [$page->status, $page->body], $path);
+            self::assertStringContainsString('noindex', $page->header('X-Robots-Tag'));
+        }
+        self::assertStringNotContainsString('Geheimes Plakat', $placeholder->body);
+        self::assertSame(404, $this->get('/media/' . self::webImage($poster))->status);
+
+        $this->signedInOwner();
+        self::assertStringContainsString('Geheimes Plakat', $this->get('/de/1')->body);
+        self::assertSame(200, $this->get('/media/' . self::webImage($poster))->status);
+    }
+
+    #[TestDox('Beta: a visitor sees the poster page with the beta mark, and search engines are asked not to index it')]
+    public function testBeta(): void
+    {
+        self::site('beta');
+        self::published(['title' => 'Nachtflohmarkt']);
+
+        $page = $this->get('/en/1');
+
+        self::assertSame(200, $page->status);
+        self::assertStringContainsString('Nachtflohmarkt', $page->body);
+        self::assertStringContainsString('class="beta"', $page->body);
+        self::assertStringContainsString('noindex', $page->header('X-Robots-Tag'));
+    }
+
+    #[TestDox('Official start: no beta mark, search engines may index, and addresses stay the same')]
+    public function testOfficialStart(): void
+    {
+        self::site('live');
+        self::published(['title' => 'Nachtflohmarkt']);
+
+        $page = $this->get('/en/1');
+
+        self::assertStringContainsString('Nachtflohmarkt', $page->body);
+        self::assertStringNotContainsString('class="beta"', $page->body);
+        self::assertSame('', $page->header('X-Robots-Tag'));
+        self::assertStringNotContainsString('noindex', $page->body);
+    }
+
+    #[TestDox('Imprint missing: switching to beta is refused and names what is missing')]
+    public function testImprintMissing(): void
+    {
+        $csrf = $this->signedInOwner();
+        save_setting('imprint_de', 'Impressum');
+
+        $answer = $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta', 'imprint_de' => 'Impressum']);
+
+        self::assertSame(422, $answer->status);
+        self::assertMatchesRegularExpression('~role="alert">[^<]*Impressum, englisch~', $answer->body);
+        self::assertSame('hidden', setting('site_state', 'hidden'));
+    }
+
+    #[TestDox('Switch the site: the owner chooses hidden, beta or live in the settings')]
+    public function testSwitch(): void
+    {
+        $csrf = $this->signedInOwner();
+        $texts = ['imprint_de' => 'a', 'imprint_en' => 'b', 'privacy_de' => 'c', 'privacy_en' => 'd'];
+
+        $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta'] + $texts);
+
+        self::assertSame('beta', setting('site_state'));
+        self::assertStringContainsString('value="beta" checked', $this->get('/settings/site')->body);
+    }
+
+    #[TestDox('Hide again: visitors see the placeholder again and nothing is deleted')]
+    public function testHideAgain(): void
+    {
+        self::site('live');
+        $poster = self::published(['title' => 'Nachtflohmarkt']);
+        self::site('hidden');
+
+        self::assertStringNotContainsString('Nachtflohmarkt', $this->get('/de/1')->body);
+        self::assertSame(1, (int)find_poster($poster)['is_public']);
+    }
+
+    #[TestDox('Unpublished poster: its page and image answer "not found"')]
+    public function testUnpublishedPoster(): void
+    {
+        self::site('beta');
+        self::published();
+        $waiting = self::givenReviewedPoster();
+        insert_file_rows($waiting, make_web_images(poster_file($waiting, 'large')['storage_key']));
+
+        self::assertSame(404, $this->get('/de/2')->status);
+        self::assertSame(404, $this->get('/media/' . self::webImage($waiting))->status);
+        self::assertSame(404, $this->get('/media/' . poster_file($waiting, 'large')['storage_key'])->status);
+    }
+
+    #[TestDox('Take down: the page answers "gone", the image is no longer served, and it leaves the stream')]
+    public function testTakeDown(): void
+    {
+        self::site('beta');
+        $poster = self::published(['title' => 'Nachtflohmarkt']);
+        $image = self::webImage($poster);
+        self::assertSame(200, $this->get("/media/$image")->status);
+
+        take_down_poster($poster);
+
+        self::assertSame(410, $this->get('/de/1')->status);
+        self::assertSame(404, $this->get("/media/$image")->status);
+        self::assertStringNotContainsString('Nachtflohmarkt', $this->get('/de/')->body);
+    }
+
+    #[TestDox('First visit: the bare address leads to German or English by the browser, English for other languages')]
+    public function testFirstVisitLanguage(): void
+    {
+        self::site('beta');
+
+        self::assertSame('/de/', $this->get('/', ['Accept-Language: de-DE,de;q=0.9,en;q=0.8'])->header('Location'));
+        self::assertSame('/en/', $this->get('/', ['Accept-Language: fr-FR,fr;q=0.9'])->header('Location'));
+        self::assertSame('/en/', $this->get('/', ['Accept-Language: en-US,de;q=0.5'])->header('Location'));
+        $answer = $this->get('/');
+        self::assertSame(302, $answer->status);
+        self::assertStringContainsString('Accept-Language', $answer->header('Vary'));
+    }
+
+    #[TestDox('First visit: no cookie is set and the page loads nothing from other servers')]
+    public function testFirstVisitNoCookies(): void
+    {
+        self::site('beta');
+        self::published();
+
+        foreach (['/', '/de/', '/en/1', '/de/99'] as $path) {
+            $page = $this->get($path);
+            self::assertSame('', $page->header('Set-Cookie'), $path);
+            self::assertDoesNotMatchRegularExpression('~(src|href)="(https?:)?//~', $page->body, $path);
+        }
+        self::assertSame([], $this->cookies());
+    }
+
+    #[TestDox('New poster: it is the first one in the stream')]
+    public function testNewPoster(): void
+    {
+        self::site('beta');
+        self::published(['title' => 'Älteres']);
+        self::published(['title' => 'Neues']);
+
+        $page = $this->get('/de/')->body;
+
+        self::assertLessThan(strpos($page, 'Älteres'), strpos($page, 'Neues'));
+        self::assertStringContainsString('href="/de/2"', $page);
+        self::assertMatchesRegularExpression('~<img [^>]*srcset="/media/[^"]+ \d+w, /media/[^"]+ \d+w"[^>]*width="\d+" height="\d+"~', $page);
+    }
+
+    #[TestDox('More than one page: a link leads to the older posters, and the footer stays reachable')]
+    public function testMoreThanOnePage(): void
+    {
+        self::site('beta');
+        for ($i = 1; $i <= 11; $i++) {
+            self::published(['title' => "Plakat $i"]);
+        }
+
+        $first = $this->get('/de/')->body;
+        self::assertStringContainsString('Plakat 11', $first);
+        self::assertStringNotContainsString('Plakat 1<', $first);
+        self::assertStringContainsString('href="/de/?before=2"', $first);
+        self::assertStringContainsString('<footer', $first);
+
+        $older = $this->get('/de/?before=2')->body;
+        self::assertStringContainsString('Plakat 1<', $older);
+        self::assertStringNotContainsString('?before=', $older);
+    }
+
+    #[TestDox('Nothing published: the page says so')]
+    public function testNothingPublished(): void
+    {
+        self::site('beta');
+        self::assertStringContainsString('Noch keine Plakate', $this->get('/de/')->body);
+        self::assertStringContainsString('No posters yet', $this->get('/en/')->body);
+    }
+
+    #[TestDox('Poster page: image, title, designers, place, date and visible tags, with links to newer and older posters')]
+    public function testPosterPage(): void
+    {
+        self::site('beta');
+        $place = db()->query('SELECT id, name, ortsteil FROM places ORDER BY id LIMIT 1')->fetch();
+        self::published();
+        $poster = self::published(['title' => 'Nachtflohmarkt', 'place_id' => $place['id'], 'spotted_on' => '2026-03-05', 'alt_text' => 'Rotes Plakat']);
+        save_poster_designers($poster, ['Studio Beispiel']);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
+        self::published();
+
+        $de = $this->get('/de/2')->body;
+        $en = $this->get('/en/2')->body;
+
+        foreach (['Nachtflohmarkt', 'Studio Beispiel', $place['name'], $place['ortsteil'], 'Rotes Plakat', '5. März 2026'] as $text) {
+            self::assertStringContainsString(e($text), $de);
+        }
+        foreach (['alt="Rotes Plakat"', 'href="/de/3"', 'href="/de/1"'] as $html) {
+            self::assertStringContainsString($html, $de);
+        }
+        self::assertStringContainsString('March 5, 2026', $en);
+        self::assertStringContainsString(e((string)db()->query("SELECT name_en FROM tags WHERE tag_key = 'occasion.music'")->fetchColumn()), $en);
+    }
+
+    #[TestDox('Facts missing: unknown place, photo date and tags are left out')]
+    public function testFactsMissing(): void
+    {
+        self::site('beta');
+        self::published(['spotted_on' => null]);
+
+        $page = $this->get('/de/1')->body;
+
+        foreach (["Ort", "Fotografiert", "Tags"] as $label) {
+            self::assertStringNotContainsString("<dt>$label</dt>", $page);
+        }
+    }
+
+    #[TestDox('No title: "Ohne Titel" in German and "Untitled" in English')]
+    public function testNoTitle(): void
+    {
+        self::site('beta');
+        self::published(['title' => '']);
+
+        self::assertStringContainsString('Ohne Titel', $this->get('/de/1')->body);
+        self::assertStringContainsString('Untitled', $this->get('/en/1')->body);
+    }
+
+    #[TestDox('Only the upload date is known: no date is shown')]
+    public function testOnlyTheUploadDate(): void
+    {
+        self::site('beta');
+        self::published(['spotted_source' => 'upload', 'spotted_on' => '2026-03-05']);
+
+        self::assertStringNotContainsString('2026', strip_tags(explode('<footer', $this->get('/de/1')->body)[0]));
+    }
+
+    #[TestDox('Designer unknown: the page says so, and a link opens an email that names the poster and its address')]
+    public function testDesignerUnknown(): void
+    {
+        self::site('beta');
+        save_setting('contact_email', 'tipps@example.org');
+        self::published();
+
+        $page = $this->get('/de/1')->body;
+
+        self::assertStringContainsString('Gestaltung unbekannt', $page);
+        self::assertSame(1, preg_match('~href="(mailto:[^"]+)"~', $page, $link));
+        $mail = html_entity_decode($link[1]);
+        self::assertStringStartsWith('mailto:tipps@example.org?', $mail);
+        self::assertStringContainsString('Nr. 1', rawurldecode($mail));
+        self::assertStringContainsString(self::baseUrl() . '/de/1', rawurldecode($mail));
+    }
+
+    #[TestDox('Designer known: the designers are shown and no tip link')]
+    public function testDesignerKnown(): void
+    {
+        self::site('beta');
+        save_setting('contact_email', 'tipps@example.org');
+        $poster = self::published();
+        save_poster_designers($poster, ['Studio Beispiel']);
+
+        $page = $this->get('/de/1')->body;
+
+        self::assertStringContainsString('Studio Beispiel', $page);
+        self::assertStringNotContainsString('mailto:', $page);
+    }
+
+    #[TestDox('Series with one unknown designer: the link appears for that motif and names its number')]
+    public function testSeriesWithOneUnknownDesigner(): void
+    {
+        self::site('beta');
+        save_setting('contact_email', 'tipps@example.org');
+        [$a, $b] = [self::givenReviewedPoster(), self::givenReviewedPoster()];
+        save_poster_designers($a, ['Studio Beispiel']);
+        link_series([$a, $b]);
+        db()->prepare('DELETE FROM poster_designers WHERE poster_id = ?')->execute([$b]);
+        publish_poster($a);
+
+        self::assertStringNotContainsString('mailto:', $this->get('/de/1/1')->body);
+        $second = rawurldecode(html_entity_decode($this->get('/de/1/2')->body));
+        self::assertStringContainsString('Nr. 1/2', $second);
+        self::assertStringContainsString(self::baseUrl() . '/de/1/2', $second);
+    }
+
+    #[TestDox('No contact address: the page says that the designer is unknown and shows no link')]
+    public function testNoContactAddress(): void
+    {
+        self::site('beta');
+        self::published();
+
+        $page = $this->get('/de/1')->body;
+
+        self::assertStringContainsString('Gestaltung unbekannt', $page);
+        self::assertStringNotContainsString('mailto:', $page);
+    }
+
+    #[TestDox('Moved address: an old number leads to the new one')]
+    public function testMovedAddress(): void
+    {
+        self::site('beta');
+        [$a, $b] = [self::published(), self::published()];
+        link_posters($a, $b);
+
+        $answer = $this->get('/en/1');
+
+        self::assertSame(301, $answer->status);
+        self::assertSame('/en/3/1', $answer->header('Location'));
+        self::assertSame(404, $this->get('/en/4')->status);
+    }
+}

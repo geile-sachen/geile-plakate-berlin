@@ -477,7 +477,7 @@ function page_settings(): void
     $blocked = ai_blocked_reason();
     $o = flash() . '<h1>' . e(t('settings')) . '</h1>'
         . '<p class="actions"><a class="button secondary small" href="/account">' . e(t('account')) . '</a>'
-        . ' <a class="button secondary small" href="/settings/site">' . e(t('legal_texts')) . '</a> <a class="button secondary small" href="/backup">' . e(t('backup')) . '</a>'
+        . ' <a class="button secondary small" href="/settings/site">' . e(t('website')) . '</a> <a class="button secondary small" href="/backup">' . e(t('backup')) . '</a>'
         . ' <a class="button secondary small" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary small" href="/design">' . e(t('design')) . '</a></p>'
         . '<h2>' . e(t('language')) . '</h2><div class="chips states">';
     foreach (LANGUAGES as $code => $name) {

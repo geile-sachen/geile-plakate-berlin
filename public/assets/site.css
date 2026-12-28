@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Preliminary look of the public website. The launch design replaces this file. */
+:root { color-scheme: light dark; --text: #111; --muted: #666; --back: #fff; --line: #ddd; }
+@media (prefers-color-scheme: dark) { :root { --text: #eee; --muted: #999; --back: #111; --line: #333; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--back); }
+a { color: inherit; }
+header.site, footer.site { display: flex; gap: 1rem; align-items: baseline; max-width: 56rem; margin: 0 auto; padding: 1rem; }
+header.site .name { font-weight: 700; text-decoration: none; }
+header.site .language { margin-left: auto; }
+footer.site { border-top: 1px solid var(--line); margin-top: 3rem; font-size: .875rem; }
+.beta { margin: 0; padding: 0 .4rem; border: 1px solid currentColor; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+main { max-width: 56rem; margin: 0 auto; padding: 0 1rem; }
+img { display: block; width: 100%; height: auto; background: var(--line); }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.entry { margin: 0 0 3rem; }
+.entry a { text-decoration: none; }
+.entry h2 { font-size: 1.25rem; margin: .5rem 0 0; }
+.meta, .hint { color: var(--muted); font-size: .875rem; margin: .25rem 0; }
+.poster figure { margin: 0; }
+.poster h1 { font-size: 1.75rem; line-height: 1.2; margin: 1rem 0 .5rem; }
+.poster dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 1rem 0; }
+.poster dt { color: var(--muted); }
+.poster dd { margin: 0; }
+nav.motifs, nav.neighbours { display: flex; gap: 1rem; margin: 1rem 0; }
+nav.neighbours [rel="next"] { margin-left: auto; }
+.more { text-align: center; }

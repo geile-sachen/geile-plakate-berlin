@@ -8,8 +8,18 @@ declare(strict_types=1);
 
 function lang(): string
 {
+    // Public pages take the language from their address, never from a cookie.
+    if (isset($GLOBALS['page_lang'])) {
+        return $GLOBALS['page_lang'];
+    }
     $l = (string)($_COOKIE['gp_lang'] ?? 'de');
     return in_array($l, ['de', 'en'], true) ? $l : 'de';
+}
+
+/** Fixes the language for the rest of this request (public pages: /de/… and /en/…). */
+function set_page_language(string $lang): void
+{
+    $GLOBALS['page_lang'] = $lang === 'en' ? 'en' : 'de';
 }
 
 /** Interface text by key, with optional {name} placeholders. */
@@ -268,6 +278,38 @@ function t(string $key, array $vars = []): string
         'motif_show' => ['Wieder online', 'Back online'],
         'visible_groups' => ['Auf der Website sichtbar', 'Visible on the website'],
         'visible_groups_hint' => ['Besucher sehen nur Tags aus den ausgewählten Gruppen. Ausgeblendete Tags bleiben an den Plakaten.', 'Visitors only see tags from the selected groups. Hidden tags stay on the posters.'],
+        'website' => ['Website', 'Website'],
+        'site_state' => ['Wer sieht die Website?', 'Who sees the website?'],
+        'site_state_hidden' => ['Versteckt: nur du, Besucher sehen eine Platzhalterseite', 'Hidden: only you, visitors see a placeholder'],
+        'site_state_beta' => ['Beta: alle mit der Adresse, mit Beta-Hinweis, nicht in Suchmaschinen', 'Beta: anyone with the address, marked beta, not in search engines'],
+        'site_state_live' => ['Offiziell gestartet: für alle, auch für Suchmaschinen', 'Officially launched: for everyone, search engines included'],
+        'site_texts_missing' => ['Die Website kann erst sichtbar werden, wenn diese Texte da sind: {texts}', 'The website can only become visible once these texts exist: {texts}'],
+        'contact_email' => ['Adresse für Hinweise', 'Address for tips'],
+        'contact_email_hint' => ['Steht im Link „Gestaltung bekannt?“ auf Plakaten ohne Gestaltung. Leer lassen: kein Link.', 'Used in the “Know the designer?” link on posters without a designer. Leave empty: no link.'],
+        'site_hidden_mark' => ['Versteckt: nur du siehst diese Seite', 'Hidden: only you see this page'],
+        'site_beta_mark' => ['Beta', 'Beta'],
+        'site_imprint' => ['Impressum', 'Imprint'],
+        'site_privacy' => ['Datenschutz', 'Privacy'],
+        'site_not_found' => ['Diese Seite gibt es nicht.', 'This page does not exist.'],
+        'site_gone' => ['Dieses Plakat ist nicht mehr online.', 'This poster is no longer online.'],
+        'site_to_stream' => ['Zu allen Plakaten', 'To all posters'],
+        'site_stream' => ['Plakate', 'Posters'],
+        'site_empty' => ['Noch keine Plakate.', 'No posters yet.'],
+        'site_no_older' => ['Keine älteren Plakate.', 'No older posters.'],
+        'site_older' => ['Ältere Plakate', 'Older posters'],
+        'site_series' => ['Serie, {n} Motive', 'Series, {n} motifs'],
+        'site_design' => ['Gestaltung', 'Design'],
+        'site_design_unknown' => ['Gestaltung unbekannt.', 'Designer unknown.'],
+        'site_design_tip' => ['Weißt du, wer es gestaltet hat?', 'Know who designed it?'],
+        'site_client' => ['Auftraggeber', 'Client'],
+        'site_place' => ['Ort', 'Place'],
+        'site_date' => ['Fotografiert', 'Photographed'],
+        'site_newer' => ['Neueres Plakat', 'Newer poster'],
+        'site_older_one' => ['Älteres Plakat', 'Older poster'],
+        'site_motif_previous' => ['Vorheriges Motiv', 'Previous motif'],
+        'site_motif_next' => ['Nächstes Motiv', 'Next motif'],
+        'tip_subject' => ['Gestaltung von {poster}', 'Designer of {poster}'],
+        'tip_body' => ["Hallo,\n\n{poster} ({address}) hat gestaltet:\n\n", "Hello,\n\n{poster} ({address}) was designed by:\n\n"],
         'legal_texts' => ['Impressum und Datenschutz', 'Imprint and privacy'],
         'legal_texts_hint' => ['Diese Texte stehen später auf der Website. Leerzeilen trennen Absätze. Sie werden nur in der Datenbank gespeichert, nicht im öffentlichen Code.', 'These texts will appear on the website. Empty lines separate paragraphs. They are stored only in the database, not in the public code.'],
         'imprint_de' => ['Impressum, deutsch', 'Imprint, German'],

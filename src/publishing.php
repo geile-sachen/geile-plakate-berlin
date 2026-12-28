@@ -146,14 +146,14 @@ function poster_public_facts(array $poster, string $lang): array
     ];
 }
 
-/** "5. März 2026" or "5 March 2026" from "2026-03-05". */
+/** "5. März 2026" or "March 5, 2026" (US English) from "2026-03-05". */
 function format_date(string $date, string $lang): string
 {
     $months = $lang === 'en'
         ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
         : ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
     [$year, $month, $day] = array_map(intval(...), explode('-', $date));
-    return $day . ($lang === 'en' ? ' ' : '. ') . $months[$month - 1] . ' ' . $year;
+    return $lang === 'en' ? $months[$month - 1] . " $day, $year" : "$day. " . $months[$month - 1] . " $year";
 }
 
 /** True when date and Kiez together would show where the photographer was in the last days. */
