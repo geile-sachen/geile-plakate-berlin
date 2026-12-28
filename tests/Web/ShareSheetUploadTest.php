@@ -107,6 +107,7 @@ final class ShareSheetUploadTest extends WebTestCase
 
         foreach ([
             'Angekommen sind nur: key, bild' => ['bild' => self::jpeg()],
+            'Das Foto steckt im Namen des Feldes' => ['originalBild IMG_0412' => ''],
             'kam als Text an' => ['original' => 'IMG_0412'],
             'kam leer an' => ['original' => new CURLFile($empty, 'image/jpeg')],
         ] as $expected => $fields) {

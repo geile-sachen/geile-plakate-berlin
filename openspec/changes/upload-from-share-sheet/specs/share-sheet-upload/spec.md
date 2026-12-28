@@ -25,6 +25,10 @@ The app SHALL accept photos that are sent with a valid upload key, without a sig
 - **WHEN** the field for the photo is missing, empty or of type text
 - **THEN** nothing is stored and the answer says which of these it is
 
+#### Scenario: Photo put into the field name
+- **WHEN** the photo variable sits in the name of the field instead of its value
+- **THEN** nothing is stored and the answer says that the photo belongs on the right side of the field
+
 #### Scenario: Method left on GET
 - **WHEN** the shortcut opens the address without sending anything
 - **THEN** the answer says that nothing was uploaded and which setting is wrong
