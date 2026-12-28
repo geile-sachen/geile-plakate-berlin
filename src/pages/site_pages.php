@@ -50,3 +50,24 @@ function page_site_settings(): void
     }
     page(t('website'), $o . '<button>' . e(t('save')) . '</button></form>', area: '/settings');
 }
+
+/** The newest lines of the app's log, so that an error reference leads to its cause. */
+function page_error_log(): void
+{
+    require_login();
+    $file = var_dir() . '/log/app.log';
+    $lines = [];
+    if (is_file($file) && ($handle = fopen($file, 'rb')) !== false) {
+        // The end of the file is enough, however long it has grown.
+        $size = (int)filesize($file);
+        fseek($handle, max(0, $size - 65536));
+        $text = (string)stream_get_contents($handle);
+        fclose($handle);
+        $lines = array_slice(array_filter(explode("\n", $text), static fn($line) => trim($line) !== ''), $size > 65536 ? 1 : 0);
+        $lines = array_slice(array_reverse($lines), 0, 200);
+    }
+    $o = '<p class="back-link"><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('error_log')) . '</h1>'
+        . '<p class="hint">' . e(t('error_log_hint')) . '</p>'
+        . ($lines ? '<pre class="log">' . e(implode("\n", $lines)) . '</pre>' : '<p>' . e(t('error_log_empty')) . '</p>');
+    page(t('error_log'), $o, area: '/settings');
+}
