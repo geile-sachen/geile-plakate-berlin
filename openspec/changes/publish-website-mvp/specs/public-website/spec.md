@@ -25,7 +25,7 @@ The start page SHALL show published posters one below the other, one large image
 Each published poster SHALL have a page with its image, title, designers, Kiez and Ortsteil, date photographed and visible tags, plus links to the next newer and older poster.
 
 #### Scenario: Facts missing
-- **WHEN** designer, place, photo date or tags are unknown
+- **WHEN** place, photo date or tags are unknown
 - **THEN** those lines are left out
 
 #### Scenario: No title
@@ -35,6 +35,25 @@ Each published poster SHALL have a page with its image, title, designers, Kiez a
 #### Scenario: Only the upload date is known
 - **WHEN** the date comes from the upload and not from the photo or the owner
 - **THEN** no date is shown
+
+### Requirement: Tips about an unknown designer
+The page of a poster without a credited designer SHALL say that the designer is unknown and SHALL offer a link to name them. The link SHALL open an email to the contact address from the settings, with the number and address of the poster filled in. A tip SHALL NOT change the poster; the owner checks it and enters the credit. Without a contact address, the link SHALL be left out.
+
+#### Scenario: Designer unknown
+- **WHEN** a visitor opens the page of poster 12, which has no designer
+- **THEN** it says that the designer is unknown, and a link opens an email that names poster 12 and its address
+
+#### Scenario: Designer known
+- **WHEN** a poster has at least one designer
+- **THEN** the designers are shown and no such link
+
+#### Scenario: Series with one unknown designer
+- **WHEN** a visitor moves from a motif with a designer to one without
+- **THEN** the link appears for that motif and names its number
+
+#### Scenario: No contact address
+- **WHEN** the owner has not entered a contact address
+- **THEN** the page says that the designer is unknown and shows no link
 
 ### Requirement: Lists by tag and place
 Every visible tag, Kiez and Ortsteil on a poster page SHALL link to a list of all published posters that share it, shown like the stream with the number of posters.
@@ -48,8 +67,12 @@ Every visible tag, Kiez and Ortsteil on a poster page SHALL link to a list of al
 - **THEN** published posters from all its Kieze are listed
 
 #### Scenario: Merged tag
-- **WHEN** a visitor opens the list of a tag that was merged into another
+- **WHEN** a visitor opens the list of a tag that was merged into another after the beta began
 - **THEN** they are sent permanently to the list of the other tag
+
+#### Scenario: Retired tag
+- **WHEN** a visitor opens the list of a tag that was retired after the beta began
+- **THEN** the page answers "gone"
 
 #### Scenario: Empty or hidden list
 - **WHEN** no published poster has the tag or place, or the tag is not visible to visitors
@@ -62,8 +85,27 @@ The owner SHALL be able to switch each tag family on or off for visitors. Hidden
 - **WHEN** the owner hides a family
 - **THEN** its tags disappear from all public pages and stay on the posters
 
+### Requirement: Addresses that stay
+Public addresses SHALL follow the address table in the design, with German words in German addresses and English words in English ones. The address of a poster or a series SHALL consist of language and number only, and the address of a motif in a series SHALL add its motif number. Once the beta has begun, an address SHALL keep leading to the same content, also after the launch design.
+
+#### Scenario: Title corrected during the beta
+- **WHEN** the owner changes the title of poster 12
+- **THEN** `/en/12` still shows it
+
+#### Scenario: District in both languages
+- **WHEN** a visitor on `/de/stadtteil/neukoelln` switches to English
+- **THEN** they see `/en/district/neukoelln`
+
+#### Scenario: More than one spelling
+- **WHEN** a visitor opens a poster or list address with a trailing slash or capital letters
+- **THEN** they are sent permanently to the one correct spelling
+
+#### Scenario: Motif number on a single poster
+- **WHEN** a visitor opens `/en/12/1` and entry 12 is a single poster
+- **THEN** they are sent to `/en/12`
+
 ### Requirement: German and English
-Every public page SHALL exist at a German and an English address with a link to the same page in the other language. Texts, tag names and dates SHALL follow the language; the poster's own title SHALL stay as printed.
+Every public page SHALL exist at a German and an English address with a link to the same page in the other language. Texts, tag names and dates SHALL follow the language, with US spelling and US dates in English; the poster's own title SHALL stay as printed.
 
 #### Scenario: Switch language
 - **WHEN** a visitor on the German page of poster 12 switches to English
@@ -105,6 +147,17 @@ Poster pages SHALL provide title, image and description for previews in messenge
 - **WHEN** a poster link is pasted into a service that shows previews
 - **THEN** the preview shows the poster image and title
 
+### Requirement: About page
+The site SHALL have an About page in both languages that says what the site is, how posters are chosen, that showing a poster is not an endorsement of its message, and that misanthropic content is left out. The owner SHALL edit the text in the private area.
+
+#### Scenario: Read about the site
+- **WHEN** a visitor on `/de/ueber` switches to English
+- **THEN** they see the English text at `/en/about`
+
+#### Scenario: Text missing
+- **WHEN** the About text is empty in one language
+- **THEN** no page in that language links to it, and its address answers "not found"
+
 ### Requirement: Imprint and privacy page
 The site SHALL have an imprint and a privacy page in both languages, linked from every public page. The owner SHALL edit the texts in the private area. The owner's details SHALL NOT be stored in the public code.
 
@@ -120,16 +173,24 @@ The imprint page SHALL name the source and licence of the Kiez data in both lang
 - **THEN** the credit with source and licence link still stands on the imprint page
 
 ### Requirement: Launch switch
-The public site SHALL stay hidden until the owner switches it on. While it is hidden, only the signed-in owner SHALL see it; everyone else SHALL see the placeholder and search engines SHALL be told not to index it.
+The public site SHALL have three states, set by the owner: hidden, beta and live. While it is hidden, only the signed-in owner SHALL see it; everyone else SHALL see the placeholder. In the beta, everyone with the address SHALL see it, every public page SHALL be marked as beta, and search engines SHALL be told not to index it. Live SHALL remove the mark and allow search engines. The app SHALL NOT change the state by itself.
 
-#### Scenario: Before launch
-- **WHEN** someone who is not signed in opens any public page
+#### Scenario: Before the beta
+- **WHEN** someone who is not signed in opens any public page of the hidden site
 - **THEN** they see the placeholder and no poster content
 
+#### Scenario: Beta
+- **WHEN** a visitor follows a link from a social network to a poster during the beta
+- **THEN** they see the poster page with the beta mark, and the answer asks search engines not to index it
+
+#### Scenario: Official start
+- **WHEN** the owner switches from beta to live
+- **THEN** the beta mark is gone, search engines may index the site, and all addresses stay the same
+
 #### Scenario: Imprint missing
-- **WHEN** the owner tries to switch the site on while an imprint or privacy text is empty
+- **WHEN** the owner tries to switch to beta or live while an imprint or privacy text is empty
 - **THEN** the app refuses and names what is missing
 
 #### Scenario: Hide again
-- **WHEN** the owner switches the site off after launch
+- **WHEN** the owner hides the site after the beta or the official start
 - **THEN** visitors see the placeholder again and nothing is deleted

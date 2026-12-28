@@ -20,11 +20,14 @@ be told when the backlog runs empty.
 - Until the queue is built, the owner publishes to the website by hand (updated 2026-12-23). The queue
   will use the same publishing step.
 - A finished poster joins the queue by itself and can be taken out again (added 2026-12-27). A series joins
-  once all its motifs are finished, and takes one slot.
+  once all its motifs are finished, and takes one slot. A motif found later appears on the website but is not
+  added to the old post (added 2026-12-28).
 - Queue order is newest photo first, by the day of the photo and not by when it was tagged, so the website shows posters close to the time they hang in the street,
   and older ones fill the gaps. The owner can reorder by dragging, which wins over the date (updated 2026-12-27; before: first in,
   first out).
-- The website starts with about 20 posters at once; the rest follow in the slots (added 2026-12-27).
+- Website and social network are filled together in the slots, in a beta of at least ten weeks, which makes
+  about 20 posts. The official start comes after that (updated 2026-12-28; before: the website starts with
+  about 20 posters at once).
 - Email notifications go out when two posters are left, when the queue is empty (the slot is then
   skipped), and when posting fails (retried at the next run).
 - Two days after each post the app fetches likes, boosts and replies, to compare slots.

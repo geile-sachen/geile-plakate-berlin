@@ -12,27 +12,30 @@ scroll and discover. Searching becomes useful once there are many posters, so it
 ## What Changes
 
 - **Publish button.** The owner publishes a reviewed poster by hand and can take it down again. Each
-  poster gets a permanent number at its first publication. The queue with fixed times (ADR-0007)
+  poster or series gets a permanent number at its first publication. The queue with fixed times (ADR-0007)
   follows with social posting and will use the same step.
 - **Designer credit.** The owner can add one or more designers or studios to a poster, each with an
   optional website link. The AI does not fill this in.
 - **Stream.** The start page shows one large poster after another, most recently published first,
   with only title and place underneath.
 - **Poster page.** Image, title, designer if known, Kiez and Ortsteil, date photographed and a few
-  tags. No written text by the owner.
+  tags. No written text by the owner. If the designer is unknown, the page says so and offers a link for tips.
 - **Series.** The owner can link posters whose motifs belong together, such as one campaign or event.
   Visitors see them as one entry with a slideshow. Each motif stays a poster of its own.
+  The series has one address, and each motif can be linked directly. Old addresses lead on when a series changes.
 - **Lists by tag and place.** Every tag, Kiez and Ortsteil on a poster page links to a list of the
   posters that share it.
 - **Choice of visible tag groups.** The owner decides which tag families visitors see.
-- **German and English**, imprint and privacy page, and a switch that keeps the whole site hidden
-  until the owner launches it.
+- **About page** in both languages: what the site is, how posters are chosen, and that showing a poster is
+  not an endorsement of its message.
+- **German and English**, imprint and privacy page, and a switch with three states: hidden, beta
+  and live. The beta fills the site slot by slot; the official start follows after at least ten weeks.
 - **Social captions** will be built from the same checked fields as the poster page instead of being
   written by hand. This change records the decision (ADR-0006, ADR-0010); the posting itself is a
   later change.
 
 Not in this change: grid view, text search, combined filters, designer pages, RSS, a map, the queue,
-Pixelfed posting, the full visual design, and use for collections other than posters.
+Pixelfed posting, the launch design (the beta uses a preliminary one), and use for collections other than posters.
 
 ## Capabilities
 

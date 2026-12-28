@@ -52,11 +52,15 @@ The owner SHALL be able to enter, correct or clear the date a photo was taken. A
 - **THEN** the poster has no date photographed
 
 ### Requirement: Permanent number
-A poster SHALL receive the next running number at its first publication. The number SHALL never change and SHALL never be given to another poster, even after deletion.
+Every entry in the stream, a single poster or a series, SHALL receive the next number of one running count at its first publication. A number SHALL never be given to another entry, even after deletion. Posters that were never published SHALL use up no number.
 
 #### Scenario: Title corrected later
 - **WHEN** the owner changes the title of poster 12
 - **THEN** its address stays the same
+
+#### Scenario: Poster and series share the count
+- **WHEN** poster 12 is the newest entry and the owner publishes a series of three and then a single poster
+- **THEN** the series gets number 13 and the poster number 14
 
 #### Scenario: Latest poster deleted
 - **WHEN** poster 12 is the newest and is deleted, and another poster is published

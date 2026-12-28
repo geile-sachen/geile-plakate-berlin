@@ -24,15 +24,19 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 4. Mock-ups
 
-- [ ] 4.1 Mock up stream and poster page, phone and computer, in two or three directions with about ten real posters and one series. Manual check by the owner: one direction is chosen
+- [ ] 4.1 Functional mock-up without visual design: stream, poster page, series, lists, phone and computer. Manual check by the owner: pages and functions for the beta are agreed
 - [ ] 4.2 Settle visible tag families and simplify tag names where the mock-ups show a need. Manual check by the owner: the choices are entered in the app
+
+- [ ] 4.3 Clean up tags before the beta: the owner gives posters with a retired tag a new one, then retired and merged tags are deleted; test first that no confirmed tag of an active group is lost
+- [ ] 4.4 US English in tag names, tag keys that appear in addresses (`colour.…`, `layout.centred`), interface texts and dates; test first that posters keep their tags when a key is renamed
 
 ## 5. Public pages
 
-- [ ] 5.1 Web tests first for "Before launch", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
+- [ ] 5.1 Web tests first for "Before the beta", "Beta", "Official start", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
 - [ ] 5.2 Web tests first for "New poster", "More than one page", "Nothing published", "Facts missing", "No title" and "Only the upload date is known"; then the stream and the poster page; verify that they pass
-- [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
-- [ ] 5.4 Web tests first for "Switch language", "Shared link", "Change the address" and "Owner changes the imprint"; then the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
+- [ ] 5.2a Web tests first for "Designer unknown", "Designer known", "Series with one unknown designer" and "No contact address"; then the contact address in the settings and the link; verify that they pass
+- [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Retired tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
+- [ ] 5.4 Web tests first for "Switch language", all scenarios of "Addresses that stay", "Shared link", "Change the address", "Owner changes the imprint", "Read about the site" and "Text missing"; then the About page and the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
 - [ ] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name, plus "Image download"; verify that it fails when a leak is put in on purpose and passes without it
 - [ ] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
 
@@ -41,7 +45,8 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [x] 6.1 Tests first for "Link two posters", "Link two series", "Change the order", "Remove a motif", "Last motif left" and "Poster deleted"; then the migration and the page to link motifs, reached from the review page; verify that they pass
 - [x] 6.1a Tests first for "Shared facts", "Own facts stay", "Linked before the review" and "Field emptied on purpose"; then copying the shared facts; verify that they pass
 - [x] 6.1b Tests first for "Select several in the Inbox", "Series in the Collection", "Series and tag filter", "Next motif first" and every scenario of "Publish a series as a whole"; then the lists and the publishing of whole series; verify that they pass
-- [ ] 6.2 Web tests first for "Series in the stream", "New motif", "Unpublished motif", "Open one motif", "Series in a list" and "Without JavaScript"; then the slideshow; verify that they pass
+- [ ] 6.1c Before 5.2: tests first for "Poster and series share the count", "Take one motif down", "Order changed after publishing", "Motif found later" and every scenario of "Addresses follow a changed series"; then the tables for entries and old addresses, the numbers per entry and a migration that starts the count at 1; verify that they pass
+- [ ] 6.2 Web tests first for "Open the series", "Motif number on a single poster", "Series in the stream", "New motif", "Unpublished motif", "Open one motif", "Series in a list" and "Without JavaScript"; then the slideshow; verify that they pass
 - [ ] 6.3 Scripted browser check: swipe, buttons and keyboard move through a series and the counter follows; verify that the script reports no finding
 
 ## 7. Integration
@@ -51,5 +56,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## Workflow follow-up
 
-- The owner decides about launch, domain and legal texts, then switches the site on.
-- Archive the change after launch.
+- Before the beta, the owner decides about domain and legal texts, and the queue is built (own change). Then the owner switches the site to beta.
+- During the beta: the launch design (own change), in two or three directions with real posters and one series, and any further functions the owner wants for the official start.
+- Official start after at least ten weeks of beta, by the owner, with the launch design.
+- Archive the change once the beta runs.
