@@ -32,9 +32,9 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 5. Public pages
 
-- [ ] 5.1 Web tests first for "Before the beta", "Beta", "Official start", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
-- [ ] 5.2 Web tests first for "New poster", "More than one page", "Nothing published", "Facts missing", "No title" and "Only the upload date is known"; then the stream and the poster page; verify that they pass
-- [ ] 5.2a Web tests first for "Designer unknown", "Designer known", "Series with one unknown designer" and "No contact address"; then the contact address in the settings and the link; verify that they pass
+- [x] 5.1 Web tests first for "Before the beta", "Beta", "Official start", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
+- [x] 5.2 Web tests first for "New poster", "More than one page", "Nothing published", "Facts missing", "No title" and "Only the upload date is known"; then the stream and the poster page; verify that they pass
+- [x] 5.2a Web tests first for "Designer unknown", "Designer known", "Series with one unknown designer" and "No contact address"; then the contact address in the settings and the link; verify that they pass
 - [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Retired tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
 - [ ] 5.4 Web tests first for "Switch language", all scenarios of "Addresses that stay", "Shared link", "Change the address", "Owner changes the imprint", "Read about the site" and "Text missing"; then the About page and the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
 - [ ] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name, plus "Image download"; verify that it fails when a leak is put in on purpose and passes without it

@@ -75,9 +75,10 @@ abstract class WebTestCase extends DatabaseTestCase
         return $this->cookies;
     }
 
-    protected function get(string $path): Response
+    /** @param list<string> $headers extra request headers, such as "Accept-Language: fr" */
+    protected function get(string $path, array $headers = []): Response
     {
-        return $this->request('GET', $path);
+        return $this->request('GET', $path, headers: $headers);
     }
 
     /** @param array<string, string|CURLFile> $fields */
@@ -99,10 +100,11 @@ abstract class WebTestCase extends DatabaseTestCase
     }
 
     /** Sends one request; cookies are kept for the rest of the test, redirects are not followed. */
-    private function request(string $method, string $path, array $fields = [], ?callable $meanwhile = null): Response
+    private function request(string $method, string $path, array $fields = [], ?callable $meanwhile = null, array $headers = []): Response
     {
-        $headers = [];
         $curl = curl_init(self::$baseUrl . $path);
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+        $headers = [];
         curl_setopt_array($curl, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 30,

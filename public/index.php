@@ -26,6 +26,12 @@ if (db_configured()) {
     }
 }
 
+// Visitors' pages first: they must not need a session or the language cookie.
+if (in_array($method = $_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)
+    && public_route((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH))) {
+    exit;
+}
+
 $path = '/' . trim((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
@@ -54,13 +60,6 @@ $routes = [
     '/design' => 'page_design',
     '/backup' => 'page_backup',
     '/backup/database' => 'page_backup_database',
-    '/' => static function (): void {
-        header('Content-Type: text/html; charset=utf-8');
-        header('X-Robots-Tag: noindex');
-        echo '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">'
-            . '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
-            . '<title>geileplakate.berlin</title></head><body><p>geileplakate.berlin — bald / soon.</p></body></html>';
-    },
 ];
 
 if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {

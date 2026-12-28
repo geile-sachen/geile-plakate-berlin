@@ -139,7 +139,7 @@ phone), create new recovery codes and sign out other devices.
 
 ## 7. Publishing
 
-The public website does not exist yet. Publishing already prepares posters for it.
+The public website lives at `/de/` and `/en/`. The look is preliminary until the launch design.
 
 - A poster marked as done has a **Publish …** button. It opens a page with everything visitors will
   see and a list of what is missing. **Publish** gives the poster its permanent number.
@@ -153,8 +153,14 @@ The public website does not exist yet. Publishing already prepares posters for i
 - Later corrections to texts, tags, designers, date or image apply at once. There is no need to
   publish again.
 - **Take down** hides a poster from visitors. It keeps its number, also when it is published again.
-- **Settings > Imprint and privacy**: the four legal texts in German and English. They are stored
-  only in the database, never in the public code.
+- **Settings > Website** decides who sees it: **Hidden** (visitors see a placeholder, you see the site with a
+  "Hidden" mark), **Beta** (anyone with the address, marked beta, search engines asked to stay away) or
+  **Officially launched**. Beta and launch need all four legal texts first. Switching back to hidden deletes nothing.
+- The same page holds the four legal texts in German and English and the **address for tips**. They are
+  stored only in the database, never in the public code. With an address, posters without a designer get a
+  link that opens an email naming the poster and its address. Without one, there is no link.
+- Images for visitors come from `/media/…`: only the website copies of public posters. Originals and GPS never
+  leave the private area. Browsers may keep an image for a day after a take-down.
 
 ## 8. Backup and restore
 
