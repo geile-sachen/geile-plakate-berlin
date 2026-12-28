@@ -32,7 +32,7 @@ scroll and discover. Searching becomes useful once there are many posters, so it
   later change.
 
 Not in this change: grid view, text search, combined filters, designer pages, RSS, a map, the queue,
-Pixelfed posting, the full visual design, and use for collections other than posters.
+Pixelfed posting, the launch design (the beta uses a preliminary one), and use for collections other than posters.
 
 ## Capabilities
 

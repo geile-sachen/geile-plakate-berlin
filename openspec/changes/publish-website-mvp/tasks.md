@@ -24,7 +24,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 4. Mock-ups
 
-- [ ] 4.1 Mock up stream and poster page, phone and computer, in two or three directions with about ten real posters and one series. Manual check by the owner: one direction is chosen
+- [ ] 4.1 Functional mock-up without visual design: stream, poster page, series, lists, phone and computer. Manual check by the owner: pages and functions for the beta are agreed
 - [ ] 4.2 Settle visible tag families and simplify tag names where the mock-ups show a need. Manual check by the owner: the choices are entered in the app
 
 ## 5. Public pages
@@ -53,5 +53,6 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 ## Workflow follow-up
 
 - Before the beta, the owner decides about domain and legal texts, and the queue is built (own change). Then the owner switches the site to beta.
-- Official start after at least ten weeks of beta, by the owner.
+- During the beta: the launch design (own change), in two or three directions with real posters and one series, and any further functions the owner wants for the official start.
+- Official start after at least ten weeks of beta, by the owner, with the launch design.
 - Archive the change once the beta runs.

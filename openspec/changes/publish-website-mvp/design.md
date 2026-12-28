@@ -151,9 +151,12 @@ The Kiez areas are CC BY 3.0 DE and need a visible credit: Amt für Statistik Be
 text on the imprint page as part of the app, so editing the imprint cannot remove it.
 
 ### Look
-Templates in `src/pages/public_pages.php` and a separate `public/assets/site.css`. The visual direction is
-chosen from mock-ups with real posters before the templates are styled. Fonts are system fonts or files
-served by the site itself.
+Templates in `src/pages/public_pages.php` and a separate `public/assets/site.css`. The beta
+runs on the functions of this change with a preliminary design: the plain structure of the functional mock-up,
+readable type and spacing. The launch design is developed separately, from the owner's references and with real
+posters, and goes live by the official start. It replaces templates and `site.css` only; addresses, queries and
+published posts stay as they are. Further functions for the official start are decided during the beta. Fonts are
+system fonts or files served by the site itself.
 
 ## Risks / Trade-offs
 
