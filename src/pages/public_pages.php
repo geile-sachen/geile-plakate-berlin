@@ -216,7 +216,8 @@ function page_public_entry(string $lang, int $number, ?int $motif): never
     $label = t('public_number', ['n' => ltrim($path, '/')]);
     $title = public_title($facts);
     $o = '<article class="poster"><figure>' . public_image((int)$poster['id'], $facts['alt_text'], true) . '</figure>'
-        . '<div class="facts"><h1>' . e($title) . '</h1>' . ($facts['note'] !== '' ? '<p class="note">' . e($facts['note']) . '</p>' : '') . '<dl>';
+        // Two columns under the poster, aligned to its edges: title and number, then the facts and the sentence.
+        . '<div class="facts"><div><h1>' . e($title) . '</h1><p>' . e($label) . '</p></div><div><dl>';
     $names = static fn(array $credits): string => implode(', ', array_map(static fn($c) => e($c['name']), $credits));
     $o .= '<dt>' . e(t('site_design')) . '</dt><dd>' . ($facts['designers'] ? $names($facts['designers']) : e(t('site_design_unknown')) . tip_link($lang, $path, $label)) . '</dd>';
     $rows = ['site_client' => $names($facts['clients']), 'site_place' => e(public_place($facts)), 'site_date' => e((string)$facts['date']),
@@ -224,10 +225,11 @@ function page_public_entry(string $lang, int $number, ?int $motif): never
     foreach (array_filter($rows, static fn($v) => $v !== '') as $key => $value) {
         $o .= '<dt>' . e(t($key)) . '</dt><dd>' . $value . '</dd>';
     }
-    $o .= '</dl><p class="meta">' . e($label) . '</p></div>' . motif_navigation($lang, $poster) . '</article>';
+    $o .= '</dl>' . ($facts['note'] !== '' ? '<p class="note">' . e($facts['note']) . '</p>' : '') . '</div></div>'
+        . motif_navigation($lang, $poster);
     [$newer, $older] = public_neighbours($number);
     $o .= '<nav class="neighbours">' . ($newer !== null ? '<a rel="prev" href="/' . $lang . '/' . $newer . '">' . e(t('site_newer')) . '</a>' : '')
-        . ($older !== null ? '<a rel="next" href="/' . $lang . '/' . $older . '">' . e(t('site_older_one')) . '</a>' : '') . '</nav>';
+        . ($older !== null ? '<a rel="next" href="/' . $lang . '/' . $older . '">' . e(t('site_older_one')) . '</a>' : '') . '</nav></article>';
     public_page($lang, $title . ' · geileplakate.berlin', $o, $path);
 }
 

@@ -1,63 +1,67 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Preliminary look of the public website, after the first layout reference:
-   a fixed frame of words that inverts what lies beneath it, posters scrolling
-   through the middle, the legal links at the very end. */
+/* Preliminary look of the public website, after the layout references of etarak-36:
+   a frame of words fixed to the screen that inverts what lies beneath it, posters
+   scrolling through the middle with plenty of room around them, the legal links at
+   the very end. One small size and one weight for all text; only the three words of
+   the name use a display face. */
 /* Anton by The Anton Project Authors, SIL Open Font License 1.1 (vendor/anton-OFL.txt). */
 @font-face { font-family: "Anton"; src: url("vendor/anton-latin.woff2") format("woff2"); font-display: swap; }
-:root { --back: #f4f5f5; --text: #111; --edge: clamp(1rem, 4vw, 2.75rem); --frame: calc(2 * var(--edge) + 1.5em); }
+:root { --back: #fff; --text: #111; --grey: #8a8a8a; --edge: 1.25rem; --line: 1.2em; --frame: calc(2 * var(--edge) + 2 * var(--line)); }
+@media (max-width: 40rem) { :root { --edge: 1rem; } }
 * { box-sizing: border-box; }
 html { background: var(--back); }
-body { margin: 0; font: 400 clamp(1rem, .9rem + .5vw, 1.375rem)/1.4 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; color: var(--text); }
+body { margin: 0; font: 400 1.0625rem/1.2 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+h1, h2, p, dl, dd { margin: 0; font: inherit; }
 a { color: inherit; text-decoration: none; }
-a:hover, a:focus-visible, [aria-current] { text-decoration: underline; text-underline-offset: .15em; }
+a:hover, a:focus-visible, [aria-current] { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
 
 /* The frame: white text, mixed with the pixels beneath by difference, so it shows dark on the
-   light page and as the inverted colours of a poster when it passes over one. It is one screen
-   high and sticks to the top while the stage scrolls; when the footer arrives, it pushes the
-   stage and the frame up together. */
+   page and as the inverted colours of a poster when it passes over one. It is one screen high
+   and sticks to the top while the stage scrolls; when the footer arrives, it pushes the stage
+   and the frame up together. */
 .stage { position: relative; }
 .frame { position: sticky; top: 0; height: 100svh; z-index: 2; color: #fff; mix-blend-mode: difference; pointer-events: none; }
 .frame a { pointer-events: auto; }
 .frame .name span, .frame .submit, .frame .languages, .frame .beta { position: absolute; }
-.frame .name span { font-family: Anton, "Helvetica Neue", Arial, sans-serif; font-size: 1.35em; line-height: 1; transform-origin: 0 0; }
+.frame .name span { font-family: Anton, "Helvetica Neue", Arial, sans-serif; font-size: 1.25em; line-height: 1; letter-spacing: .01em; transform-origin: 0 0; }
 .top-left { top: var(--edge); left: var(--edge); }
 .top-centre { top: var(--edge); left: 0; right: 0; width: max-content; margin: 0 auto; }
 .top-right { top: var(--edge); right: var(--edge); }
-.frame .beta { top: calc(var(--edge) + 2.3em); left: 0; right: 0; width: max-content; margin: 0 auto; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; }
+.frame .beta { top: calc(var(--edge) + 1.5em); left: 0; right: 0; width: max-content; margin: 0 auto; }
 .frame .submit { bottom: var(--edge); left: var(--edge); }
 .frame .languages { bottom: var(--edge); right: var(--edge); }
 
 /* The posters start at the top of the stage, beneath the frame (a negative margin on the frame
    itself would let it stick past the end of the stage). */
-main { margin-top: -100svh; padding: var(--frame) var(--edge); }
+main { margin-top: -100svh; padding: calc(var(--frame) + 3rem) var(--edge) var(--frame); }
+img { display: block; max-width: 100%; height: auto; }
+.hidden, .entry h2, .entry .meta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Title card: a white sheet in DIN A proportions (1 : 1.414) with the three words set large. */
-.splash { min-height: calc(100svh - var(--frame)); margin-top: calc(-1 * var(--frame)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; }
-.splash .card { --card: min(78vw, calc(70svh / 1.4142)); width: var(--card); aspect-ratio: 1 / 1.4142; background: #fff; display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--card) * .11); }
+.splash { min-height: 100svh; margin-top: calc(-1 * var(--frame) - 3rem); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; }
+.splash .card { --card: min(78vw, calc(70svh / 1.4142)); width: var(--card); aspect-ratio: 1 / 1.4142; background: #f2f2f2; display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--card) * .11); }
 .splash .card span { font-family: Anton, "Helvetica Neue", Arial, sans-serif; font-size: calc(var(--card) * .255); line-height: 1; visibility: hidden; }
-.splash .down { width: 3rem; height: 3rem; border: 0; border-radius: 50%; background: #fff; color: var(--text); font-size: 1.5rem; cursor: pointer; }
-img { display: block; max-width: 100%; height: auto; }
+.splash .down { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: #f2f2f2; color: var(--text); font: inherit; cursor: pointer; }
 
-/* Stream: one poster per screen, centred between the words of the frame. */
-.entry { min-height: calc(100svh - 2 * var(--frame)); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto var(--frame); }
-.entry img { max-height: calc(100svh - 2 * var(--frame)); width: auto; }
-.entry h2, .entry .meta, .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Stream: one poster per screen, centred, with plenty of room around it. */
+.entry { min-height: calc(100svh - 2 * var(--frame) - 6rem); display: flex; align-items: center; justify-content: center; margin: 0 auto calc(var(--frame) + 6rem); }
 .entry:last-of-type { margin-bottom: 0; }
-.more { text-align: center; margin: var(--edge) 0 0; }
+.entry img, .poster figure img { max-height: calc(100svh - 2 * var(--frame) - 6rem); width: auto; }
+.more { text-align: center; margin-top: var(--frame); }
 
-/* Poster page: the poster like in the stream, its facts below. */
-.poster { max-width: 40rem; margin: 0 auto; }
-.poster figure { margin: 0; min-height: calc(100svh - 2 * var(--frame)); display: flex; align-items: center; justify-content: center; }
-.poster figure img { max-height: calc(100svh - 2 * var(--frame)); width: auto; }
-@media (max-width: 40rem) { .poster figure { min-height: 0; } }
-.poster h1 { font-size: 1.5em; font-weight: 500; line-height: 1.2; margin: 1.5rem 0 .75rem; }
-.poster dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1.25rem; margin: 1rem 0; }
-.poster dt { color: #666; }
-.poster dd { margin: 0; }
-.meta { color: #666; }
-nav.motifs, nav.neighbours { display: flex; gap: 1.25rem; max-width: 40rem; margin: 1.5rem auto; }
+/* Poster page: the poster, then two columns aligned to its edges. */
+.poster { width: fit-content; max-width: 100%; margin: 0 auto; }
+.poster figure { margin: 0; }
+.facts { width: 0; min-width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.25rem; }
+.facts dt { float: left; clear: left; margin-right: .35em; color: var(--grey); }
+.facts dd { overflow-wrap: anywhere; }
+.facts .note { color: var(--grey); margin-top: var(--line); }
+.poster .tip { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
+nav.motifs, nav.neighbours { display: flex; gap: 1rem; margin-top: var(--line); }
+nav.motifs span { color: var(--grey); }
+nav.neighbours { margin-top: calc(2 * var(--line)); }
 nav.neighbours [rel="next"] { margin-left: auto; }
+@media (max-width: 40rem) { .facts { grid-template-columns: 1fr; } }
 
-/* The legal links hang at the very end of the page, below the frame's last word. */
+/* The legal links hang at the very end of the page. */
 footer.site { display: flex; justify-content: space-between; gap: 1rem; padding: var(--edge); }
-.poster .tip { text-decoration: underline; text-underline-offset: .15em; }
