@@ -51,6 +51,14 @@ The owner SHALL be able to add tags, rename them in either language, change defi
 - **WHEN** the owner changes only the title of a poster with a retired tag
 - **THEN** the retired tag is still there
 
+#### Scenario: Clean up retired tags
+- **WHEN** no poster waits for a new choice any more and the owner ticks "Ja, endgültig löschen" on the vocabulary page
+- **THEN** retired and merged tags and groups left without tags are deleted, also on posters; active tags stay, and the merge history keeps the old keys
+
+#### Scenario: Clean-up while a poster still waits
+- **WHEN** a poster still carries a retired tag of an active group
+- **THEN** the vocabulary page names it and how many posters wait, and offers no clean-up
+
 ### Requirement: Merge tags
 The owner SHALL be able to merge one tag into another. Every poster with the merged tag SHALL then carry the target tag once, and the merge SHALL be recorded.
 

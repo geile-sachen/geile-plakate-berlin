@@ -50,6 +50,7 @@ $routes = [
     '/shortcut/upload' => 'page_shortcut_upload',
     '/vocabulary' => 'page_vocabulary',
     '/vocabulary/visible' => 'page_visible_families',
+    '/vocabulary/cleanup' => 'page_tag_cleanup',
     '/vocabulary/proposals' => 'page_proposals',
     '/settings' => 'page_settings',
     '/settings/site' => 'page_site_settings',

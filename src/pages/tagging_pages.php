@@ -314,6 +314,7 @@ function page_vocabulary(): void
             . '<input name="name_de" placeholder="' . e(t('name_de')) . '" required><input name="name_en" placeholder="' . e(t('name_en')) . '" required>'
             . '<input name="definition" placeholder="' . e(t('definition')) . '"><button class="small">' . e(t('add_tag')) . '</button></form></details>';
     }
+    $o .= tag_cleanup_box();
     $hist = merge_history();
     if ($hist) {
         $o .= '<h2>' . e(t('merge_history')) . '</h2><ul>';
@@ -323,6 +324,39 @@ function page_vocabulary(): void
         $o .= '</ul>';
     }
     page(t('vocabulary'), $o);
+}
+
+/** Clean-up of retired tags, once no poster waits for a new choice (spec: tag-vocabulary). */
+function tag_cleanup_box(): string
+{
+    $count = retired_tag_count();
+    if ($count === 0) {
+        return '';
+    }
+    $waiting = retired_tags_waiting();
+    if ($waiting) {
+        $posters = array_sum(array_column($waiting, 'posters'));
+        return '<p class="hint">' . e(t($posters === 1 ? 'cleanup_waiting_one' : 'cleanup_waiting', ['n' => $posters,
+            'tags' => implode(', ', array_map('tag_name', $waiting))])) . '</p>';
+    }
+    return '<form method="post" action="/vocabulary/cleanup" class="danger">' . csrf_field()
+        . '<p>' . e(t('cleanup_intro')) . '</p>'
+        . '<label class="check"><input type="checkbox" name="confirm" value="1" required> ' . e(t('cleanup_confirm')) . '</label>'
+        . '<button class="danger">' . e(t('cleanup_button', ['n' => $count])) . '</button></form>';
+}
+
+function page_tag_cleanup(): void
+{
+    require_login();
+    if (!is_post()) {
+        error_page(405, 'Method not allowed');
+    }
+    require_csrf();
+    if (($_POST['confirm'] ?? '') === '1') {
+        $n = delete_retired_tags();
+        flash(t('cleanup_done', ['n' => $n]));
+    }
+    redirect('/vocabulary');
 }
 
 /** Stores which tag groups visitors see (spec: public-website). */
