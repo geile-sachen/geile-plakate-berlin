@@ -17,6 +17,14 @@ The app SHALL accept photos that are sent with a valid upload key, without a sig
 - **WHEN** the shortcut sends a photo that the app already has
 - **THEN** nothing new is created and the answer is "Schon vorhanden"
 
+#### Scenario: Field name typed differently
+- **WHEN** the owner typed a field name with a capital letter or a space at the end
+- **THEN** the photo is uploaded all the same
+
+#### Scenario: No file in the field
+- **WHEN** the field for the photo is missing, empty or of type text
+- **THEN** nothing is stored and the answer says which of these it is
+
 #### Scenario: Wrong or missing key
 - **WHEN** a photo arrives with a wrong key or none
 - **THEN** it is refused and nothing is stored

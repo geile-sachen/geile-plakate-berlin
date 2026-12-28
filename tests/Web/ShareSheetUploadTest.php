@@ -90,6 +90,35 @@ final class ShareSheetUploadTest extends WebTestCase
         self::assertSame(0, self::countRows('posters'));
     }
 
+    #[TestDox('Field name typed with a capital letter or a space: the photo is uploaded')]
+    public function testForgivingNames(): void
+    {
+        $key = $this->givenKey();
+
+        self::assertSame('Hochgeladen', $this->post('/shortcut/upload', ['Key ' => $key, 'Original ' => self::jpeg()])->body);
+    }
+
+    #[TestDox('No file in the field: the answer says what is wrong')]
+    public function testNoFile(): void
+    {
+        $key = $this->givenKey();
+        $empty = TEST_DIR . '/empty.jpg';
+        file_put_contents($empty, '');
+
+        foreach ([
+            'Angekommen sind nur: key, bild' => ['bild' => self::jpeg()],
+            'kam als Text an' => ['original' => 'IMG_0412'],
+            'kam leer an' => ['original' => new CURLFile($empty, 'image/jpeg')],
+        ] as $expected => $fields) {
+            $answer = $this->post('/shortcut/upload', ['key' => $key] + $fields);
+            self::assertSame(422, $answer->status);
+            self::assertStringContainsString($expected, $answer->body);
+            self::assertStringNotContainsString($key, $answer->body);
+        }
+        self::assertStringContainsString('kam leer an', $this->post('/shortcut/upload', ['key' => $key, 'original' => ''])->body);
+        self::assertSame(0, self::countRows('posters'));
+    }
+
     #[TestDox('Wrong or missing key: refused, nothing is stored')]
     public function testWrongKey(): void
     {
