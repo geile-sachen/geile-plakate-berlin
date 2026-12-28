@@ -56,7 +56,7 @@ rendered pages of a poster with known GPS, an unconfirmed tag and an AI text.
 | Ortsteil | `/de/stadtteil/{name}` | `/en/district/{name}` |
 | Designer (reserved) | `/de/gestaltung/{id}-{name}` | `/en/design/{id}-{name}` |
 | Organizer (reserved) | `/de/veranstalter/{id}-{name}` | `/en/organizer/{id}-{name}` |
-| About (reserved) | `/de/ueber` | `/en/about` |
+| About | `/de/ueber` | `/en/about` |
 | Feed (reserved) | `/de/feed` | `/en/feed` |
 | Legal | `/de/impressum`, `/de/datenschutz` | `/en/imprint`, `/en/privacy` |
 
@@ -180,7 +180,7 @@ entering a date sets the source to `owner`. While only the upload date is known 
 upload date is shown beside it, so saving the form for another reason cannot confirm it by accident.
 
 ### Legal texts and launch switch
-Settings `site_state` (`hidden` by default, `beta`, `live`) and the four texts for imprint and privacy. Texts are plain text with
+Settings `site_state` (`hidden` by default, `beta`, `live`) and the six texts for About, imprint and privacy. Texts are plain text with
 paragraphs and automatic links, escaped on output. All public routes, including `/media/`, go through one
 gate that shows the placeholder while the site is `hidden`, unless the owner is signed in. The answer for a hidden
 site is the same for existing and missing posters. `noindex` is sent while hidden and in the beta.

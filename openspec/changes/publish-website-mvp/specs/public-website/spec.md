@@ -147,6 +147,17 @@ Poster pages SHALL provide title, image and description for previews in messenge
 - **WHEN** a poster link is pasted into a service that shows previews
 - **THEN** the preview shows the poster image and title
 
+### Requirement: About page
+The site SHALL have an About page in both languages that says what the site is, how posters are chosen, that showing a poster is not an endorsement of its message, and that misanthropic content is left out. The owner SHALL edit the text in the private area.
+
+#### Scenario: Read about the site
+- **WHEN** a visitor on `/de/ueber` switches to English
+- **THEN** they see the English text at `/en/about`
+
+#### Scenario: Text missing
+- **WHEN** the About text is empty in one language
+- **THEN** no page in that language links to it, and its address answers "not found"
+
 ### Requirement: Imprint and privacy page
 The site SHALL have an imprint and a privacy page in both languages, linked from every public page. The owner SHALL edit the texts in the private area. The owner's details SHALL NOT be stored in the public code.
 
