@@ -276,7 +276,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertStringContainsString('Gestaltung unbekannt', $page);
-        self::assertSame(1, preg_match('~href="(mailto:[^"]+)"~', $page, $link));
+        self::assertSame(1, preg_match('~class="tip" href="(mailto:[^"]+)"~', $page, $link));
         $mail = html_entity_decode($link[1]);
         self::assertStringStartsWith('mailto:tipps@example.org?', $mail);
         self::assertStringContainsString('Nr. 1', rawurldecode($mail));
@@ -294,7 +294,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertStringContainsString('Studio Beispiel', $page);
-        self::assertStringNotContainsString('mailto:', $page);
+        self::assertStringNotContainsString('class="tip"', $page);
     }
 
     #[TestDox('Series with one unknown designer: the link appears for that motif and names its number')]
@@ -308,7 +308,7 @@ final class PublicSiteTest extends WebTestCase
         db()->prepare('DELETE FROM poster_designers WHERE poster_id = ?')->execute([$b]);
         publish_poster($a);
 
-        self::assertStringNotContainsString('mailto:', $this->get('/de/1/1')->body);
+        self::assertStringNotContainsString('class="tip"', $this->get('/de/1/1')->body);
         $second = rawurldecode(html_entity_decode($this->get('/de/1/2')->body));
         self::assertStringContainsString('Nr. 1/2', $second);
         self::assertStringContainsString(self::baseUrl() . '/de/1/2', $second);
@@ -323,7 +323,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertStringContainsString('Gestaltung unbekannt', $page);
-        self::assertStringNotContainsString('mailto:', $page);
+        self::assertStringNotContainsString('class="tip"', $page);
     }
 
     #[TestDox('Moved address: an old number leads to the new one')]
@@ -338,5 +338,24 @@ final class PublicSiteTest extends WebTestCase
         self::assertSame(301, $answer->status);
         self::assertSame('/en/3/1', $answer->header('Location'));
         self::assertSame(404, $this->get('/en/4')->status);
+    }
+
+    #[TestDox('Frame: name in three words at the top, submit link and both languages at the bottom, legal links at the very end')]
+    public function testFrame(): void
+    {
+        self::site('beta');
+        save_setting('contact_email', 'tipps@example.org');
+        self::published();
+
+        $page = $this->get('/de/1')->body;
+
+        self::assertMatchesRegularExpression('~Geile</span>.*Plakate</span>.*Berlin</span>~s', $page);
+        self::assertMatchesRegularExpression('~<a class="submit" href="mailto:tipps@example.org\?subject=[^"]+">Submit</a>~', $page);
+        self::assertStringContainsString('<a href="/de/1" lang="de" aria-current="true">DE</a>', $page);
+        self::assertStringContainsString('<a href="/en/1" lang="en" hreflang="en">EN</a>', $page);
+        self::assertLessThan(strpos($page, '/de/impressum'), strpos($page, '</main>'));
+
+        save_setting('contact_email', '');
+        self::assertStringNotContainsString('class="submit"', $this->get('/de/1')->body);
     }
 }
