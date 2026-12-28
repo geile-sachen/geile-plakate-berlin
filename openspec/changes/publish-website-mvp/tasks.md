@@ -29,7 +29,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## 5. Public pages
 
-- [ ] 5.1 Web tests first for "Before launch", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
+- [ ] 5.1 Web tests first for "Before the beta", "Beta", "Official start", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
 - [ ] 5.2 Web tests first for "New poster", "More than one page", "Nothing published", "Facts missing", "No title" and "Only the upload date is known"; then the stream and the poster page; verify that they pass
 - [ ] 5.2a Web tests first for "Designer unknown", "Designer known", "Series with one unknown designer" and "No contact address"; then the contact address in the settings and the link; verify that they pass
 - [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
@@ -52,5 +52,6 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 ## Workflow follow-up
 
-- The owner decides about launch, domain and legal texts, then switches the site on.
-- Archive the change after launch.
+- Before the beta, the owner decides about domain and legal texts, and the queue is built (own change). Then the owner switches the site to beta.
+- Official start after at least ten weeks of beta, by the owner.
+- Archive the change once the beta runs.

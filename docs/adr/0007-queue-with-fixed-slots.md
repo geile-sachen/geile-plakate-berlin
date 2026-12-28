@@ -24,7 +24,9 @@ be told when the backlog runs empty.
 - Queue order is newest photo first, by the day of the photo and not by when it was tagged, so the website shows posters close to the time they hang in the street,
   and older ones fill the gaps. The owner can reorder by dragging, which wins over the date (updated 2026-12-27; before: first in,
   first out).
-- The website starts with about 20 posters at once; the rest follow in the slots (added 2026-12-27).
+- Website and social network are filled together in the slots, in a beta of at least ten weeks, which makes
+  about 20 posts. The official start comes after that (updated 2026-12-28; before: the website starts with
+  about 20 posters at once).
 - Email notifications go out when two posters are left, when the queue is empty (the slot is then
   skipped), and when posting fails (retried at the next run).
 - Two days after each post the app fetches likes, boosts and replies, to compare slots.

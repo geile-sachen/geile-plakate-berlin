@@ -25,8 +25,8 @@ scroll and discover. Searching becomes useful once there are many posters, so it
 - **Lists by tag and place.** Every tag, Kiez and Ortsteil on a poster page links to a list of the
   posters that share it.
 - **Choice of visible tag groups.** The owner decides which tag families visitors see.
-- **German and English**, imprint and privacy page, and a switch that keeps the whole site hidden
-  until the owner launches it.
+- **German and English**, imprint and privacy page, and a switch with three states: hidden, beta
+  and live. The beta fills the site slot by slot; the official start follows after at least ten weeks.
 - **Social captions** will be built from the same checked fields as the poster page instead of being
   written by hand. This change records the decision (ADR-0006, ADR-0010); the posting itself is a
   later change.

@@ -139,16 +139,24 @@ The imprint page SHALL name the source and licence of the Kiez data in both lang
 - **THEN** the credit with source and licence link still stands on the imprint page
 
 ### Requirement: Launch switch
-The public site SHALL stay hidden until the owner switches it on. While it is hidden, only the signed-in owner SHALL see it; everyone else SHALL see the placeholder and search engines SHALL be told not to index it.
+The public site SHALL have three states, set by the owner: hidden, beta and live. While it is hidden, only the signed-in owner SHALL see it; everyone else SHALL see the placeholder. In the beta, everyone with the address SHALL see it, every public page SHALL be marked as beta, and search engines SHALL be told not to index it. Live SHALL remove the mark and allow search engines. The app SHALL NOT change the state by itself.
 
-#### Scenario: Before launch
-- **WHEN** someone who is not signed in opens any public page
+#### Scenario: Before the beta
+- **WHEN** someone who is not signed in opens any public page of the hidden site
 - **THEN** they see the placeholder and no poster content
 
+#### Scenario: Beta
+- **WHEN** a visitor follows a link from a social network to a poster during the beta
+- **THEN** they see the poster page with the beta mark, and the answer asks search engines not to index it
+
+#### Scenario: Official start
+- **WHEN** the owner switches from beta to live
+- **THEN** the beta mark is gone, search engines may index the site, and all addresses stay the same
+
 #### Scenario: Imprint missing
-- **WHEN** the owner tries to switch the site on while an imprint or privacy text is empty
+- **WHEN** the owner tries to switch to beta or live while an imprint or privacy text is empty
 - **THEN** the app refuses and names what is missing
 
 #### Scenario: Hide again
-- **WHEN** the owner switches the site off after launch
+- **WHEN** the owner hides the site after the beta or the official start
 - **THEN** visitors see the placeholder again and nothing is deleted

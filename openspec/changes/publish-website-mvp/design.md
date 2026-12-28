@@ -127,13 +127,19 @@ entering a date sets the source to `owner`. While only the upload date is known 
 upload date is shown beside it, so saving the form for another reason cannot confirm it by accident.
 
 ### Legal texts and launch switch
-Settings `site_public` (default 0) and the four texts for imprint and privacy. Texts are plain text with
+Settings `site_state` (`hidden` by default, `beta`, `live`) and the four texts for imprint and privacy. Texts are plain text with
 paragraphs and automatic links, escaped on output. All public routes, including `/media/`, go through one
-gate that shows the placeholder unless `site_public = 1` or the owner is signed in. The answer for a hidden
-site is the same for existing and missing posters. `noindex` is sent while hidden.
+gate that shows the placeholder while the site is `hidden`, unless the owner is signed in. The answer for a hidden
+site is the same for existing and missing posters. `noindex` is sent while hidden and in the beta.
 
 The switch is built together with the public pages, not before. Otherwise it could be switched on while
 there is nothing to see, and the site would go live unnoticed with a later deploy.
+
+The site does not start with a stock of posters. A beta of at least ten weeks fills the website and the social
+network together, one entry per slot, two slots a week (ADR-0007), so about 20 entries. The official start comes
+after that, when the owner decides. Posts link to poster pages from the first day and those links cannot be
+changed later. So the final domain, the legal texts and the queue must be ready before the beta, not only
+before the official start.
 
 ### Shared facts for captions
 `poster_public_facts($poster, $lang)` returns title, designers, place, date, tags and address as data. The
@@ -164,8 +170,10 @@ served by the site itself.
 1. Migration `003` adds columns and tables only; existing data stays valid. (`002` belongs to the repairs that
    come first.) It can be run again safely after stopping halfway.
 2. Deploy with the site hidden. The owner publishes test posters and tries the site while signed in.
-3. The owner enters the legal texts, then switches the site on.
-4. Rollback: switch the site off, or re-run the previous deploy; the added columns are ignored by it.
+3. Before the beta: the final domain works, the legal texts are entered, test posters are taken down, and the
+   queue runs. The owner then switches the site to beta.
+4. After at least ten weeks the owner switches it to live.
+5. Rollback: hide the site, or re-run the previous deploy; the added columns are ignored by it.
 
 ## Open Questions
 
