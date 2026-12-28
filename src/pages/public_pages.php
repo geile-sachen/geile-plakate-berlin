@@ -113,12 +113,22 @@ function public_page(string $lang, string $title, string $body, string $alternat
         'beta' => '<p class="beta">' . e(t('site_beta_mark')) . '</p>',
         default => '',
     };
+    $languages = [];
+    foreach (['de', 'en'] as $code) {
+        $languages[] = '<a href="/' . $code . $alternate . '" lang="' . $code . '"' . ($code === $lang ? ' aria-current="true"' : ' hreflang="' . $code . '"') . '>'
+            . strtoupper($code) . '</a>';
+    }
+    $contact = setting('contact_email');
+    $submit = filter_var($contact, FILTER_VALIDATE_EMAIL)
+        ? '<a class="submit" href="' . e('mailto:' . $contact . '?subject=' . rawurlencode(t('submit_subject'))) . '">' . e(t('site_submit')) . '</a>' : '';
+    // The frame stays in place while the posters scroll beneath it (layout reference by etarak-36, 2026-12-28).
     echo '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . ($state !== 'live' ? '<meta name="robots" content="noindex">' : '')
         . '<title>' . e($title) . '</title><link rel="stylesheet" href="' . e(asset('site.css')) . '"></head><body>'
-        . '<header class="site"><a class="name" href="/' . $lang . '/">geileplakate.berlin</a>' . $mark
-        . '<a class="language" href="/' . $other . $alternate . '" lang="' . $other . '" hreflang="' . $other . '">' . LANGUAGES[$other] . '</a></header>'
+        . '<header class="frame"><a class="name" href="/' . $lang . '/"><span class="top-left">Geile</span> <span class="top-centre">Plakate</span> <span class="top-right">Berlin</span></a>'
+        . $mark . '</header>'
+        . '<nav class="frame">' . $submit . '<span class="languages">' . implode(' | ', $languages) . '</span></nav>'
         . '<main>' . $body . '</main>'
         . '<footer class="site"><a href="/' . $lang . '/' . ($lang === 'de' ? 'impressum' : 'imprint') . '">' . e(t('site_imprint')) . '</a>'
         . '<a href="/' . $lang . '/' . ($lang === 'de' ? 'datenschutz' : 'privacy') . '">' . e(t('site_privacy')) . '</a></footer>'
