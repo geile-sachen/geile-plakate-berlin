@@ -153,7 +153,7 @@ final class PosterSeriesPageTest extends WebTestCase
         self::assertStringNotContainsString("href=\"/poster/$a\"", $page);
     }
 
-    #[TestDox('Publish a series: one step, numbers in the order of the motifs')]
+    #[TestDox('Publish a series: one step, one number, motif numbers in the order of the motifs')]
     public function testPublishSeries(): void
     {
         $csrf = $this->signedInOwner();
@@ -167,7 +167,7 @@ final class PosterSeriesPageTest extends WebTestCase
         $answer = $this->post("/poster/$a/publish", ['csrf' => $csrf]);
 
         self::assertSame("/poster/$a/series", $answer->header('Location'));
-        self::assertEquals([1, 2], [find_poster($b)['public_no'], find_poster($a)['public_no']]);
+        self::assertEquals([[1, 1], [1, 2]], [[find_poster($b)['public_no'], find_poster($b)['motif_no']], [find_poster($a)['public_no'], find_poster($a)['motif_no']]]);
         self::assertStringContainsString('2 Motive, veröffentlicht', $this->get('/collection')->body);
     }
 
@@ -197,7 +197,7 @@ final class PosterSeriesPageTest extends WebTestCase
 
         $this->post("/poster/$a/publish", ['csrf' => $csrf]);
 
-        self::assertEquals([1, 2, 3], array_column(series_motifs(find_poster($a)), 'public_no'));
+        self::assertEquals([1, 2, 3], array_column(series_motifs(find_poster($a)), 'motif_no'));
         self::assertEquals([1, 1, 1], array_column(series_motifs(find_poster($a)), 'is_public'));
     }
 
@@ -228,6 +228,25 @@ final class PosterSeriesPageTest extends WebTestCase
         $this->post("/poster/$b/take-down", ['csrf' => $csrf]);
 
         self::assertEquals([0, 0], array_column(series_motifs(find_poster($a)), 'is_public'));
-        self::assertEquals([1, 2], array_column(series_motifs(find_poster($a)), 'public_no'));
+        self::assertEquals([1, 2], array_column(series_motifs(find_poster($a)), 'motif_no'));
+    }
+
+    #[TestDox('Take one motif down: the others stay online, and it can be put back')]
+    public function testTakeOneMotifDown(): void
+    {
+        $csrf = $this->signedInOwner();
+        [$a, $b, $c] = [self::givenReviewedPoster(), self::givenReviewedPoster(), self::givenReviewedPoster()];
+        link_series([$a, $b, $c]);
+        $this->post("/poster/$a/publish", ['csrf' => $csrf]);
+
+        $this->post("/poster/$a/series", ['csrf' => $csrf, 'action' => 'hide', 'motif' => $b]);
+
+        self::assertEquals([1, 0, 1], array_column(series_motifs(find_poster($a)), 'is_public'));
+        $page = $this->get("/poster/$a/series")->body;
+        self::assertStringContainsString('3 Motive, 2 veröffentlicht', $page);
+        self::assertStringNotContainsString("/poster/$a/publish", $page, 'publishing again would not bring it back');
+
+        $this->post("/poster/$a/series", ['csrf' => $csrf, 'action' => 'show', 'motif' => $b]);
+        self::assertEquals([1, 1, 1], array_column(series_motifs(find_poster($a)), 'is_public'));
     }
 }

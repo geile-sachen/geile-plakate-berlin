@@ -24,6 +24,7 @@ require __DIR__ . '/ai.php';
 require __DIR__ . '/tagging.php';
 require __DIR__ . '/location.php';
 require __DIR__ . '/designers.php';
+require __DIR__ . '/entries.php';
 require __DIR__ . '/publishing.php';
 require __DIR__ . '/series.php';
 require __DIR__ . '/backup.php';

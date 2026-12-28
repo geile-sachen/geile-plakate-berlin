@@ -212,6 +212,8 @@ function delete_poster(int $posterId): void
     $keys = $st->fetchAll(PDO::FETCH_COLUMN);
     // The AI runs stay for the monthly costs, without their content.
     db()->prepare('UPDATE ai_runs SET raw = NULL, parsed = NULL WHERE poster_id = ?')->execute([$posterId]);
+    // Its address leads to the rest of its series, if any.
+    db()->prepare('UPDATE posters SET entry_id = NULL, motif_no = NULL WHERE id = ?')->execute([$posterId]);
     remove_from_series($posterId);
     db()->prepare('DELETE FROM posters WHERE id = ?')->execute([$posterId]);
     foreach ($keys as $k) {
@@ -221,7 +223,7 @@ function delete_poster(int $posterId): void
 
 function find_poster(int $id): ?array
 {
-    $st = db()->prepare('SELECT * FROM posters WHERE id = ?');
+    $st = db()->prepare('SELECT p.*, e.public_no FROM posters p LEFT JOIN entries e ON e.id = p.entry_id WHERE p.id = ?');
     $st->execute([$id]);
     $p = $st->fetch();
     return $p ?: null;
@@ -240,9 +242,9 @@ const LIST_PAGE = 60;
 
 /** States of a finished entry (spec: poster-collection) => SQL that finds them. A series has one state. */
 const POSTER_STATES = [
-    'done' => 'NOT EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.public_no IS NOT NULL)',
+    'done' => 'NOT EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.entry_id IS NOT NULL)',
     'online' => 'EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.is_public = 1)',
-    'offline' => 'EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.public_no IS NOT NULL)
+    'offline' => 'EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.entry_id IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM posters m WHERE (m.id = p.id OR m.series_id = p.series_id) AND m.is_public = 1)',
 ];
 
@@ -270,7 +272,7 @@ function search_conditions(string $search): array
         $like = 'LIKE ' . db()->quote('%' . preg_replace('~[|%_]~', '|$0', $word) . '%') . " ESCAPE '|'";
         if (preg_match('~^\d{1,9}$~', $word)) {
             // Dates on posters would match almost every number.
-            $conditions[] = '(p.public_no = ' . (int)$word . " OR p.title $like)";
+            $conditions[] = '(EXISTS (SELECT 1 FROM entries e WHERE e.id = p.entry_id AND e.public_no = ' . (int)$word . ") OR p.title $like)";
             continue;
         }
         $conditions[] = "(p.title $like OR p.venue $like OR p.poster_text $like
@@ -312,7 +314,7 @@ function list_posters(string $status, array $tagIds = [], int $page = 1, string 
     $entry = list_entry($status);
     $age = $status === 'tagged' ? 'COALESCE(p.spotted_on, DATE(p.created_at))' : 'p.created_at';
     $motifs = 'SELECT COUNT(*) FROM posters m WHERE m.series_id = p.series_id';
-    return db()->query("SELECT p.*, f.storage_key AS thumb_key, ($motifs) AS series_size,
+    return db()->query("SELECT p.*, e.public_no, f.storage_key AS thumb_key, ($motifs) AS series_size,
             ($motifs AND (m.series_sort, m.id) <= (p.series_sort, p.id)) AS series_place,
             ($motifs AND m.status = 'tagged') AS series_ready, ($motifs AND m.is_public = 1) AS series_public
         FROM (SELECT p.*, ROW_NUMBER() OVER (PARTITION BY $entry ORDER BY p.series_sort, p.id) AS nth,
@@ -320,6 +322,7 @@ function list_posters(string $status, array $tagIds = [], int $page = 1, string 
                 MAX(p.created_at) OVER (PARTITION BY $entry) AS uploaded
             FROM posters p WHERE " . posters_where($status, $tagIds, $search, $state) . ") p
         LEFT JOIN poster_files f ON f.poster_id = p.id AND f.kind = 'thumb' AND f.replaced_at IS NULL
+        LEFT JOIN entries e ON e.id = p.entry_id
         WHERE p.nth = 1 ORDER BY p.newest DESC, p.uploaded DESC, p.id DESC
         LIMIT " . LIST_PAGE . ' OFFSET ' . (max(1, $page) - 1) * LIST_PAGE)->fetchAll();
 }

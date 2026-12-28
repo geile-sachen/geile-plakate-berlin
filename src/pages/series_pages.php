@@ -45,6 +45,8 @@ function page_poster_series(int $id): void
             match ($action) {
                 'forward' => move_motif_forward($motif),
                 'remove' => remove_from_series($motif),
+                'hide' => take_down_motif($motif),
+                'show' => publish_motif_again($motif),
                 default => null,
             };
         }
@@ -58,7 +60,9 @@ function page_poster_series(int $id): void
         $o .= series_publishing_box($id, $motifs) . '<ol class="grid">';
         foreach ($motifs as $i => $m) {
             $o .= '<li>' . motif_link($m, ($i + 1) . ' / ' . count($motifs) . ($m['status'] === 'tagged' ? ' ✓' : ''))
-                . motif_button($id, $m, 'forward', t('series_forward'), $i === 0) . motif_button($id, $m, 'remove', t('series_remove')) . '</li>';
+                . motif_button($id, $m, 'forward', t('series_forward'), $i === 0) . motif_button($id, $m, 'remove', t('series_remove'))
+                . ($m['entry_id'] === null ? '' : ($m['is_public'] ? motif_button($id, $m, 'hide', t('motif_hide'))
+                    : motif_button($id, $m, 'show', t('motif_show')))) . '</li>';
         }
         $o .= '</ol>';
     }
