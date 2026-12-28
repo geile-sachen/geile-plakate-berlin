@@ -358,4 +358,19 @@ final class PublicSiteTest extends WebTestCase
         save_setting('contact_email', '');
         self::assertStringNotContainsString('class="submit"', $this->get('/de/1')->body);
     }
+
+    #[TestDox('Title card: only the first page of the stream opens with it; poster pages and older pages do not')]
+    public function testTitleCard(): void
+    {
+        self::site('beta');
+        for ($i = 1; $i <= 11; $i++) {
+            self::published();
+        }
+
+        $home = $this->get('/de/')->body;
+        self::assertStringContainsString('class="splash"', $home);
+        self::assertMatchesRegularExpression('~<script src="/assets/site\.js\?v=[0-9a-f]+" defer></script>~', $home);
+        self::assertStringNotContainsString('class="splash"', $this->get('/de/?before=2')->body);
+        self::assertStringNotContainsString('class="splash"', $this->get('/en/3')->body);
+    }
 }
