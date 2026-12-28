@@ -53,6 +53,7 @@ $routes = [
     '/vocabulary/proposals' => 'page_proposals',
     '/settings' => 'page_settings',
     '/settings/site' => 'page_site_settings',
+    '/settings/log' => 'page_error_log',
     '/designers' => 'page_designers',
     '/clients' => 'page_clients',
     '/series' => 'page_series_define',

@@ -478,7 +478,8 @@ function page_settings(): void
     $o = flash() . '<h1>' . e(t('settings')) . '</h1>'
         . '<p class="actions"><a class="button secondary small" href="/account">' . e(t('account')) . '</a>'
         . ' <a class="button secondary small" href="/settings/site">' . e(t('website')) . '</a> <a class="button secondary small" href="/backup">' . e(t('backup')) . '</a>'
-        . ' <a class="button secondary small" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary small" href="/design">' . e(t('design')) . '</a></p>'
+        . ' <a class="button secondary small" href="/shortcut">' . e(t('shortcut')) . '</a> <a class="button secondary small" href="/design">' . e(t('design')) . '</a>'
+        . ' <a class="button secondary small" href="/settings/log">' . e(t('error_log')) . '</a></p>'
         . '<h2>' . e(t('language')) . '</h2><div class="chips states">';
     foreach (LANGUAGES as $code => $name) {
         $o .= '<a class="chip" href="' . language_address($code, '/settings') . '" lang="' . $code . '"' . ($code === lang() ? ' aria-current="true"' : '') . '><span>' . $name . '</span></a>';

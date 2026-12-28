@@ -263,3 +263,6 @@ details.add small { display: block; margin-top: var(--s2); }
 .spaces .s1 { width: var(--s1); height: var(--s1); } .spaces .s2 { width: var(--s2); height: var(--s2); } .spaces .s3 { width: var(--s3); height: var(--s3); }
 .spaces .s4 { width: var(--s4); height: var(--s4); } .spaces .s5 { width: var(--s5); height: var(--s5); } .spaces .s6 { width: var(--s6); height: var(--s6); border-radius: var(--corner); }
 .picture.yellow { background: var(--sample-1); } .picture.orange { background: var(--sample-2); } .picture.blue { background: var(--sample-3); }
+
+/* Log page: long lines wrap on the phone. */
+pre.log { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-small); }
