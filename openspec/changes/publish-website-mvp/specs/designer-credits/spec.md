@@ -95,6 +95,10 @@ The page of a designer or client SHALL list all posters credited to them, newest
 ### Requirement: Clients, not organisers
 The records SHALL be called clients ("Auftraggeber"), because not everyone who commissions a poster organises an event, for example a shop or a party. The private app lists them at /clients.
 
+#### Scenario: A shop as client
+- **WHEN** the owner opens More and the review page
+- **THEN** the records are called Auftraggeber (Clients in English), listed at /clients, and a shop fits as well as a club
+
 ### Requirement: New AI suggestions for a finished poster
 A finished poster SHALL have a button "KI-Vorschläge anfordern". Its new suggestions SHALL be an offer: unticked and marked AI, with the groups that received them named at the top of the form. Confirmed tags and texts SHALL stay. Where the AI's version of a text differs, a button SHALL put it into the field.
 
