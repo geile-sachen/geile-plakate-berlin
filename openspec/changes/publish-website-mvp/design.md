@@ -79,6 +79,14 @@ typing errors do not pile up in the list. A small page edits
 name and link. Links are checked to be http(s) and rendered with `rel="noopener"`. A fediverse account
 for mentions is added with social posting.
 
+A poster without a designer gets a link for tips on its page. It is an ordinary email link with the poster's
+number and address filled in, so it needs no form, no spam protection and no storage of visitors' data. The
+contact address is a setting and never part of the code. Alternative: a small form (name or link of the
+designer, optional contact) that puts a note on the poster in the private app; possible later if many tips
+arrive. It needs spam protection and a paragraph in the privacy text. Captions on social networks end with
+"Designer unknown, tips welcome:" and the address of the poster's page, so this link must exist before the first
+such caption is posted.
+
 ### Series
 Table `series` (id, created_at) and the columns `posters.series_id` and `posters.series_sort`, in a new
 migration. A poster is in one series at most. A series has no title, tags or number of its own, so there is

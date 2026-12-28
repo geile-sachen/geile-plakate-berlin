@@ -19,7 +19,7 @@ scroll and discover. Searching becomes useful once there are many posters, so it
 - **Stream.** The start page shows one large poster after another, most recently published first,
   with only title and place underneath.
 - **Poster page.** Image, title, designer if known, Kiez and Ortsteil, date photographed and a few
-  tags. No written text by the owner.
+  tags. No written text by the owner. If the designer is unknown, the page says so and offers a link for tips.
 - **Series.** The owner can link posters whose motifs belong together, such as one campaign or event.
   Visitors see them as one entry with a slideshow. Each motif stays a poster of its own.
 - **Lists by tag and place.** Every tag, Kiez and Ortsteil on a poster page links to a list of the

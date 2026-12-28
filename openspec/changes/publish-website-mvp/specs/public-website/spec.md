@@ -25,7 +25,7 @@ The start page SHALL show published posters one below the other, one large image
 Each published poster SHALL have a page with its image, title, designers, Kiez and Ortsteil, date photographed and visible tags, plus links to the next newer and older poster.
 
 #### Scenario: Facts missing
-- **WHEN** designer, place, photo date or tags are unknown
+- **WHEN** place, photo date or tags are unknown
 - **THEN** those lines are left out
 
 #### Scenario: No title
@@ -35,6 +35,25 @@ Each published poster SHALL have a page with its image, title, designers, Kiez a
 #### Scenario: Only the upload date is known
 - **WHEN** the date comes from the upload and not from the photo or the owner
 - **THEN** no date is shown
+
+### Requirement: Tips about an unknown designer
+The page of a poster without a credited designer SHALL say that the designer is unknown and SHALL offer a link to name them. The link SHALL open an email to the contact address from the settings, with the number and address of the poster filled in. A tip SHALL NOT change the poster; the owner checks it and enters the credit. Without a contact address, the link SHALL be left out.
+
+#### Scenario: Designer unknown
+- **WHEN** a visitor opens the page of poster 12, which has no designer
+- **THEN** it says that the designer is unknown, and a link opens an email that names poster 12 and its address
+
+#### Scenario: Designer known
+- **WHEN** a poster has at least one designer
+- **THEN** the designers are shown and no such link
+
+#### Scenario: Series with one unknown designer
+- **WHEN** a visitor moves from a motif with a designer to one without
+- **THEN** the link appears for that motif and names its number
+
+#### Scenario: No contact address
+- **WHEN** the owner has not entered a contact address
+- **THEN** the page says that the designer is unknown and shows no link
 
 ### Requirement: Lists by tag and place
 Every visible tag, Kiez and Ortsteil on a poster page SHALL link to a list of all published posters that share it, shown like the stream with the number of posters.
