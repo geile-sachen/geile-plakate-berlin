@@ -24,6 +24,9 @@ Steps for whoever runs the app on their own shared hosting (see ADR-0003 for wha
 **While a deploy runs**, the app stays usable. Only changed files are uploaded, and each one replaces
 the old version in one step once it is complete. A deploy started by hand uploads all files again.
 
+**Which version is running?** "More" in the app shows the number of the pull request merged last and the
+time of the deploy. It changes only once a deploy is complete; "Reload" above it fetches the page again.
+
 **What the deploy deletes.** Files that are no longer in the project are removed from `public/`, `src/`,
 `cron/`, `migrations/` and `data/` on the server. Do not keep files of your own in these folders. Hidden
 files (names starting with a dot) and everything outside these folders stay, including `var/` and the

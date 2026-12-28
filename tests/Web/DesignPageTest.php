@@ -45,16 +45,36 @@ final class DesignPageTest extends WebTestCase
         self::assertStringContainsString('<footer><a href="/lang?to=en&amp;back=%2Flogin"', $this->get('/login')->body);
     }
 
-    #[TestDox('What is where: "More" holds only taxonomy, settings and sign-out')]
+    #[TestDox('What is where: "More" holds only taxonomy, settings, reload, sign-out and the version')]
     public function testMoreMenu(): void
     {
         $this->signedInOwner();
         self::assertSame(1, preg_match('~<div id="more".*?</div>~s', $this->get('/inbox')->body, $menu));
         preg_match_all('~<a href="([^"]+)"~', $menu[0], $links);
-        self::assertSame(['/vocabulary', '/settings'], $links[1]);
+        self::assertSame(['/vocabulary', '/settings', '/inbox'], $links[1]);
         self::assertStringContainsString('action="/logout"', $menu[0]);
         self::assertStringContainsString('href="/account"', $this->get('/settings')->body);
         self::assertStringContainsString('<p class="back-link"><a href="/settings">', $this->get('/account')->body);
+    }
+
+    #[TestDox('See the version: number of the last pull request and time of the deploy in Berlin')]
+    public function testVersion(): void
+    {
+        $this->signedInOwner();
+        file_put_contents(TEST_DIR . '/VERSION', "52 2026-12-28T16:42:10Z\n");
+        try {
+            self::assertStringContainsString('<p class="meta">Version 52 · 28.12.2026, 17:42</p>', $this->get('/inbox')->body);
+        } finally {
+            unlink(TEST_DIR . '/VERSION');
+        }
+        self::assertStringContainsString('<p class="meta">Version in Entwicklung</p>', $this->get('/inbox')->body);
+    }
+
+    #[TestDox('Load the page again: the link leads to the open page with its search')]
+    public function testReload(): void
+    {
+        $this->signedInOwner();
+        self::assertStringContainsString('<a href="/collection?q=a%22b&amp;state=online">Neu laden</a>', $this->get('/collection?q=a%22b&state=online')->body);
     }
 
     #[TestDox('Move within the taxonomy: every list leads to the others and marks itself')]

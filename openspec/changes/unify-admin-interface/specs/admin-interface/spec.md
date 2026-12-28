@@ -56,3 +56,18 @@ In the app opened from the iPhone's home screen, the owner SHALL be able to refr
 #### Scenario: Unsaved changes
 - **WHEN** the owner changed something in a form and pulls the page down
 - **THEN** the page is not loaded again
+
+### Requirement: Version and reload
+The menu SHALL show under "More" which version of the app made the open page, and offer to load the page again from the server.
+
+#### Scenario: See the version
+- **WHEN** the owner opens "More"
+- **THEN** it shows the number of the pull request merged last and the time of the deploy in Berlin
+
+#### Scenario: Load the page again
+- **WHEN** the owner chooses "Reload" on a page
+- **THEN** the same page is loaded from the server, with its search, and no form is sent again
+
+#### Scenario: A deploy that is still running
+- **WHEN** a deploy has not uploaded everything yet
+- **THEN** the old version is shown

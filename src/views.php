@@ -76,7 +76,20 @@ function menu(string $here, string $area = ''): string
         . $link('/inbox', 'inbox') . $link('/collection', 'collection') . '</nav>' . $link('/upload', 'upload', true)
         . '<button type="button" class="more" popovertarget="more">' . e(t('more')) . '</button>'
         . '<div id="more" class="menu" popover>' . $link('/vocabulary', 'taxonomy') . $link('/settings', 'settings')
-        . '<form method="post" action="/logout">' . csrf_field() . '<button>' . e(t('sign_out')) . '</button></form></div></header>';
+        . '<a href="' . e(reload_address($here)) . '">' . e(t('reload')) . '</a>'
+        . '<form method="post" action="/logout">' . csrf_field() . '<button>' . e(t('sign_out')) . '</button></form>'
+        . '<p class="meta">' . e(t('version', ['version' => version_label() ?? t('version_dev')])) . '</p></div></header>';
+}
+
+/**
+ * Address of the open page, to load it again from the server. A link and not a reload,
+ * because a reload would send a form a second time.
+ */
+function reload_address(string $here): string
+{
+    $query = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_QUERY);
+    // Only one slash at the start: two would lead to another website.
+    return '/' . ltrim($here, '/\\') . ($query === '' ? '' : '?' . $query);
 }
 
 /** Heading of the taxonomy with a link to each of its lists; $list is the open one. */

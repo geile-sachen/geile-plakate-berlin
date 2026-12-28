@@ -14,6 +14,18 @@ function var_dir(): string
     return defined('APP_VAR_DIR') ? (string)constant('APP_VAR_DIR') : APP_ROOT . '/var';
 }
 
+/** Version for the owner to read, written at deploy by tools/version.sh; null without a deploy. */
+function version_label(): ?string
+{
+    $file = defined('APP_VERSION_FILE') ? (string)constant('APP_VERSION_FILE') : APP_ROOT . '/VERSION';
+    $text = is_file($file) ? trim((string)file_get_contents($file)) : '';
+    if (!preg_match('~^([0-9a-f]+) (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)$~', $text, $m)) {
+        return null;
+    }
+    $time = new DateTimeImmutable($m[2]);
+    return $m[1] . ' · ' . $time->setTimezone(new DateTimeZone('Europe/Berlin'))->format('d.m.Y, H:i');
+}
+
 /** A config value by dotted key, e.g. config('db.host'). */
 function config(string $key, mixed $default = null): mixed
 {

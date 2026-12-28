@@ -61,6 +61,7 @@ jobs:
           cp config/.htaccess build/config/
           cp var/.htaccess build/var/
           echo "$GITHUB_SHA" > build/REVISION
+          tools/version.sh > build/VERSION
           php -r '
             $c = [
               "check_token" => getenv("CHECK_TOKEN") ?: "",
