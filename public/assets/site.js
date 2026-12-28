@@ -20,26 +20,39 @@
   document.documentElement.classList.add('splashing');
   const words = [...document.querySelectorAll('.frame .name span')];
   const marks = [...splash.querySelectorAll('.card span')];
-  const rest = [...document.querySelectorAll('nav.frame, .frame .beta')];
+  const rest = [...document.querySelectorAll('.frame nav, .frame .beta')];
   let targets = [];
   let starts = [];
+  let sizes = [];
   let queued = false;
 
   const update = () => {
     queued = false;
     const p = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.6)));
     const k = 1 - p * p * (3 - 2 * p);
+    if (k === 0) {
+      // Arrived: the frame places the words again, so they move with it when the footer pushes it up.
+      words.forEach((word) => { word.style.transform = ''; word.style.fontSize = ''; });
+      rest.forEach((el) => { el.style.opacity = ''; });
+      return;
+    }
     words.forEach((word, i) => {
       const from = starts[i];
       const to = targets[i];
-      const scale = 1 + (from.height / to.height - 1) * k;
-      word.style.transform = `translate(${(from.left - to.left) * k}px, ${(from.top - to.top) * k}px) scale(${scale})`;
+      // A real font size instead of a scaled picture of small text, so the letters stay sharp.
+      word.style.transform = '';
+      word.style.fontSize = `${sizes[i] * (1 + (from.height / to.height - 1) * k)}px`;
+      const now = word.getBoundingClientRect();
+      const left = from.left * k + to.left * (1 - k);
+      const top = (from.top - scrollY) * k + to.top * (1 - k);
+      word.style.transform = `translate(${left - now.left}px, ${top - now.top}px)`;
     });
     rest.forEach((el) => { el.style.opacity = String(p); });
   };
   const measure = () => {
-    words.forEach((word) => { word.style.transform = ''; });
+    words.forEach((word) => { word.style.transform = ''; word.style.fontSize = ''; });
     targets = words.map((word) => word.getBoundingClientRect());
+    sizes = words.map((word) => parseFloat(getComputedStyle(word).fontSize));
     // Where the words sit on the card before any scrolling; they glide from there to the frame.
     starts = marks.map((mark) => {
       const r = mark.getBoundingClientRect();

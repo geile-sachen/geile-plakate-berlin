@@ -126,10 +126,11 @@ function public_page(string $lang, string $title, string $body, string $alternat
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . ($state !== 'live' ? '<meta name="robots" content="noindex">' : '')
         . '<title>' . e($title) . '</title><link rel="stylesheet" href="' . e(asset('site.css')) . '"></head><body>'
-        . '<header class="frame"><a class="name" href="/' . $lang . '/"><span class="top-left">Geile</span> <span class="top-centre">Plakate</span> <span class="top-right">Berlin</span></a>'
+        // The frame sticks to the screen while the page scrolls; at the end the footer pushes page and frame up together.
+        . '<div class="stage"><div class="frame"><header><a class="name" href="/' . $lang . '/"><span class="top-left">Geile</span> <span class="top-centre">Plakate</span> <span class="top-right">Berlin</span></a>'
         . $mark . '</header>'
-        . '<nav class="frame">' . $submit . '<span class="languages">' . implode(' | ', $languages) . '</span></nav>'
-        . '<main>' . $body . '</main>'
+        . '<nav>' . $submit . '<span class="languages">' . implode(' | ', $languages) . '</span></nav></div>'
+        . '<main>' . $body . '</main></div>'
         . '<footer class="site"><a href="/' . $lang . '/' . ($lang === 'de' ? 'impressum' : 'imprint') . '">' . e(t('site_imprint')) . '</a>'
         . '<a href="/' . $lang . '/' . ($lang === 'de' ? 'datenschutz' : 'privacy') . '">' . e(t('site_privacy')) . '</a></footer>'
         . ($script !== '' ? '<script src="' . e(asset($script)) . '" defer></script>' : '')
