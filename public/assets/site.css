@@ -2,6 +2,8 @@
 /* Preliminary look of the public website, after the first layout reference:
    a fixed frame of words that inverts what lies beneath it, posters scrolling
    through the middle, the legal links at the very end. */
+/* Anton by The Anton Project Authors, SIL Open Font License 1.1 (vendor/anton-OFL.txt). */
+@font-face { font-family: "Anton"; src: url("vendor/anton-latin.woff2") format("woff2"); font-display: swap; }
 :root { --back: #f4f5f5; --text: #111; --edge: clamp(1rem, 4vw, 2.75rem); --frame: calc(2 * var(--edge) + 1.5em); }
 * { box-sizing: border-box; }
 html { background: var(--back); }
@@ -13,14 +15,21 @@ a:hover, a:focus-visible, [aria-current] { text-decoration: underline; text-unde
    light page and as the inverted colours of a poster when it passes over one. */
 .frame { color: #fff; mix-blend-mode: difference; z-index: 2; }
 .frame .name span, .frame .submit, .frame .languages, .frame .beta { position: fixed; }
+.frame .name span { font-family: Anton, "Helvetica Neue", Arial, sans-serif; font-size: 1.35em; line-height: 1; transform-origin: 0 0; }
 .top-left { top: var(--edge); left: var(--edge); }
-.top-centre { top: var(--edge); left: 50%; transform: translateX(-50%); }
+.top-centre { top: var(--edge); left: 0; right: 0; width: max-content; margin: 0 auto; }
 .top-right { top: var(--edge); right: var(--edge); }
-.frame .beta { top: calc(var(--edge) + 1.7em); left: 50%; transform: translateX(-50%); margin: 0; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; }
+.frame .beta { top: calc(var(--edge) + 1.7em); left: 0; right: 0; width: max-content; margin: 0 auto; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; }
 .frame .submit { bottom: var(--edge); left: var(--edge); }
 .frame .languages { bottom: var(--edge); right: var(--edge); }
 
 main { padding: var(--frame) var(--edge); }
+
+/* Title card: a white sheet in DIN A proportions (1 : 1.414) with the three words set large. */
+.splash { min-height: calc(100svh - var(--frame)); margin-top: calc(-1 * var(--frame)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; }
+.splash .card { --card: min(78vw, calc(70svh / 1.4142)); width: var(--card); aspect-ratio: 1 / 1.4142; background: #fff; display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--card) * .11); }
+.splash .card span { font-family: Anton, "Helvetica Neue", Arial, sans-serif; font-size: calc(var(--card) * .255); line-height: 1; visibility: hidden; }
+.splash .down { width: 3rem; height: 3rem; border: 0; border-radius: 50%; background: #fff; color: var(--text); font-size: 1.5rem; cursor: pointer; }
 img { display: block; max-width: 100%; height: auto; }
 
 /* Stream: one poster per screen, centred between the words of the frame. */

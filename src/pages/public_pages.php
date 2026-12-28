@@ -97,7 +97,7 @@ function send_public_image(array $file, bool $owner): never
 }
 
 /** Full public page. $alternate is the same page in the other language, without the language part. */
-function public_page(string $lang, string $title, string $body, string $alternate, int $status = 200): never
+function public_page(string $lang, string $title, string $body, string $alternate, int $status = 200, string $script = ''): never
 {
     http_response_code($status);
     $state = site_state();
@@ -132,6 +132,7 @@ function public_page(string $lang, string $title, string $body, string $alternat
         . '<main>' . $body . '</main>'
         . '<footer class="site"><a href="/' . $lang . '/' . ($lang === 'de' ? 'impressum' : 'imprint') . '">' . e(t('site_imprint')) . '</a>'
         . '<a href="/' . $lang . '/' . ($lang === 'de' ? 'datenschutz' : 'privacy') . '">' . e(t('site_privacy')) . '</a></footer>'
+        . ($script !== '' ? '<script src="' . e(asset($script)) . '" defer></script>' : '')
         . '</body></html>';
     exit;
 }
@@ -175,6 +176,12 @@ function page_public_stream(string $lang): never
     $more = count($entries) > STREAM_PAGE;
     $entries = array_slice($entries, 0, STREAM_PAGE);
     $o = '<h1 class="hidden">' . e(t('site_stream')) . '</h1>';
+    // Title card in DIN A proportions; site.js shows it on arrival from elsewhere and moves its words into the frame.
+    $card = $before === null && $entries;
+    if ($card) {
+        $o .= '<section class="splash" hidden aria-hidden="true"><div class="card"><span>Geile</span><span>Plakate</span><span>Berlin</span></div>'
+            . '<button class="down" type="button" tabindex="-1">↓</button></section>';
+    }
     if (!$entries) {
         $o .= '<p>' . e(t($before === null ? 'site_empty' : 'site_no_older')) . '</p>';
     }
@@ -189,7 +196,7 @@ function page_public_stream(string $lang): never
         $last = end($entries);
         $o .= '<p class="more"><a href="/' . $lang . '/?before=' . (int)$last['public_no'] . '">' . e(t('site_older')) . '</a></p>';
     }
-    public_page($lang, 'geileplakate.berlin', $o, '/');
+    public_page($lang, 'geileplakate.berlin', $o, '/', script: $card ? 'site.js' : '');
 }
 
 function page_public_entry(string $lang, int $number, ?int $motif): never
