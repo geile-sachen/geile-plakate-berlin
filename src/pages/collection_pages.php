@@ -92,7 +92,7 @@ function show_finished_poster(array $p): void
         'date_photographed' => (string)$facts['date'],
         'field_dates' => (string)$p['dates'],
         'field_venue' => (string)$p['venue'],
-        'organisers' => implode(', ', array_column($facts['organisers'], 'name')),
+        'clients' => implode(', ', array_column($facts['clients'], 'name')),
         'tags' => implode(', ', $tags),
         'note_de' => (string)$p['note_de'],
         'note_en' => (string)$p['note_en'],
@@ -118,7 +118,10 @@ function show_finished_poster(array $p): void
     $publish = $p['series_id'] === null && !$p['is_public'];
     $o .= '<p class="actions">' . ($publish ? '<a class="button" href="/poster/' . $id . '/publish">' . e(t('publish_open')) . '</a>' : '')
         . '<a class="button' . ($publish ? ' secondary' : '') . '" href="/poster/' . $id . '/edit">' . e(t('edit')) . '</a>'
-        . ($p['series_id'] !== null ? series_button($p) : '') . '</p>' . more_actions($p) . '</div></div>' . poster_viewer();
+        . ($p['series_id'] !== null ? series_button($p) : '')
+        . '<button form="suggest" class="secondary" data-busy="' . e(t('ai_busy')) . '">' . e(t('ai_request')) . '</button></p>'
+        . '<form method="post" action="/poster/' . $id . '/suggest" id="suggest">' . csrf_field() . '</form>'
+        . '<script src="' . e(asset('busy.js')) . '" defer></script>' . more_actions($p) . '</div></div>' . poster_viewer();
     page(poster_name($p), $o, true, '/collection');
 }
 

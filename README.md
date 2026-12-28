@@ -13,7 +13,7 @@ person with a phone: take a photo, upload it, check the suggested tags, publish.
 - Takes photos from the iPhone's share menu too, through a shortcut with its own key.
 - Suggests tags for graphic design features and reads the poster text with an AI model. A person checks
   everything, and can add one sentence about the poster.
-- Credits designers and organisers, each with one entry and links for all their posters.
+- Credits designers and clients, each with one entry and links for all their posters.
 - Links motifs that belong together to a series, which is published as one.
 - Keeps finished posters in a searchable collection.
 - Works out the Kiez from the photo's position, using Berlin's open data. The exact position is never

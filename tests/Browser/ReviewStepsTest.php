@@ -68,7 +68,7 @@ final class ReviewStepsTest extends BrowserTestCase
         $this->waitFor("location.pathname === '/inbox'", 'Done did not finish the poster');
         self::assertSame('tagged', find_poster($poster)['status']);
         self::assertSame('Nacht', find_poster($poster)['title']);
-        self::assertSame(['SO36'], array_column(poster_organisers($poster), 'name'));
+        self::assertSame(['SO36'], array_column(poster_clients($poster), 'name'));
     }
 
     #[TestDox('Going back or jumping after a change: the step is saved as well')]

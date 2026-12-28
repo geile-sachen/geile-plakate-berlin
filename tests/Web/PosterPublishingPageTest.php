@@ -59,14 +59,14 @@ final class PosterPublishingPageTest extends WebTestCase
     {
         $this->signedInOwner();
         $poster = self::givenReviewedPoster(['note_de' => 'Ein <Satz>.', 'note_en' => 'One sentence.']);
-        save_poster_organisers($poster, ['HAU']);
+        save_poster_clients($poster, ['HAU']);
 
         $page = $this->get("/poster/$poster/publish")->body;
         self::assertStringContainsString('<dd>HAU</dd>', $page);
         self::assertStringContainsString('<dd>Ein &lt;Satz&gt;.</dd>', $page);
         self::assertStringContainsString('<dd>One sentence.</dd>', $page);
 
-        self::assertStringNotContainsString('Veranstalter</li>', $this->get('/poster/' . self::givenReviewedPoster() . '/publish')->body);
+        self::assertStringNotContainsString('Auftraggeber</li>', $this->get('/poster/' . self::givenReviewedPoster() . '/publish')->body);
     }
 
     #[TestDox('Missing facts: they are listed and publishing is still possible')]

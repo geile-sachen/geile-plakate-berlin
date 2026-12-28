@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 /** Characters of the owner's sentence about a poster. */
 const POSTER_NOTE_LENGTH = 300;
-/** Text fields of the review form => longest text. The organiser the AI reads becomes a record instead (designers.php). */
+/** Text fields of the review form => longest text. The organiser the AI reads becomes a client record instead (designers.php). */
 const REVIEW_TEXT_FIELDS = ['title' => 255, 'dates' => 255, 'venue' => 255, 'languages' => 100, 'poster_text' => 5000, 'alt_text' => 1000];
 
 /** tag_id => ['source' => ai|owner, 'confirmed' => bool] for a poster. */
