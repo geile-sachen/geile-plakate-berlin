@@ -266,3 +266,15 @@ details.add small { display: block; margin-top: var(--s2); }
 
 /* Log page: long lines wrap on the phone. */
 pre.log { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-small); }
+
+/* ---- Settings: one row per setting, its state on the right ---- */
+h2.group { margin: var(--s5) 0 var(--s2); font-size: var(--text-small); font-weight: 600; color: var(--muted); }
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.rows li { border-bottom: 1px solid var(--line); }
+.rows b { font-weight: 400; white-space: nowrap; }
+.rows > li > a { display: flex; align-items: center; gap: var(--s3); min-height: var(--control); padding: var(--s2) 0; text-decoration: none; }
+.rows > li > a span { margin-left: auto; color: var(--muted); font-size: var(--text-small); text-align: right; }
+.rows > li > a span.hint { color: var(--hint); }
+.rows > li > a::after { content: ""; flex: none; width: 12px; height: 8px; background: var(--chevron); transform: rotate(-90deg); }
+.rows .inline { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--control); padding: var(--s1) 0; }
+.rows .inline .chips { margin: 0; }

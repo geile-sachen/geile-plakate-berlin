@@ -55,6 +55,9 @@ function page_design(): void
         . '<li class="failed"><span>IMG_0414.jpg</span><span class="status">' . e(t('upload_failed')) . '</span></li></ul>';
     $lists = '<details open><summary>' . e(t('design_open_me')) . '</summary><dl class="facts"><dt>' . e(t('field_title')) . '</dt><dd>Nacht 1</dd><dt>'
         . e(t('place')) . '</dt><dd>Reuterplatz (Neukölln)</dd></dl></details><details><summary>' . e(t('design_open_me')) . '</summary><p>…</p></details>';
+    $lists .= '<h2 class="group">' . e(t('settings_you')) . '</h2><ul class="rows"><li><a><b>' . e(t('backup')) . '</b><span>'
+        . e(t('state_last', ['date' => '28.12.'])) . '</span></a></li><li><a><b>' . e(t('ai_suggestions')) . '</b><span class="hint">'
+        . e(t('ai_state_stopped')) . '</span></a></li></ul>';
 
     page(t('design'), '<p class="back-link"><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('design')) . '</h1><p>' . e(t('design_intro')) . '</p>'
         . $block('header', 'design_header', '', 'design_header_hint')
