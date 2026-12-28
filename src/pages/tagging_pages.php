@@ -257,9 +257,7 @@ function page_vocabulary(): void
         $fam = (string)($_POST['family'] ?? '');
         $de = trim((string)($_POST['name_de'] ?? ''));
         $en = trim((string)($_POST['name_en'] ?? ''));
-        $st = db()->prepare('SELECT COUNT(*) FROM families WHERE family_key = ?');
-        $st->execute([$fam]);
-        if ((int)$st->fetchColumn() === 1 && $de !== '' && $en !== '') {
+        if (in_array($fam, array_column(vocabulary(), 'family_key'), true) && $de !== '' && $en !== '') {
             add_tag($fam, mb_substr($de, 0, 100), mb_substr($en, 0, 100), mb_substr(trim((string)($_POST['definition'] ?? '')), 0, 1000));
             flash(t('saved'));
         }
@@ -276,14 +274,20 @@ function page_vocabulary(): void
             . ($f['is_public'] ? ' checked' : '') . '><span>' . e(family_name($f)) . '</span></label>';
     }
     $o .= '</div><button>' . e(t('save')) . '</button></form></details>';
+    $active = array_column(vocabulary(), 'family_key');
     foreach (vocabulary(true) as $f) {
-        $o .= '<details class="family"><summary><b>' . e(family_name($f)) . '</b> <small>' . e(family_rule_label($f)) . ' · '
+        $dropped = !in_array($f['family_key'], $active, true);
+        $o .= '<details class="family"><summary><b>' . e(family_name($f)) . '</b> <small>' . e($dropped ? t('retired_short') : family_rule_label($f)) . ' · '
             . count($f['tags']) . '</small></summary><table class="vocab"><tr><th>' . e(t('tag')) . '</th><th>DE / EN</th><th>'
             . e(t('uses')) . '</th></tr>';
         foreach ($f['tags'] as $t) {
             $o .= '<tr' . ($t['retired_at'] ? ' class="retired"' : '') . '><td><a href="/vocabulary/tag/' . (int)$t['id'] . '"><code>'
                 . e($t['tag_key']) . '</code></a></td><td>' . e($t['name_de']) . ' / ' . e($t['name_en'])
                 . '<br><small>' . e($t['definition']) . '</small></td><td>' . (int)$t['uses'] . '</td></tr>';
+        }
+        if ($dropped) {
+            $o .= '</table></details>';
+            continue;
         }
         $o .= '</table><form method="post" action="/vocabulary" class="inline">' . csrf_field()
             . '<input type="hidden" name="family" value="' . e($f['family_key']) . '">'

@@ -69,6 +69,9 @@ function publish_preview(array $poster): string
     ];
     $missing = array_keys(array_filter($rows, static fn($value) => $value === ''));
     $rows['field_title'] = $rows['field_title'] ?: t('untitled');
+    // Shown where there are any; without them nothing is missing.
+    $rows += ['organisers' => implode(', ', array_column($facts['organisers'], 'name')),
+        'note_de' => (string)$poster['note_de'], 'note_en' => (string)$poster['note_en']];
     $large = poster_file((int)$poster['id'], 'large');
     $o = ($large ? '<img class="poster" src="/file/' . e($large['storage_key']) . '" alt="' . e($facts['alt_text']) . '">' : '')
         . '<dl class="facts">';

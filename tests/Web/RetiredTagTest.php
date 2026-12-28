@@ -91,4 +91,26 @@ final class RetiredTagTest extends WebTestCase
         $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'site', 'tags[0]' => (string)$new]);
         self::assertSame([$new], array_keys(poster_tag_state($poster)));
     }
+
+    #[TestDox('Vocabulary page: a dropped group is shown for the record and takes no new tags')]
+    public function testDroppedGroupTakesNoTags(): void
+    {
+        $csrf = $this->signedInOwner();
+        $now = gmdate('Y-m-d H:i:s');
+        self::insert('families', ['family_key' => 'print_look', 'name_de' => 'Drucklook', 'name_en' => 'Print look',
+            'rule_text' => '0 to 1', 'min_tags' => 0, 'max_tags' => 1, 'note' => '', 'sort' => 99, 'is_public' => 0]);
+        self::insert('tags', ['tag_key' => 'print.riso', 'family_key' => 'print_look', 'name_de' => 'Risografie',
+            'name_en' => 'Risograph', 'definition' => '', 'sort' => 0, 'retired_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+
+        $page = $this->get('/vocabulary')->body;
+        self::assertStringContainsString('print.riso', $page);
+        self::assertStringNotContainsString('name="family" value="print_look"', $page);
+        self::assertStringContainsString('name="family" value="site"', $page);
+
+        $new = ['csrf' => $csrf, 'name_de' => 'Neu', 'name_en' => 'New'];
+        $this->post('/vocabulary', $new + ['family' => 'print_look']);
+        self::assertNotContains('print_look', array_column(vocabulary(), 'family_key'));
+        $this->post('/vocabulary', $new + ['family' => 'site']);
+        self::assertContains('Neu', array_column(array_column(vocabulary(), 'tags', 'family_key')['site'], 'name_de'));
+    }
 }
