@@ -30,7 +30,7 @@ The app SHALL load the vocabulary in `data/vocabulary.json` on first setup and a
 
 #### Scenario: A family dropped from the seed file
 - **WHEN** a new version of the file no longer has a family
-- **THEN** its tags are retired and hidden everywhere, also in the filter of the Collection; posters keep them for the record, and the vocabulary page still lists the family but takes no new tags for it
+- **THEN** its tags are retired and hidden everywhere, also in the filter of the Collection; posters keep them for the record without asking for a new choice, and the vocabulary page still lists the family but takes no new tags for it
 
 ### Requirement: Edit the vocabulary
 The owner SHALL be able to add tags, rename them in either language, change definitions, and retire tags. A retired tag SHALL stay on posters that have it until the owner chooses a new tag of its family, but SHALL no longer be suggested or offered.

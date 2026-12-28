@@ -87,7 +87,7 @@
   "key": "typography",
   "de": "Schriftart",
   "en": "Typeface",
-  "rule": "1 to 2; the main typefaces, if text is readable",
+  "rule": "1 to 2; the main typefaces, or No text when the poster has none",
   "note": "",
   "terms": [
    {
@@ -143,6 +143,12 @@
     "de": "Nichtlateinisch",
     "en": "Non-Latin script",
     "definition": "Arabic, Hangul or other non-Latin letters."
+   },
+   {
+    "id": "type.none",
+    "de": "Ohne Schrift",
+    "en": "No text",
+    "definition": "The poster shows no readable text at all."
    }
   ],
   "merged": {

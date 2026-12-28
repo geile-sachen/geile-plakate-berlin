@@ -22,12 +22,17 @@ function poster_tag_state(int $posterId): array
     return $out;
 }
 
-/** family_key => retired tags still confirmed on a poster, so the owner can choose new ones. */
-function retired_tags_on_poster(int $posterId): array
+/**
+ * family_key => retired tags still confirmed on a poster, so the owner can choose new ones. Only groups that
+ * still offer tags, unless $withDropped: a tag of a dropped group has nothing to replace it and stays for the record.
+ */
+function retired_tags_on_poster(int $posterId, bool $withDropped = false): array
 {
     $st = db()->prepare('SELECT t.* FROM poster_tags pt JOIN tags t ON t.id = pt.tag_id
-        WHERE pt.poster_id = ? AND pt.confirmed = 1 AND t.retired_at IS NOT NULL AND t.merged_into IS NULL ORDER BY t.sort, t.id');
-    $st->execute([$posterId]);
+        WHERE pt.poster_id = ? AND pt.confirmed = 1 AND t.retired_at IS NOT NULL AND t.merged_into IS NULL
+          AND (? OR EXISTS (SELECT 1 FROM tags a WHERE a.family_key = t.family_key AND a.retired_at IS NULL AND a.merged_into IS NULL))
+        ORDER BY t.sort, t.id');
+    $st->execute([$posterId, (int)$withDropped]);
     $out = [];
     foreach ($st->fetchAll() as $t) {
         $out[$t['family_key']][] = $t;
@@ -115,7 +120,7 @@ function unseen_suggestions(int $posterId, ?int $shownRun): array
 function retired_tags_to_keep(int $posterId, array $chosen): array
 {
     $families = $chosen ? db()->query('SELECT family_key FROM tags WHERE id IN (' . implode(',', $chosen) . ')')->fetchAll(PDO::FETCH_COLUMN) : [];
-    $keep = array_diff_key(retired_tags_on_poster($posterId), array_flip($families));
+    $keep = array_diff_key(retired_tags_on_poster($posterId, true), array_flip($families));
     return array_map(intval(...), array_column(array_merge(...array_values($keep)), 'id'));
 }
 

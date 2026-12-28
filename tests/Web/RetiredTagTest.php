@@ -60,6 +60,28 @@ final class RetiredTagTest extends WebTestCase
         self::assertStringNotContainsString('name="tag[]" value="' . $id . '"', $this->get('/collection')->body);
     }
 
+    #[TestDox('A tag of a dropped group is not asked to be chosen again, and stays on the poster for the record')]
+    public function testDroppedGroupOnAPoster(): void
+    {
+        $csrf = $this->signedInOwner();
+        $now = gmdate('Y-m-d H:i:s');
+        self::insert('families', ['family_key' => 'sender', 'name_de' => 'Absender', 'name_en' => 'Sender',
+            'rule_text' => '0 to 1', 'min_tags' => 0, 'max_tags' => 1, 'note' => '', 'sort' => 99, 'is_public' => 0]);
+        self::insert('tags', ['tag_key' => 'sender.commercial', 'family_key' => 'sender', 'name_de' => 'Kommerziell',
+            'name_en' => 'Commercial', 'definition' => '', 'sort' => 0, 'retired_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+        $poster = self::givenPoster(['status' => 'tagged', 'reviewed_at' => '2026-12-22 10:00:00']);
+        $commercial = self::tagId('sender.commercial');
+        self::givenTag($poster, 'sender.commercial', confirmed: true);
+        self::givenTag($poster, 'site.wall', confirmed: true);
+        $wall = self::tagId('site.wall');
+
+        self::assertStringNotContainsString('Kommerziell', $this->get("/poster/$poster")->body);
+        self::assertStringNotContainsString('Kommerziell', $this->get("/poster/$poster/edit")->body);
+
+        $this->post("/poster/$poster", ['csrf' => $csrf, 'tags[0]' => (string)$wall, 'save' => '1']);
+        self::assertEqualsCanonicalizing([$commercial, $wall], array_keys(poster_tag_state($poster)));
+    }
+
     #[TestDox('Saving something else: the retired tag stays; choosing a new tag of its group replaces it')]
     public function testStaysUntilANewOneIsChosen(): void
     {
