@@ -20,7 +20,8 @@ be told when the backlog runs empty.
 - Until the queue is built, the owner publishes to the website by hand (updated 2026-12-23). The queue
   will use the same publishing step.
 - A finished poster joins the queue by itself and can be taken out again (added 2026-12-27). A series joins
-  once all its motifs are finished, and takes one slot.
+  once all its motifs are finished, and takes one slot. A motif found later appears on the website but is not
+  added to the old post (added 2026-12-28).
 - Queue order is newest photo first, by the day of the photo and not by when it was tagged, so the website shows posters close to the time they hang in the street,
   and older ones fill the gaps. The owner can reorder by dragging, which wins over the date (updated 2026-12-27; before: first in,
   first out).

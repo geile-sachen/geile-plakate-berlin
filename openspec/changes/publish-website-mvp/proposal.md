@@ -12,7 +12,7 @@ scroll and discover. Searching becomes useful once there are many posters, so it
 ## What Changes
 
 - **Publish button.** The owner publishes a reviewed poster by hand and can take it down again. Each
-  poster gets a permanent number at its first publication. The queue with fixed times (ADR-0007)
+  poster or series gets a permanent number at its first publication. The queue with fixed times (ADR-0007)
   follows with social posting and will use the same step.
 - **Designer credit.** The owner can add one or more designers or studios to a poster, each with an
   optional website link. The AI does not fill this in.
@@ -22,6 +22,7 @@ scroll and discover. Searching becomes useful once there are many posters, so it
   tags. No written text by the owner. If the designer is unknown, the page says so and offers a link for tips.
 - **Series.** The owner can link posters whose motifs belong together, such as one campaign or event.
   Visitors see them as one entry with a slideshow. Each motif stays a poster of its own.
+  The series has one address, and each motif can be linked directly. Old addresses lead on when a series changes.
 - **Lists by tag and place.** Every tag, Kiez and Ortsteil on a poster page links to a list of the
   posters that share it.
 - **Choice of visible tag groups.** The owner decides which tag families visitors see.

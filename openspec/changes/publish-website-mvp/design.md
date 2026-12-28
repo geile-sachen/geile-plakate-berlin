@@ -23,15 +23,16 @@ suits the private area but not public addresses. GD is available, ImageMagick is
 ## Decisions
 
 ### Publication state in its own columns
-Add to `posters`: `public_no` (unique, nullable), `published_at` (first publication, UTC) and `is_public`.
+Built first: `posters.public_no` (unique, nullable), `published_at` (first publication, UTC) and `is_public`.
+Number and publication time move to the entry before the beta, see "Numbers and moved addresses".
 `status` stays `tagged`, so the existing lists keep working, and the later queue only needs to call the
 same `publish_poster()`. Saving a published poster again does not change these columns.
 Alternative: a `published` value in `status`; rejected because a taken-down poster would lose the
 difference between "reviewed" and "was public".
 
 `public_no` comes from a counter row in `settings`, locked with `SELECT … FOR UPDATE` inside the publish
-transaction. `MAX(public_no) + 1` would reuse a number after a deletion. Deleting a poster removes it
-completely, so its old address answers 404; a poster that was taken down answers 410.
+transaction. `MAX(public_no) + 1` would reuse a number after a deletion. The number of a poster that was
+deleted or taken down answers 410; a number that was never given answers 404.
 
 ### Public texts are the owner's version
 A new AI run must never change a public page. The repairs that come before this change store all texts as the
@@ -48,7 +49,8 @@ rendered pages of a poster with known GPS, an unconfirmed tag and an AI text.
 | Page | German | English |
 | --- | --- | --- |
 | Stream | `/de/` | `/en/` |
-| Poster | `/de/{number}` | `/en/{number}` |
+| Poster or series | `/de/{number}` | `/en/{number}` |
+| One motif of a series | `/de/{number}/{motif}` | `/en/{number}/{motif}` |
 | Tag | `/de/tag/{tag_key}` | `/en/tag/{tag_key}` |
 | Kiez | `/de/kiez/{LOR code}` | `/en/kiez/{LOR code}` |
 | Ortsteil | `/de/stadtteil/{name}` | `/en/district/{name}` |
@@ -58,14 +60,15 @@ rendered pages of a poster with known GPS, an unconfirmed tag and an AI text.
 | Feed (reserved) | `/de/feed` | `/en/feed` |
 | Legal | `/de/impressum`, `/de/datenschutz` | `/en/imprint`, `/en/privacy` |
 
-`{number}` is the running `public_no`; the title is not part of the address. Older pages of the stream and of
+`{number}` is the running number of the entry; the title is not part of the address. Older pages of the stream and of
 lists use `?before={number}`. Names are written in small letters with hyphens and `ae`, `oe`, `ue`, `ss`.
 Reserved addresses are not built in this change; nothing else may use them. For designers and organizers the
 number decides and the name only makes the address readable: after a rename, or with a wrong or missing name,
 the address redirects permanently to the current one.
 
-A series has no address of its own, because its internal id changes when two series are joined. Each motif
-keeps its page, and lists link a series to the page of its first matching motif.
+A series has one number from the same count as single posters, and its motifs have none of their own.
+`{motif}` is a number fixed within the series, not the place in the slideshow. Lists link a series to its
+first matching motif.
 
 The beta already runs on the final domain. From the start of the beta an address never stops working without
 an answer: merged tags redirect to the new tag, and retired tags and posters taken down answer "gone". Before
@@ -73,15 +76,15 @@ the beta, retired and merged tags are deleted, so nothing has to redirect at the
 LOR codes, a list from old to new codes is added then.
 
 Numbers, tag keys and LOR codes stay stable when names change; Kiez names are not unique
-("Schloßstraße" exists twice). Paging by `public_no` avoids skipped or repeated posters when something is
-published in between; order is `published_at DESC, public_no DESC`, which is the same order because both
+("Schloßstraße" exists twice). Paging by number avoids skipped or repeated posters when something is
+published in between; order is by number, newest first, which is also the order of publication because both
 are set once, at first publication. The language is taken from the address, so `lang()` gets an explicit
 override and public pages set no cookie. The bare address redirects by `Accept-Language` with a temporary
 redirect and `Vary: Accept-Language`. Pages carry `canonical` and `hreflang` links.
 
 ### Web images
 New file kinds `web_s` (long edge 900 px) and `web_l` (1,800 px), made with GD from the 2,500 px copy when
-a poster is published, and again when its image is replaced while it has a `public_no`. JPEG quality 85 like the other copies;
+a poster is published, and again when its image is replaced while it has been published before. JPEG quality 85 like the other copies;
 `srcset` picks the size, and width and height from `poster_files` reserve the space. They are served by
 `/media/{storage_key}`, which checks that the poster is public (or the owner is signed in) and that the
 file was not replaced. Responses may be cached for one day: long enough to be fast, short enough for a
@@ -107,18 +110,19 @@ such caption is posted.
 
 ### Series
 Table `series` (id, created_at) and the columns `posters.series_id` and `posters.series_sort`, in a new
-migration. A poster is in one series at most. A series has no title, tags or number of its own, so there is
+migration. A poster is in one series at most. A series has no title or tags of its own, so there is
 nothing more to write and nothing that can contradict its motifs. A series left with one poster is removed.
 
-Lists show entries: a poster without a series, or a series. An entry counts as published when its newest
-public motif was, so its place is the highest `public_no` in it and paging by number keeps working. A motif
+Lists show entries: a poster without a series, or a series. An entry keeps its
+number and its place in the stream, also when a motif is added later. A motif
 that is not public never appears, and a series with one public motif looks like a single poster.
 
 The owner works in three steps: define the series, tag every motif, publish the series. So publishing works on
 the entry: all motifs in one transaction, or none. An unfinished motif blocks its series; the owner can take it
 out of the series instead. Alternative: publishing the finished motifs and adding the rest later; rejected by
 the owner. A motif found after publishing can still be added. Until it is done, the others stay public.
-To hide a single motif, the owner takes it out of the series and then takes it down.
+To hide a single motif, the owner takes down only that motif; it stays in the series and its address leads
+there. Taking a public motif out of the series makes it an entry of its own, with a new number.
 
 Occasion, designers, venue and organiser belong to the campaign. They are copied to motifs that lack them, when
 posters are linked and when a motif is marked done for the first time, and are ordinary values from then on.
@@ -133,6 +137,37 @@ sometimes designer, and each needs an address that can be shared.
 
 The former tag "Serie" (several copies side by side in one photo) was unrelated. It was retired with the
 vocabulary of 2026-12-27.
+
+### Numbers and moved addresses
+A new table `entries` (number, first publication, highest motif number given) holds what belongs to an entry.
+A published poster or motif points to its entry and has a motif number if it is in a series. Both numbers are
+given at first publication, from counters that never go back. Posters that are only uploaded use up no number.
+
+A table of old addresses remembers what every address given up now stands for: a poster, or the entry that a
+joined series went into. It stores the target and not an address, so a second move needs no change and there
+is never a chain. If the poster is not public, the address leads to its series, and if there is none, it
+answers 410.
+
+| What happens after publication | Result |
+| --- | --- |
+| Change the order of the motifs | No address changes |
+| Motif found later | Next free motif number; the entry keeps its place in the stream |
+| Take down or delete one motif | Its address leads to the series |
+| Take a public motif out of the series | New number of its own; `/en/50/2` leads to it |
+| Join two published series | The older number stays, the other motifs get the next free ones: `/en/51` leads to `/en/50`, `/en/51/2` to `/en/50/6` |
+| Published poster joins a published series | `/en/49` leads to `/en/50/4` |
+| Two published posters become a series | New number, so the newest entry; both old numbers lead to their motifs |
+| Published poster is linked with an unpublished one | The number stays and now stands for the series |
+| One motif is left | The number stays for this poster; `/en/50/3` leads to `/en/50` |
+
+A number once given up is not given back, even if a poster returns to its former series. Browsers remember
+permanent redirects, and going back would send them in a circle. An address that leads to the series only
+because its motif is hidden redirects temporarily, since the motif may return.
+
+Numbers given while the site was hidden were never seen by visitors. The migration removes them and takes
+those posters offline, so the beta starts with number 1. Alternative: every motif with a public number of its
+own and no address for the series; rejected by the owner, because a shared link would then depend on which
+motif comes first.
 
 ### Visible tag families
 `families.is_public`, set to 1 at the start for `occasion`, `typography` and `imagery`: by the
@@ -161,7 +196,8 @@ before the official start.
 
 ### Shared facts for captions
 `poster_public_facts($poster, $lang)` returns title, designers, place, date, tags and address as data. The
-poster page renders it now; social captions will render the same data later, so both always agree.
+poster page renders it now; social captions will render the same data later, so both always agree. A post links to the number of the entry. A motif found later
+is not added to an old post, so that old posts do not suddenly show new images.
 
 ### Source credit for the place data
 The Kiez areas are CC BY 3.0 DE and need a visible credit: Amt für Statistik Berlin-Brandenburg, LOR

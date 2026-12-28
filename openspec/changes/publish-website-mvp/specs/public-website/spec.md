@@ -86,7 +86,7 @@ The owner SHALL be able to switch each tag family on or off for visitors. Hidden
 - **THEN** its tags disappear from all public pages and stay on the posters
 
 ### Requirement: Addresses that stay
-Public addresses SHALL follow the address table in the design, with German words in German addresses and English words in English ones. The address of a poster SHALL consist of language and number only. Once the beta has begun, an address SHALL keep leading to the same content, also after the launch design. A series SHALL have no address of its own.
+Public addresses SHALL follow the address table in the design, with German words in German addresses and English words in English ones. The address of a poster or a series SHALL consist of language and number only, and the address of a motif in a series SHALL add its motif number. Once the beta has begun, an address SHALL keep leading to the same content, also after the launch design.
 
 #### Scenario: Title corrected during the beta
 - **WHEN** the owner changes the title of poster 12
@@ -100,9 +100,9 @@ Public addresses SHALL follow the address table in the design, with German words
 - **WHEN** a visitor opens a poster or list address with a trailing slash or capital letters
 - **THEN** they are sent permanently to the one correct spelling
 
-#### Scenario: Two series joined
-- **WHEN** the owner joins two published series
-- **THEN** the address of every motif stays the same
+#### Scenario: Motif number on a single poster
+- **WHEN** a visitor opens `/en/12/1` and entry 12 is a single poster
+- **THEN** they are sent to `/en/12`
 
 ### Requirement: German and English
 Every public page SHALL exist at a German and an English address with a link to the same page in the other language. Texts, tag names and dates SHALL follow the language, with US spelling and US dates in English; the poster's own title SHALL stay as printed.
