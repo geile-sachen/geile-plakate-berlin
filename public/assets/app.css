@@ -198,6 +198,7 @@ tr.retired { opacity: .5; }
 /* ---- Review: poster in view, categories step by step (review.js) ---- */
 .stage { position: sticky; top: var(--uploads, 0px); z-index: 1; display: flex; gap: var(--s4); padding: var(--s2) 0; background: var(--paper); }
 .enlarge { flex: none; max-width: 55%; cursor: zoom-in; }
+.grid .enlarge { max-width: none; }
 img.poster { width: 100%; height: auto; display: block; border-radius: var(--corner-image); }
 .stage img { width: auto; max-width: 100%; max-height: 36vh; }
 .where { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: var(--s2); }

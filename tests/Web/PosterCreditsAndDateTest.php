@@ -174,4 +174,45 @@ final class PosterCreditsAndDateTest extends WebTestCase
         $p = find_poster($poster);
         return [$p['spotted_on'], $p['spotted_source']];
     }
+
+    #[TestDox('Organiser page: lists its posters, each opens full screen to check, and links to the poster')]
+    public function testOrganiserPosters(): void
+    {
+        $this->signedInOwner();
+        [$a, $b, $other] = [self::givenPoster(['title' => 'Nacht']), self::givenPoster(['title' => 'Tag']), self::givenPoster(['title' => 'Fremd'])];
+        $keyA = self::givenImage($a, 400, 500);
+        $keyB = self::givenImage($b, 400, 500);
+        save_poster_organisers($a, ['SO36']);
+        save_poster_organisers($b, ['SO36', 'HAU']);
+        save_poster_organisers($other, ['HAU']);
+
+        $page = $this->get('/organisers/' . find_organiser_by_name('SO36')['id'])->body;
+
+        self::assertStringContainsString('<h2>Plakate (2)</h2>', $page);
+        self::assertStringContainsString('<a class="enlarge" href="/file/' . $keyA . '" title="Plakat groß zeigen"><img src="/file/' . $keyA . '"', $page);
+        self::assertStringContainsString('<a class="enlarge" href="/file/' . $keyB . '"', $page);
+        self::assertStringContainsString('<a href="/poster/' . $a . '">Nacht</a>', $page);
+        self::assertStringNotContainsString('Fremd', $page);
+        self::assertStringContainsString('<dialog class="viewer"', $page);
+    }
+
+    #[TestDox('Designer page: lists their posters the same way')]
+    public function testDesignerPosters(): void
+    {
+        $this->signedInOwner();
+        $poster = self::givenPoster(['title' => 'Nacht']);
+        self::givenImage($poster, 400, 500);
+        save_poster_designers($poster, ['Zora Beispiel']);
+
+        $page = $this->get('/designers/' . find_designer_by_name('Zora Beispiel')['id'])->body;
+
+        self::assertStringContainsString('<h2>Plakate (1)</h2>', $page);
+        self::assertStringContainsString('<a href="/poster/' . $poster . '">Nacht</a>', $page);
+    }
+
+    #[TestDox('Full-screen view: works for every poster on a page, not only the first')]
+    public function testViewerForEveryPoster(): void
+    {
+        self::assertStringContainsString("closest('.enlarge')", (string)file_get_contents(dirname(__DIR__, 2) . '/public/assets/viewer.js'));
+    }
 }

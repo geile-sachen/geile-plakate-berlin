@@ -34,6 +34,18 @@ function poster_credits(string $kind, int $posterId): array
     return $st->fetchAll();
 }
 
+/** Posters a designer or organiser is credited on, newest photo first, with their image keys. */
+function credit_posters(string $kind, int $id): array
+{
+    ['link' => $link, 'key' => $key] = credit_kind($kind);
+    $st = db()->prepare("SELECT p.*, t.storage_key AS thumb_key, l.storage_key AS large_key FROM $link c JOIN posters p ON p.id = c.poster_id
+        LEFT JOIN poster_files t ON t.poster_id = p.id AND t.kind = 'thumb' AND t.replaced_at IS NULL
+        LEFT JOIN poster_files l ON l.poster_id = p.id AND l.kind = 'large' AND l.replaced_at IS NULL
+        WHERE c.$key = ? ORDER BY COALESCE(p.spotted_on, DATE(p.created_at)) DESC, p.id DESC");
+    $st->execute([$id]);
+    return $st->fetchAll();
+}
+
 /** All records by name, with their number of posters. */
 function list_credits(string $kind): array
 {

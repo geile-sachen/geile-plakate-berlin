@@ -49,7 +49,21 @@ function page_credit(string $kind, int $id): void
         . ($error !== null ? '<p class="error" role="alert">' . e($error) . '</p>' : '')
         . '<form method="post" action="/' . $kind . '/' . $id . '" class="stack">' . csrf_field()
         . '<label>' . e(t('designer_name')) . '<input name="name" maxlength="190" value="' . e($record['name']) . '" required></label>'
-        . link_fields(explode("\n", $record['url'])) . '<button>' . e(t('save')) . '</button></form>');
+        . link_fields(explode("\n", $record['url'])) . '<button>' . e(t('save')) . '</button></form>' . credit_poster_list($kind, $id));
+}
+
+/** The posters of a designer or organiser, to check them: the picture opens full screen, the name opens the poster. */
+function credit_poster_list(string $kind, int $id): string
+{
+    $posters = credit_posters($kind, $id);
+    $o = '<h2>' . e(t('credit_posters', ['n' => (string)count($posters)])) . '</h2><ul class="grid">';
+    foreach ($posters as $p) {
+        $picture = $p['thumb_key'] ?? $p['large_key'];
+        $o .= '<li>' . ($picture !== null ? '<a class="enlarge" href="/file/' . e((string)($p['large_key'] ?? $picture)) . '" title="' . e(t('enlarge')) . '"><img src="/file/'
+            . e((string)$picture) . '" alt="" loading="lazy"></a>' : '')
+            . '<span><a href="/poster/' . (int)$p['id'] . '">' . e(poster_name($p)) . '</a></span></li>';
+    }
+    return $o . '</ul>' . ($posters ? poster_viewer() : '');
 }
 
 /** One field per link and one empty field for another, up to the maximum. @param list<string> $links */

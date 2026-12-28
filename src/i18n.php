@@ -272,6 +272,7 @@ function t(string $key, array $vars = []): string
         'designers' => ['Gestaltung', 'Design'],
         'designers_intro' => ['Personen und Studios, die auf Plakaten genannt sind. Eine Änderung gilt für alle ihre Plakate.', 'People and studios credited on posters. A change applies to all their posters.'],
         'designers_hint' => ['Bekannte Namen werden beim Tippen vorgeschlagen. Ein neuer Name wird beim Speichern angelegt.', 'Known names are suggested while typing. A new name is created when you save.'],
+        'credit_posters' => ['Plakate ({n})', 'Posters ({n})'],
         'designers_add' => ['Gestalter hinzufügen', 'Add designer'],
         'organisers_add' => ['Veranstalter hinzufügen', 'Add organiser'],
         'designer_links' => ['Links (optional)', 'Links (optional)'],
