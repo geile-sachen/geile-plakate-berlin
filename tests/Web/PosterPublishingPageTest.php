@@ -54,6 +54,21 @@ final class PosterPublishingPageTest extends WebTestCase
         self::assertSame(0, (int)find_poster($poster)['is_public']);
     }
 
+    #[TestDox('Check before publishing: organisers and the sentence in both languages are shown, their absence is no gap')]
+    public function testPreviewShowsOrganisersAndSentence(): void
+    {
+        $this->signedInOwner();
+        $poster = self::givenReviewedPoster(['note_de' => 'Ein <Satz>.', 'note_en' => 'One sentence.']);
+        save_poster_organisers($poster, ['HAU']);
+
+        $page = $this->get("/poster/$poster/publish")->body;
+        self::assertStringContainsString('<dd>HAU</dd>', $page);
+        self::assertStringContainsString('<dd>Ein &lt;Satz&gt;.</dd>', $page);
+        self::assertStringContainsString('<dd>One sentence.</dd>', $page);
+
+        self::assertStringNotContainsString('Veranstalter</li>', $this->get('/poster/' . self::givenReviewedPoster() . '/publish')->body);
+    }
+
     #[TestDox('Missing facts: they are listed and publishing is still possible')]
     public function testMissingFacts(): void
     {

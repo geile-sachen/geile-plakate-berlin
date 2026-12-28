@@ -24,6 +24,10 @@ The owner SHALL be able to publish a poster that has been reviewed and has an im
 ### Requirement: Check before publishing
 Before publishing, the app SHALL show the owner what visitors will see and which optional facts are missing. Missing optional facts SHALL NOT block publishing.
 
+#### Scenario: Organiser and sentence
+- **WHEN** a poster has an organiser and a sentence by the owner
+- **THEN** both are shown before publishing, and a poster without them has no gap
+
 #### Scenario: Missing facts
 - **WHEN** a poster has no title, place or confirmed photo date
 - **THEN** the gaps are listed and the owner can still publish
