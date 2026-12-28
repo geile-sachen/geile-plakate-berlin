@@ -373,4 +373,15 @@ final class PublicSiteTest extends WebTestCase
         self::assertStringNotContainsString('class="splash"', $this->get('/de/?before=2')->body);
         self::assertStringNotContainsString('class="splash"', $this->get('/en/3')->body);
     }
+
+    /** The title card only knows a visitor came from within the site if public pages pass their address along, and only to the site itself. */
+    public function testPublicPagesTellTheSiteWhereAVisitorCameFrom(): void
+    {
+        self::site('beta');
+        self::published();
+
+        foreach (['/de/', '/en/1'] as $path) {
+            self::assertStringContainsString('<meta name="referrer" content="same-origin">', $this->get($path)->body, $path);
+        }
+    }
 }
