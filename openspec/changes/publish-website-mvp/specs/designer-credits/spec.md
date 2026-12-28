@@ -14,7 +14,7 @@ The owner SHALL be able to add, order and remove one or more designers or studio
 - **THEN** both names are shown in the chosen order
 
 #### Scenario: Remove a designer
-- **WHEN** the owner clears the first of two designers and saves
+- **WHEN** the owner unticks the first of two designers and saves
 - **THEN** only the second one is credited
 
 #### Scenario: Known name
@@ -26,7 +26,7 @@ The owner SHALL be able to add, order and remove one or more designers or studio
 - **THEN** the public page shows the credit without publishing again
 
 ### Requirement: One record per designer
-Each designer or studio SHALL be one record with a name and an optional website link. Changing the record SHALL change every poster credited to it.
+Each designer or studio SHALL be one record with a name and optional links. Changing the record SHALL change every poster credited to it.
 
 #### Scenario: Corrected spelling
 - **WHEN** the owner corrects a designer's name
@@ -48,7 +48,7 @@ Designer credits SHALL only be entered by the owner. The AI SHALL NOT add them.
 - **THEN** the designer field stays as it was
 
 ### Requirement: Organisers as records
-Organisers SHALL work like designers: one record per name, linked to posters in order, with a name and an optional link that apply to all their posters, and a list of all organisers. They replace the tag group Absender. Before the first review, the name the AI read from the poster SHALL be offered as the first organiser; it becomes a record with the first "Done", or earlier when the owner enters another organiser next to it. Until then a new AI reading replaces it. A reading the owner unticked SHALL NOT be offered again. Organiser texts saved before this change SHALL become records once, capital letters ignored.
+Organisers SHALL work like designers: one record per name, linked to posters in order, with a name and optional links that apply to all their posters, and a list of all organisers. They replace the tag group Absender. Before the first review, the name the AI read from the poster SHALL be offered as the first organiser; it becomes a record with the first "Done", or earlier when the owner enters another organiser next to it. Until then a new AI reading replaces it. A reading the owner unticked SHALL NOT be offered again. Organiser texts saved before this change SHALL become records once, capital letters ignored.
 
 #### Scenario: Same organiser on two posters
 - **WHEN** the owner enters "HAU" on one poster and "hau" on another
@@ -56,7 +56,7 @@ Organisers SHALL work like designers: one record per name, linked to posters in 
 
 #### Scenario: AI reading
 - **WHEN** the owner opens a poster in the Inbox and the AI read "SO36"
-- **THEN** the first organiser field says SO36, and after the first review only what the owner saved counts
+- **THEN** SO36 is offered as a ticked chip marked AI, and after the first review only what the owner saved counts
 
 #### Scenario: Misread name
 - **WHEN** the AI read "S036", the owner asks again without "Done", and the AI now reads "SO36"

@@ -56,7 +56,7 @@ Every visible tag, Kiez and Ortsteil on a poster page SHALL link to a list of al
 - **THEN** the page answers "not found"
 
 ### Requirement: Owner chooses visible tag groups
-The owner SHALL be able to switch each tag family on or off for visitors. Hidden families SHALL stay available in the private area. Occasion, typography, imagery and style SHALL be visible at the start. Retired tags SHALL NOT be shown.
+The owner SHALL be able to switch each tag family on or off for visitors. Hidden families SHALL stay available in the private area. Occasion, typography (Schriftart) and imagery SHALL be visible at the start. Retired tags SHALL NOT be shown.
 
 #### Scenario: Hide a group
 - **WHEN** the owner hides a family

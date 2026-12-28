@@ -13,13 +13,14 @@ collaborative task that will be refined over time. The website is bilingual (ADR
 
 Tags come from a controlled vocabulary that the project owner maintains and edits in the app.
 
-- Tags are grouped into families, listed in `data/taxonomy-draft2.json` (updated 2026-12-24). Designer,
-  place and date are fields of their own, not tags.
+- Tags are grouped into families, listed in `data/vocabulary.json` (updated 2026-12-28). Designer,
+  organiser, place and date are fields of their own, not tags.
 - Each tag has a German and an English name, a short description, and example posters.
 - Tags can be added, renamed and merged at any time; every poster follows.
 - The text printed on the poster is stored as well, read by AI and corrected by hand.
 - Designers and studios are their own records with links to website and fediverse account.
-  Credits can be added later.
+  Credits can be added later. Organisers work the same way (added 2026-12-27). They replace a tag group for the kind of
+  organiser, which asked for an interpretation; larger groups can be formed once there is enough data.
 - A new tag proposed by AI is marked as a proposal until a person accepts or rejects it.
 
 ## Consequences

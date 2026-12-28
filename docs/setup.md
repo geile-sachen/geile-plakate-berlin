@@ -105,13 +105,17 @@ phone), create new recovery codes and sign out other devices.
   heartbeat), usually within 15 minutes. After a large upload it can take a few runs; each poster says
   how many are ahead of it, or why nothing is coming. **Suggest now** on a poster asks immediately.
 - On a poster, AI suggestions start ticked and are marked **AI**. Untick what does not fit, tap
-  what is missing, correct the texts, then **Done, next**. The poster moves to the Collection and the next
+  what is missing, correct the texts, then **Done, next**. An unfinished poster opens one step at a time; **Looks right, next**
+  saves each step, and a tick shows that it is saved. The poster moves to the Collection and the next
   Inbox poster opens. **Save** keeps it in the Inbox. **Continue tagging** in the Inbox opens the next poster.
 - **Collection**: all finished posters. Each is done, online or offline (taken down). Choose a state, search for
   a title, number, Kiez, designer or words on the poster, or filter by tags. A poster opens with its facts;
   **Edit** opens the form, and rare actions are under **More actions**.
-- **Design**: enter one designer or studio per field, in the order of the credit. Known names are
-  offered while typing. **Edit names and links** changes a name on all its posters and adds a website.
+- **Observations**: a few notes by the AI on what is striking about the design. They are never published. Below them you can write
+  one sentence about the poster, in German and English; it is shown to visitors.
+- **Design** and **Organisers**: names appear as chips; untick one to remove it, add one with the **+** button. Known names are
+  offered while typing. An organiser the AI read is marked **AI** until **Done, next**.
+- **More > Design** and **More > Organisers**: change a name on all its posters, add up to five links, and see its posters.
 - **Date photographed**: filled from the photo. If the photo has no date, the field is empty; enter
   the date if you know it. An upload date is never published.
 - **Inbox > Make a series**: select posters whose motifs belong together, such as one campaign, and link

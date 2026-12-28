@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-const VOCAB_SEED = '/data/taxonomy-draft2.json';
+const VOCAB_SEED = '/data/vocabulary.json';
 /** Tag groups visitors see until the owner changes it. */
 const PUBLIC_FAMILIES_AT_START = ['occasion', 'typography', 'imagery'];
 

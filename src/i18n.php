@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // German and English interface texts (ADR-0009). The language comes from a
-// cookie set by the switch in the page footer; German is the default.
+// cookie set by the language switch; German is the default.
 
 declare(strict_types=1);
 
@@ -125,7 +125,6 @@ function t(string $key, array $vars = []): string
         'field_title' => ['Titel', 'Title'],
         'field_dates' => ['Daten', 'Dates'],
         'field_venue' => ['Ort auf dem Plakat', 'Venue'],
-        'field_organiser' => ['Veranstalter', 'Organiser'],
         'field_languages' => ['Sprachen', 'Languages'],
         'field_poster_text' => ['Text auf dem Plakat', 'Poster text'],
         'field_alt_text' => ['Bildbeschreibung (Alt-Text)', 'Image description (alt text)'],

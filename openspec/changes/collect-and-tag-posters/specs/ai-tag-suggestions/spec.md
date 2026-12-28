@@ -85,15 +85,15 @@ AI results SHALL be stored as suggestions, separate from confirmed tags, and mar
 - **THEN** it stays in the Inbox and has no confirmed tags
 
 ### Requirement: Only known tags are accepted
-Suggested tag ids that are not in the active vocabulary SHALL be dropped, and family rules SHALL be applied (for example only one occasion). Free text SHALL be stored as plain text and never executed or rendered as markup.
+Suggested tag ids that are not in the active vocabulary SHALL be dropped, and family rules SHALL be applied (for example at most two occasions). Free text SHALL be stored as plain text and never executed or rendered as markup.
 
 #### Scenario: Invented tag
 - **WHEN** the model returns an id that does not exist
 - **THEN** it is ignored and logged, and the other suggestions are kept
 
-#### Scenario: Occasion already confirmed
-- **WHEN** suggestions arrive for a poster whose occasion the owner has confirmed
-- **THEN** no second occasion is suggested; the same holds for every family that takes one tag
+#### Scenario: Colour scheme already confirmed
+- **WHEN** suggestions arrive for a poster whose colour scheme the owner has confirmed
+- **THEN** no second one is suggested; the same holds for every family that takes one tag
 
 ### Requirement: Model and switch are settings
 The model id, an on/off switch, and a monthly spending stop SHALL be settings the owner changes in the app, without new code. The spending stop SHALL also count requests for posters that were deleted since.

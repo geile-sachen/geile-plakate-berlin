@@ -54,7 +54,7 @@ function ai_blocked_reason(bool $needsKey = true): ?string
     return null;
 }
 
-/** The prompt, built from the active vocabulary (same structure as taxonomy draft 2). */
+/** The prompt, built from the active vocabulary. */
 function ai_prompt(): string
 {
     $o = "You help catalogue photos of posters seen on the streets of Berlin for a graphic design archive.\n"
