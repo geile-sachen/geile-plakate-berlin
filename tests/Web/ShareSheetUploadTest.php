@@ -119,6 +119,15 @@ final class ShareSheetUploadTest extends WebTestCase
         self::assertSame(0, self::countRows('posters'));
     }
 
+    #[TestDox('Method left on GET: the answer says that nothing was uploaded')]
+    public function testMethodLeftOnGet(): void
+    {
+        $answer = $this->get('/shortcut/upload');
+
+        self::assertSame(405, $answer->status);
+        self::assertStringContainsString('Nichts hochgeladen', $answer->body);
+    }
+
     #[TestDox('Wrong or missing key: refused, nothing is stored')]
     public function testWrongKey(): void
     {

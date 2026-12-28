@@ -45,7 +45,7 @@ function shortcut_file_problem(): ?string
 function page_shortcut_upload(): void
 {
     if (!is_post()) {
-        error_page(405, 'Method not allowed');
+        text_reply(t('shortcut_answer_method'), 405);
     }
     $max = ini_bytes('post_max_size');
     if ($max > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) {

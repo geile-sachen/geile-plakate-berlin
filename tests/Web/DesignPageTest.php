@@ -55,4 +55,15 @@ final class DesignPageTest extends WebTestCase
         }
         self::assertStringContainsString('<a href="/vocabulary" aria-current="true">', $this->get('/vocabulary/proposals')->body);
     }
+
+    #[TestDox('Pull down to refresh: offered on pages, but not on the answer to a form')]
+    public function testPullToRefresh(): void
+    {
+        $csrf = $this->signedInOwner();
+
+        self::assertStringContainsString('/assets/refresh.js', $this->get('/inbox')->body);
+        $answer = $this->post('/shortcut', ['csrf' => $csrf, 'action' => 'create']);
+        self::assertSame(200, $answer->status);
+        self::assertStringNotContainsString('/assets/refresh.js', $answer->body);
+    }
 }

@@ -30,10 +30,19 @@ function page(string $title, string $body, bool $nav = true, string $area = ''):
     $switch = '<a href="/lang?to=' . $other . '&amp;back=' . e(rawurlencode($here)) . '" lang="' . $other . '">' . ($other === 'en' ? 'English' : 'Deutsch') . '</a>';
     if ($user !== null) {
         echo menu($here, $switch, $area) . upload_bar();
+        // Not after a form was sent: reloading would send it again.
+        echo in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true) ? pull_to_refresh() : '';
     }
     echo '<main>' . $body . '</main>'
         . ($user === null ? '<footer>' . $switch . '</footer>' : '')
         . '</body></html>';
+}
+
+/** Hint and script for pulling the page down to refresh it. */
+function pull_to_refresh(): string
+{
+    return '<p id="refresh" class="refresh" role="status" hidden data-pull="' . e(t('refresh_pull')) . '" data-release="' . e(t('refresh_release'))
+        . '" data-busy="' . e(t('refresh_busy')) . '"></p><script src="' . e(asset('refresh.js')) . '" defer></script>';
 }
 
 /** Header of the private app: the daily pages, everything else under "More", and the button to upload. */

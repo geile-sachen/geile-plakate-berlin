@@ -41,3 +41,18 @@ The menu SHALL mark the page that is open.
 #### Scenario: Where am I
 - **WHEN** the owner opens Inbox, Collection, Upload, Vocabulary, Settings or Account
 - **THEN** exactly this entry is marked in the menu
+
+### Requirement: Pull down to refresh
+In the app opened from the iPhone's home screen, the owner SHALL be able to refresh a page by pulling it down. Nothing the owner entered SHALL get lost by it.
+
+#### Scenario: New photos in the Inbox
+- **WHEN** the owner pulls down the open Inbox and lets go
+- **THEN** the page is loaded again and shows new photos
+
+#### Scenario: Answer to a form
+- **WHEN** a page is the direct answer to a form, such as a new upload key
+- **THEN** pulling down does nothing, so the form is not sent again
+
+#### Scenario: Unsaved changes
+- **WHEN** the owner changed something in a form and pulls the page down
+- **THEN** the page is not loaded again
