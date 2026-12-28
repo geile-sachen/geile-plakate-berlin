@@ -59,6 +59,15 @@ final class TagVocabularyTest extends DatabaseTestCase
         self::assertStringContainsString('"occasion": []', ai_prompt(), 'a list, no longer a single id');
     }
 
+    #[TestDox('Schriftart: a poster without any text gets "Ohne Schrift", so the rule of one or two still holds')]
+    public function testNoText(): void
+    {
+        $typography = array_column(vocabulary(), null, 'family_key')['typography'];
+        self::assertSame([1, 2], [(int)$typography['min_tags'], (int)$typography['max_tags']]);
+        self::assertContains('Ohne Schrift', array_column($typography['tags'], 'name_de'));
+        self::assertStringContainsString('type.none', ai_prompt());
+    }
+
     #[TestDox('Tags merged in the seed file: posters carry the new tag, confirmed as before')]
     public function testMergedTags(): void
     {
