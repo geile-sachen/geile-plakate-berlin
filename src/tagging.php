@@ -157,14 +157,15 @@ function save_review_texts(array $poster, array $text, bool $approved, ?int $sho
  * suggestions the page did not show (see save_review()). Everything else about
  * the poster stays as it is.
  */
-function confirm_family(int $posterId, string $familyKey, array $tagIds, ?int $shownRun = null): void
+function confirm_family(int $posterId, string $familyKey, array $tagIds, ?int $shownRun = null, array $keep = []): void
 {
     $pdo = db();
     $st = $pdo->prepare('SELECT id FROM tags WHERE family_key = ? AND merged_into IS NULL');
     $st->execute([$familyKey]);
     $family = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
     $chosen = array_intersect($family, array_map('intval', $tagIds));
-    $keep = [...$chosen, ...unseen_suggestions($posterId, $shownRun), ...retired_tags_to_keep($posterId, $chosen)];
+    // $keep: suggestions the owner has not touched yet, when a change is saved before "Next". They stay as they are.
+    $keep = [...$chosen, ...array_map('intval', $keep), ...unseen_suggestions($posterId, $shownRun), ...retired_tags_to_keep($posterId, $chosen)];
     $pdo->beginTransaction();
     $drop = $pdo->prepare('DELETE FROM poster_tags WHERE poster_id = ? AND tag_id = ?');
     foreach (array_diff($family, $keep) as $tagId) {
