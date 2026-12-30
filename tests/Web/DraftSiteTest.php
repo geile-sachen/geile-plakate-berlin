@@ -92,7 +92,7 @@ final class DraftSiteTest extends WebTestCase
         self::assertStringNotContainsString('<b>', $script->body);
     }
 
-    #[TestDox('Draft texts: About and Beta as approved, with the contact address; a short first line without a full stop becomes a subheading; the imprint ends with typefaces, place data and code')]
+    #[TestDox('Draft texts: About and Beta as approved, with the contact address; a short first line without a full stop becomes a subheading; the imprint ends with typefaces, place data and code; links to other sites open in a new tab')]
     public function testDraftTexts(): void
     {
         self::site('beta');
@@ -115,7 +115,8 @@ final class DraftSiteTest extends WebTestCase
         self::assertStringContainsString('<strong>Schriften, Daten, Code</strong>', $texts['impressum']['de']);
         self::assertStringContainsString('GeilePlakate Sans', $texts['impressum']['de']);
         self::assertStringContainsString('CC BY 3.0 DE', $texts['impressum']['en']);
-        self::assertStringContainsString('href="https://github.com/geile-sachen/geile-plakate-berlin"', $texts['impressum']['en']);
+        self::assertStringContainsString('<a target="_blank" rel="noopener" href="https://github.com/geile-sachen/geile-plakate-berlin">', $texts['impressum']['en']);
+        self::assertStringContainsString('<a target="_blank" rel="noopener" href="https://www.instagram.com/', $texts['ueber']['de']);
         self::assertSame('<h1>Datenschutz</h1><p><strong>Wer verantwortlich ist</strong><br>Max, siehe Impressum.</p><p>Keine Cookies.</p>', $texts['datenschutz']['de']);
     }
 }

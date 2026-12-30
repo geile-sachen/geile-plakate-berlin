@@ -109,14 +109,14 @@ function draft_texts(): array
                 . '<p>Wenn bekannt, werden Gestalter*innen genannt. Fehlt ein Name, stimmt etwas nicht oder willst du dein Plakat hier nicht sehen? '
                 . ($mail === null ? 'Schreib mir' : 'Schreib an ' . $mail) . ', dann ergänze, korrigiere oder entferne ich es.</p>'
                 . '<p>geileplakate.berlin ist ein privates Projekt, nicht kommerziell und ohne Werbung. Die Inhalte der Plakate mache ich mir nicht zu eigen.</p>'
-                . '<p>Grüße gehen raus an <a href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen.</p>',
+                . '<p>Grüße gehen raus an <a target="_blank" rel="noopener" href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen.</p>',
             'en' => '<h1>About geileplakate.berlin – posters that stand out, in a good way.</h1>'
                 . '<p>Posters live dangerously: on house walls, advertising pillars, utility boxes, construction fences and in bar toilets. They get pasted over, torn down, taken home or changed in some other way.</p>'
                 . '<p>Here they stay on view for anyone interested.</p>'
                 . '<p>Designers are credited where known. Is a name missing, is something wrong, or would you rather not see your poster here? '
                 . ($mail === null ? 'Write to me' : 'Write to ' . $mail) . ' and I will add, fix or remove it.</p>'
                 . '<p>geileplakate.berlin is a private project, non-commercial and ad-free. Showing a poster does not mean I endorse what it says.</p>'
-                . '<p>Shout-out to <a href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Thanks for the geile underground car park entrances and a splendid name.</p>',
+                . '<p>Shout-out to <a target="_blank" rel="noopener" href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Thanks for the geile underground car park entrances and a splendid name.</p>',
         ],
         'beta' => [
             'de' => '<h1>Beta</h1><p>geileplakate.berlin ist noch im Aufbau.</p><p>Etwas klemmt oder fällt dir auf? '
@@ -125,15 +125,15 @@ function draft_texts(): array
                 . ($mail === null ? 'Write to me.' : 'Write to ' . $mail . '.') . '</p>',
         ],
     ];
-    $repo = '<a href="https://github.com/geile-sachen/geile-plakate-berlin">github.com/geile-sachen/geile-plakate-berlin</a>';
+    $repo = '<a target="_blank" rel="noopener" href="https://github.com/geile-sachen/geile-plakate-berlin">github.com/geile-sachen/geile-plakate-berlin</a>';
     $credits = [
-        'de' => '<p><strong>Schriften, Daten, Code</strong><br>'
-            . 'Schriften: Nimbus Sans von URW++, Lizenz AGPL-3.0 mit Font-Ausnahme. GeilePlakate Sans, abgeleitet aus Nimbus Sans, gleiche Lizenz.<br>'
-            . 'Kieze und Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, Stand 01.01.2021), Lizenz CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, Lizenz dl-de/zero-2-0.<br>'
+        'de' => '<p><strong>Schriften, Daten, Code</strong></p><p>'
+            . 'Schriften: Nimbus Sans von URW++, Lizenz AGPL-3.0 mit Font-Ausnahme. GeilePlakate Sans, abgeleitet aus Nimbus Sans, gleiche Lizenz.</p><p>'
+            . 'Kieze und Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, Stand 01.01.2021), Lizenz CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, Lizenz dl-de/zero-2-0.</p><p>'
             . 'Code: Die Seite ist freie Software unter der AGPL-3.0. Quellcode und Schriften: ' . $repo . '</p>',
-        'en' => '<p><strong>Typefaces, data, code</strong><br>'
-            . 'Typefaces: Nimbus Sans by URW++, licensed AGPL-3.0 with font exception. GeilePlakate Sans, derived from Nimbus Sans, same license.<br>'
-            . 'Kieze and Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, as of January 1, 2021), license CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, license dl-de/zero-2-0.<br>'
+        'en' => '<p><strong>Typefaces, data, code</strong></p><p>'
+            . 'Typefaces: Nimbus Sans by URW++, licensed AGPL-3.0 with font exception. GeilePlakate Sans, derived from Nimbus Sans, same license.</p><p>'
+            . 'Kieze and Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, as of January 1, 2021), license CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, license dl-de/zero-2-0.</p><p>'
             . 'Code: This site is free software under the AGPL-3.0. Source code and fonts: ' . $repo . '</p>',
     ];
     foreach (['impressum' => 'imprint', 'datenschutz' => 'privacy'] as $key => $setting) {

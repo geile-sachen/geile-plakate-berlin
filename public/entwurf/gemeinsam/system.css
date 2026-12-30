@@ -152,7 +152,7 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
 .modal { position: relative; width: min(680px, 100%); max-height: min(82vh, 780px); overflow: auto; overscroll-behavior: contain;
   background: var(--fenster); -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas);
   border-radius: var(--r-3); padding: var(--a-5) var(--a-5) var(--a-2); box-shadow: 0 12px 48px rgba(0, 0, 0, .14); outline: none; }
-.modal-zu { position: sticky; top: 0; float: right; width: 40px; height: 40px; margin: calc(-1 * var(--a-3)) calc(-1 * var(--a-3)) 0 var(--a-3); border-radius: var(--r-2);
+.modal-zu { position: sticky; top: calc(-1 * var(--a-3)); float: right; width: 40px; height: 40px; margin: calc(-1 * var(--a-3)) calc(-1 * var(--a-3)) 0 var(--a-3); border-radius: var(--r-2);
   font-size: var(--s-4); line-height: 1; display: grid; place-items: center; color: var(--text); transition: background-color var(--t-farbe); }
 @media (hover: hover) { .modal-zu:hover { background: var(--toenung); } }
 .modal .text { max-width: none; margin: 0; padding: 0; }
