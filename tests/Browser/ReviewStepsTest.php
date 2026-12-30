@@ -101,7 +101,7 @@ final class ReviewStepsTest extends BrowserTestCase
             && (poster_tag_state($poster)[$film]['confirmed'] ?? false), 'The changes were not saved without Next');
 
         $this->visit("/poster/$poster");
-        self::assertTrue($this->script("return document.querySelector('input[value=\"$film\"]').checked;"));
+        self::assertTrue($this->script("return document.querySelector('input[name=\"tags[]\"][value=\"$film\"]').checked;"));
         self::assertFalse(poster_tag_state($poster)[self::tagId('occasion.music')]['confirmed'], 'the AI suggestion beside it was not looked at');
         self::assertStringNotContainsString('✓', $this->script("return document.querySelector('.where select').options[0].textContent;"), 'the tick only comes with Next');
     }
