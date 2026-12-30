@@ -165,13 +165,14 @@
   document.querySelectorAll('[data-sprache]').forEach(function (b) {
     b.addEventListener('click', function () { sprache = b.dataset.sprache; localStorage.setItem('gpb-sprache', sprache); texteSetzen(); zeigen(true); });
   });
-  var modus = localStorage.getItem('gpb-modus') || 'auto';
+  // Light or dark follows the device; a choice in the menu holds only for this page (etarak-36, 2026-12-30: nothing is stored).
+  var modus = 'auto';
   function modusSetzen() {
     if (modus === 'auto') document.documentElement.removeAttribute('data-modus'); else document.documentElement.setAttribute('data-modus', modus);
     document.querySelectorAll('[data-modus-knopf]').forEach(function (b) { b.classList.toggle('an', b.dataset.modusKnopf === modus); b.setAttribute('aria-pressed', String(b.dataset.modusKnopf === modus)); });
   }
   document.querySelectorAll('[data-modus-knopf]').forEach(function (b) {
-    b.addEventListener('click', function (e) { e.stopPropagation(); modus = b.dataset.modusKnopf; localStorage.setItem('gpb-modus', modus); modusSetzen(); });
+    b.addEventListener('click', function (e) { e.stopPropagation(); modus = b.dataset.modusKnopf; modusSetzen(); });
   });
   modusSetzen();
   // Breite der Textschrift zum Vergleichen: 83 % (bisher), 92 %, 100 %
