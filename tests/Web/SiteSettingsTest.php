@@ -58,6 +58,24 @@ final class SiteSettingsTest extends WebTestCase
         self::assertStringContainsString('href="/settings/site"', $this->get('/settings')->body);
     }
 
+    #[TestDox('About text: prefilled with the approved text and the contact address, stored in both languages, not needed for the beta')]
+    public function testAboutText(): void
+    {
+        $csrf = $this->signedInOwner();
+        save_setting('contact_email', 'hinweis@example.org');
+
+        $page = $this->get('/settings/site')->body;
+        self::assertMatchesRegularExpression('~<textarea name="about_de"[^>]*>Über geileplakate.berlin – Plakate, die positiv auffallen.\n\n~u', $page);
+        self::assertStringContainsString('Schreib an hinweis@example.org, dann', $page);
+        self::assertStringContainsString('[@geile tiefgaragen einfahrten](https://www.instagram.com/geile_tiefgaragen_einfahrten/)', $page);
+        self::assertMatchesRegularExpression('~<textarea name="about_en"[^>]*>About geileplakate.berlin~', $page);
+
+        $this->post('/settings/site', ['csrf' => $csrf, 'about_de' => "Über\r\n\r\nNeuer Text", 'about_en' => '']);
+        self::assertSame("Über\n\nNeuer Text", setting('about_de'));
+        self::assertStringContainsString("Über\n\nNeuer Text</textarea>", $this->get('/settings/site')->body);
+        self::assertMatchesRegularExpression('~<textarea name="about_en"[^>]*>About geileplakate.berlin~', $this->get('/settings/site')->body, 'an empty field shows the approved text again');
+    }
+
     #[TestDox('Visitor opens the site settings: sent to sign-in, nothing is stored')]
     public function testVisitor(): void
     {
