@@ -43,8 +43,8 @@ function page_site_settings(): void
         $o .= '<label class="choice"><input type="radio" name="site_state" value="' . $option . '"' . ($option === $state ? ' checked' : '') . '> '
             . e(t('site_state_' . $option)) . '</label>';
     }
-    $o .= '</fieldset><label>' . e(t('contact_email')) . '<input type="email" name="contact_email" value="' . e(setting('contact_email')) . '"></label>'
-        . '<p class="hint">' . e(t('contact_email_hint')) . '</p><h2>' . e(t('legal_texts')) . '</h2><p class="hint">' . e(t('legal_texts_hint')) . '</p>';
+    $o .= '</fieldset><label>' . e(t('contact_email')) . '<input type="email" name="contact_email" value="' . e(setting('contact_email')) . '">'
+        . '<small class="meta">' . e(t('contact_email_hint')) . '</small></label><h2>' . e(t('legal_texts')) . '</h2><p class="meta">' . e(t('legal_texts_hint')) . '</p>';
     foreach (LEGAL_TEXTS as $name) {
         $o .= '<label>' . e(t($name)) . '<textarea name="' . $name . '" rows="10" maxlength="' . LEGAL_TEXT_MAX . '">' . e(setting($name)) . '</textarea></label>';
     }
@@ -67,7 +67,7 @@ function page_error_log(): void
         $lines = array_slice(array_reverse($lines), 0, 200);
     }
     $o = '<p class="back-link"><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('error_log')) . '</h1>'
-        . '<p class="hint">' . e(t('error_log_hint')) . '</p>'
+        . '<p class="meta">' . e(t('error_log_hint')) . '</p>'
         . ($lines ? '<pre class="log">' . e(implode("\n", $lines)) . '</pre>' : '<p>' . e(t('error_log_empty')) . '</p>');
     page(t('error_log'), $o, area: '/settings');
 }
