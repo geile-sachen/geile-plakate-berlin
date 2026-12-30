@@ -141,6 +141,32 @@ function update_credit(string $kind, int $id, string $name, string|array $links)
     return null;
 }
 
+/**
+ * Puts two records of the same person together, for example two spellings: every poster of $from is
+ * credited to $into instead, in the same place and only once, the links are combined, and $from
+ * disappears. Returns an error text, or null when merged.
+ */
+function merge_credit(string $kind, int $from, int $into): ?string
+{
+    ['table' => $table, 'link' => $link, 'key' => $key] = credit_kind($kind);
+    $source = find_credit($kind, $from);
+    $target = find_credit($kind, $into);
+    if ($source === null || $target === null || $from === $into) {
+        return t('merge_choose');
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    // A poster that already has both keeps $into where it was, the other credit goes.
+    $pdo->prepare("DELETE FROM $link WHERE $key = ? AND poster_id IN (SELECT poster_id FROM (SELECT poster_id FROM $link WHERE $key = ?) AS t)")
+        ->execute([$from, $into]);
+    $pdo->prepare("UPDATE $link SET $key = ? WHERE $key = ?")->execute([$into, $from]);
+    $links = array_slice(array_values(array_unique([...credit_links($target), ...credit_links($source)])), 0, MAX_CREDIT_LINKS);
+    $pdo->prepare("UPDATE $table SET url = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?")->execute([implode("\n", $links), $into]);
+    $pdo->prepare("DELETE FROM $table WHERE id = ?")->execute([$from]);
+    $pdo->commit();
+    return null;
+}
+
 /** The links of a designer or client, stored one per line. @return list<string> */
 function credit_links(array $record): array
 {

@@ -117,6 +117,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
             revision=$(lftp -f <(cat "$RUNNER_TEMP/lftp-open"; echo 'cat REVISION') 2>/dev/null | tr -d '[:space:]' || true)
           fi
+          tools/changed-files.sh "$revision" migrations data > changed-first.lftp
           tools/changed-files.sh "$revision" > changed.lftp
           lftp -f <(echo 'set cmd:fail-exit true'; cat "$RUNNER_TEMP/lftp-open" tools/deploy.lftp)
           rm -f "$RUNNER_TEMP/lftp-open"

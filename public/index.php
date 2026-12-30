@@ -91,6 +91,8 @@ $patterns = [
     '~^/poster/(\d+)/series$~' => static fn($m) => page_poster_series((int)$m[1]),
     '~^/designers/(\d+)$~' => static fn($m) => page_designer((int)$m[1]),
     '~^/clients/(\d+)$~' => static fn($m) => page_client((int)$m[1]),
+    '~^/designers/(\d+)/merge$~' => static fn($m) => page_designer_merge((int)$m[1]),
+    '~^/clients/(\d+)/merge$~' => static fn($m) => page_client_merge((int)$m[1]),
     '~^/vocabulary/tag/(\d+)$~' => static fn($m) => page_vocabulary_tag((int)$m[1]),
     '~^/backup/photos/(\d{4}-\d{2}(?:-\d+)?)$~' => static fn($m) => page_backup_photos($m[1]),
     '~^/file/([a-f0-9]{2}/[a-f0-9]{32}\.jpg)$~' => static fn($m) => page_file($m[1]),

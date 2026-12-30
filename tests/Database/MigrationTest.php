@@ -76,4 +76,30 @@ final class MigrationTest extends DatabaseTestCase
         self::assertSame([], migrate());
         self::assertNotContains('alt', array_column(vocabulary(), 'name_de'));
     }
+
+    /**
+     * A deploy uploads the migrations before the code and the revision. The first request after
+     * the migrations arrive applies them, so new code never meets the old database.
+     */
+    public function testMigrationRunsAsSoonAsItsFileArrives(): void
+    {
+        $revision = APP_ROOT . '/REVISION';
+        $before = is_file($revision) ? file_get_contents($revision) : null;
+        file_put_contents($revision, 'same-revision');
+        $files = migration_files();
+        $last = (string)array_key_last($files);
+        $mtime = (int)filemtime($files[$last]);
+        try {
+            update_app(true);
+            db()->exec("DELETE FROM migrations WHERE version = '$last'");
+            touch($files[$last], $mtime + 60); // the file has just been uploaded
+
+            update_app();
+
+            self::assertSame([], migrate(), 'the new migration ran on the first request');
+        } finally {
+            touch($files[$last], $mtime);
+            $before === null ? unlink($revision) : file_put_contents($revision, $before);
+        }
+    }
 }

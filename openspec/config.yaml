@@ -21,6 +21,7 @@ rules:
 
   design:
     - A new database migration must be safe to run again after it stopped halfway; tests/Database/MigrationTest.php checks this for every migration.
+    - A migration only adds, because the deploy applies it while the old code still runs for a few seconds. Remove a column or table in a later deploy, once no code uses it.
 
 operations:
   apply:

@@ -67,4 +67,37 @@ final class ClientCreditsTest extends DatabaseTestCase
 
         self::assertSame([$poster], array_map(intval(...), array_column(list_posters('tagged', [], 1, 'plattenladen'), 'id')));
     }
+
+    #[TestDox('Merge two spellings: every poster gets the remaining record once, links are combined')]
+    public function testMergeTwoSpellings(): void
+    {
+        [$a, $b, $c] = [self::givenPoster(), self::givenPoster(), self::givenPoster()];
+        save_poster_clients($a, ['SO 36', 'HAU']);
+        save_poster_clients($b, ['SO36']);
+        save_poster_clients($c, ['SO36', 'SO 36']);
+        $from = (int)find_client_by_name('SO 36')['id'];
+        $into = (int)find_client_by_name('SO36')['id'];
+        update_credit('clients', $from, 'SO 36', ['https://so36.de', 'instagram.com/so36']);
+        update_credit('clients', $into, 'SO36', ['instagram.com/so36']);
+
+        self::assertNull(merge_credit('clients', $from, $into));
+
+        self::assertSame(['SO36', 'HAU'], array_column(poster_clients($a), 'name'), 'same place in the order');
+        self::assertSame(['SO36'], array_column(poster_clients($b), 'name'));
+        self::assertSame(['SO36'], array_column(poster_clients($c), 'name'), 'credited once');
+        self::assertNull(find_credit('clients', $from));
+        self::assertSame(['https://instagram.com/so36', 'https://so36.de'], credit_links(find_credit('clients', $into)));
+    }
+
+    #[TestDox('Merge with itself or with an unknown record: refused, nothing changes')]
+    public function testMergeRefused(): void
+    {
+        $poster = self::givenPoster();
+        save_poster_clients($poster, ['SO36']);
+        $id = (int)find_client_by_name('SO36')['id'];
+
+        self::assertNotNull(merge_credit('clients', $id, $id));
+        self::assertNotNull(merge_credit('clients', $id, $id + 1000));
+        self::assertSame(['SO36'], array_column(poster_clients($poster), 'name'));
+    }
 }

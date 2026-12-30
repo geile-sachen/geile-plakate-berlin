@@ -33,4 +33,8 @@ Actions, using a dedicated FTP user.
   and outbound HTTPS calls to OpenRouter and Pixelfed.
 - The deploy also removes files that are no longer in the project, but only inside the app's code
   folders (updated 2026-12-24). Photos, settings and the database are out of its reach.
+- The deploy uploads migrations and seed data before the code, and the next request applies them
+  (updated 2026-12-30). New code thus never meets the old database. For the seconds in between, old
+  code runs on the new database, so a migration only adds: a column or table that code no longer
+  needs is removed in a later deploy.
 - If cron proves unreliable, an outside timer service can call a secret URL instead.
