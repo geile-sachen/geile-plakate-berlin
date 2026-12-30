@@ -7,6 +7,36 @@ declare(strict_types=1);
 
 const LEGAL_TEXTS = ['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'];
 const LEGAL_TEXT_MAX = 15000;
+const ABOUT_TEXTS = ['about_de', 'about_en'];
+
+/**
+ * The About text as approved by etarak-36 (2026-12-30), as plain text for the settings field.
+ * The first paragraph is the heading; [text](address) is a link.
+ */
+function about_default(string $lang): string
+{
+    $contact = trim(setting('contact_email')) ?: ($lang === 'de' ? '[E-Mail]' : '[email]');
+    $link = '[@geile tiefgaragen einfahrten](https://www.instagram.com/geile_tiefgaragen_einfahrten/)';
+    return $lang === 'de'
+        ? "Über geileplakate.berlin – Plakate, die positiv auffallen.\n\n"
+            . "Plakate leben gefährlich: an Hauswänden, Litfaßsäulen, Stromkästen, Bauzäunen und in Bartoiletten. Sie können überklebt, abgerissen, mitgenommen oder sonstwie verändert werden.\n\n"
+            . "Hier bleiben sie für alle Interessierten zur Ansicht erhalten.\n\n"
+            . "Wenn bekannt, werden Gestalter*innen genannt. Fehlt ein Name, stimmt etwas nicht oder willst du dein Plakat hier nicht sehen? Schreib an $contact, dann ergänze, korrigiere oder entferne ich es.\n\n"
+            . "geileplakate.berlin ist ein privates Projekt, nicht kommerziell und ohne Werbung. Die Inhalte der Plakate mache ich mir nicht zu eigen.\n\n"
+            . "Grüße gehen raus an $link. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen."
+        : "About geileplakate.berlin – posters that stand out, in a good way.\n\n"
+            . "Posters live dangerously: on house walls, advertising pillars, utility boxes, construction fences and in bar toilets. They get pasted over, torn down, taken home or changed in some other way.\n\n"
+            . "Here they stay on view for anyone interested.\n\n"
+            . "Designers are credited where known. Is a name missing, is something wrong, or would you rather not see your poster here? Write to $contact and I will add, fix or remove it.\n\n"
+            . "geileplakate.berlin is a private project, non-commercial and ad-free. Showing a poster does not mean I endorse what it says.\n\n"
+            . "Shout-out to $link. Thanks for the geile underground car park entrances and a splendid name.";
+}
+
+/** The About text for the site: the owner's text, or the approved one while the field is empty. */
+function about_text(string $lang): string
+{
+    return setting('about_' . $lang) !== '' ? setting('about_' . $lang) : about_default($lang);
+}
 
 function page_site_settings(): void
 {
@@ -15,7 +45,7 @@ function page_site_settings(): void
     $state = site_state();
     if (is_post()) {
         require_csrf();
-        foreach (LEGAL_TEXTS as $name) {
+        foreach ([...ABOUT_TEXTS, ...LEGAL_TEXTS] as $name) {
             if (is_string($_POST[$name] ?? null)) {
                 save_setting($name, mb_substr(trim(str_replace("\r\n", "\n", $_POST[$name])), 0, LEGAL_TEXT_MAX));
             }
@@ -44,7 +74,11 @@ function page_site_settings(): void
             . e(t('site_state_' . $option)) . '</label>';
     }
     $o .= '</fieldset><label>' . e(t('contact_email')) . '<input type="email" name="contact_email" value="' . e(setting('contact_email')) . '"></label>'
-        . '<p class="hint">' . e(t('contact_email_hint')) . '</p><h2>' . e(t('legal_texts')) . '</h2><p class="hint">' . e(t('legal_texts_hint')) . '</p>';
+        . '<p class="hint">' . e(t('contact_email_hint')) . '</p><h2>' . e(t('about_texts')) . '</h2><p class="hint">' . e(t('about_texts_hint')) . '</p>';
+    foreach (['de', 'en'] as $lang) {
+        $o .= '<label>' . e(t('about_' . $lang)) . '<textarea name="about_' . $lang . '" rows="14" maxlength="' . LEGAL_TEXT_MAX . '">' . e(about_text($lang)) . '</textarea></label>';
+    }
+    $o .= '<h2>' . e(t('legal_texts')) . '</h2><p class="hint">' . e(t('legal_texts_hint')) . '</p>';
     foreach (LEGAL_TEXTS as $name) {
         $o .= '<label>' . e(t($name)) . '<textarea name="' . $name . '" rows="10" maxlength="' . LEGAL_TEXT_MAX . '">' . e(setting($name)) . '</textarea></label>';
     }

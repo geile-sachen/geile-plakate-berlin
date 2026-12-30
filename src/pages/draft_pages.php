@@ -102,22 +102,7 @@ function draft_texts(): array
     $contact = trim(setting('contact_email'));
     $mail = $contact === '' ? null : '<a href="mailto:' . e($contact) . '">' . e($contact) . '</a>';
     $texts = [
-        'ueber' => [
-            'de' => '<h1>Über geileplakate.berlin – Plakate, die positiv auffallen.</h1>'
-                . '<p>Plakate leben gefährlich: an Hauswänden, Litfaßsäulen, Stromkästen, Bauzäunen und in Bartoiletten. Sie können überklebt, abgerissen, mitgenommen oder sonstwie verändert werden.</p>'
-                . '<p>Hier bleiben sie für alle Interessierten zur Ansicht erhalten.</p>'
-                . '<p>Wenn bekannt, werden Gestalter*innen genannt. Fehlt ein Name, stimmt etwas nicht oder willst du dein Plakat hier nicht sehen? '
-                . ($mail === null ? 'Schreib mir' : 'Schreib an ' . $mail) . ', dann ergänze, korrigiere oder entferne ich es.</p>'
-                . '<p>geileplakate.berlin ist ein privates Projekt, nicht kommerziell und ohne Werbung. Die Inhalte der Plakate mache ich mir nicht zu eigen.</p>'
-                . '<p>Grüße gehen raus an <a target="_blank" rel="noopener" href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen.</p>',
-            'en' => '<h1>About geileplakate.berlin – posters that stand out, in a good way.</h1>'
-                . '<p>Posters live dangerously: on house walls, advertising pillars, utility boxes, construction fences and in bar toilets. They get pasted over, torn down, taken home or changed in some other way.</p>'
-                . '<p>Here they stay on view for anyone interested.</p>'
-                . '<p>Designers are credited where known. Is a name missing, is something wrong, or would you rather not see your poster here? '
-                . ($mail === null ? 'Write to me' : 'Write to ' . $mail) . ' and I will add, fix or remove it.</p>'
-                . '<p>geileplakate.berlin is a private project, non-commercial and ad-free. Showing a poster does not mean I endorse what it says.</p>'
-                . '<p>Shout-out to <a target="_blank" rel="noopener" href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Thanks for the geile underground car park entrances and a splendid name.</p>',
-        ],
+        'ueber' => ['de' => draft_about('de'), 'en' => draft_about('en')],
         'beta' => [
             'de' => '<h1>Beta</h1><p>geileplakate.berlin ist noch im Aufbau.</p><p>Etwas klemmt oder fällt dir auf? '
                 . ($mail === null ? 'Schreib mir.' : 'Schreib an ' . $mail . '.') . '</p>',
@@ -167,7 +152,29 @@ function draft_paragraphs(string $text, string $title): string
         if ($heading) {
             $lines[0] = '<strong>' . $lines[0] . '</strong>';
         }
-        $html .= '<p>' . implode('<br>', $lines) . '</p>';
+        $html .= '<p>' . draft_links(implode('<br>', $lines)) . '</p>';
     }
     return $html;
+}
+
+/** About from the settings (or the approved text): the first paragraph is the heading. */
+function draft_about(string $lang): string
+{
+    $parts = preg_split('~\R\s*\R~u', trim(about_text($lang)), 2) ?: [''];
+    $heading = trim((string)preg_replace('~\s+~u', ' ', $parts[0]));
+    return '<h1>' . draft_links(e($heading)) . '</h1>' . draft_paragraphs($parts[1] ?? '', '');
+}
+
+/** Escaped text with [text](https://address), bare web addresses and email addresses turned into links. */
+function draft_links(string $html): string
+{
+    return (string)preg_replace_callback(
+        '~\[([^\]\n]+)\]\((https?://[^\s)<>"]+)\)|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|(https?://[^\s<>"]*[^\s<>".,;:!?)])~u',
+        static fn(array $m) => match (true) {
+            ($m[4] ?? '') !== '' => '<a target="_blank" rel="noopener" href="' . $m[4] . '">' . $m[4] . '</a>',
+            ($m[3] ?? '') !== '' => '<a href="mailto:' . $m[3] . '">' . $m[3] . '</a>',
+            default => '<a target="_blank" rel="noopener" href="' . $m[2] . '">' . $m[1] . '</a>',
+        },
+        $html
+    );
 }

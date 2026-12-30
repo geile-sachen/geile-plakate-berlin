@@ -92,6 +92,21 @@ final class DraftSiteTest extends WebTestCase
         self::assertStringNotContainsString('<b>', $script->body);
     }
 
+    #[TestDox('About text from the settings: first paragraph is the heading, [text](address) becomes a link, web and email addresses too')]
+    public function testAboutFromTheSettings(): void
+    {
+        self::site('beta');
+        save_setting('about_de', "Über <uns>\n\nText mit [Link](https://example.org/a?b=1&c=2).\nSchreib an a@example.org.\n\n[böse](javascript:alert(1))\n\nAngeregt von https://example.org/x/.");
+
+        preg_match('~^window\.TEXTE_ECHT = (\{.*\});$~m', $this->get('/entwurf/daten.js')->body, $m);
+        $about = json_decode($m[1], true, flags: JSON_THROW_ON_ERROR)['ueber'];
+
+        self::assertSame('<h1>Über &lt;uns&gt;</h1><p>Text mit <a target="_blank" rel="noopener" href="https://example.org/a?b=1&amp;c=2">Link</a>.<br>'
+            . 'Schreib an <a href="mailto:a@example.org">a@example.org</a>.</p><p>[böse](javascript:alert(1))</p>'
+            . '<p>Angeregt von <a target="_blank" rel="noopener" href="https://example.org/x/">https://example.org/x/</a>.</p>', $about['de']);
+        self::assertStringStartsWith('<h1>About geileplakate.berlin', $about['en'], 'an empty field uses the approved text');
+    }
+
     #[TestDox('Draft texts: About and Beta as approved, with the contact address; a short first line without a full stop becomes a subheading; the imprint ends with typefaces, place data and code; links to other sites open in a new tab')]
     public function testDraftTexts(): void
     {
@@ -110,7 +125,7 @@ final class DraftSiteTest extends WebTestCase
         self::assertStringContainsString('geileplakate.berlin ist noch im Aufbau.', $texts['beta']['de']);
         self::assertStringNotContainsString('zweimal', $texts['beta']['de']);
 
-        self::assertStringStartsWith('<h1>Impressum</h1><p><strong>Max &lt;Muster&gt;</strong><br>Straße 1</p><p>E-Mail: hinweis@example.org</p>', $texts['impressum']['de']);
+        self::assertStringStartsWith('<h1>Impressum</h1><p><strong>Max &lt;Muster&gt;</strong><br>Straße 1</p><p>E-Mail: <a href="mailto:hinweis@example.org">hinweis@example.org</a></p>', $texts['impressum']['de']);
         self::assertSame(1, substr_count($texts['impressum']['de'], '<h1>'));
         self::assertStringContainsString('<strong>Schriften, Daten, Code</strong>', $texts['impressum']['de']);
         self::assertStringContainsString('GeilePlakate Sans', $texts['impressum']['de']);
