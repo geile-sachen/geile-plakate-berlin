@@ -1,0 +1,94 @@
+<?php
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace GeilePlakate\Tests\Web;
+
+use GeilePlakate\Tests\Support\WebTestCase;
+use PHPUnit\Framework\Attributes\TestDox;
+
+/** The two design drafts of the public website, tried out with the real posters (etarak-36, 2026-12-30). */
+final class DraftSiteTest extends WebTestCase
+{
+    private static function site(string $state): void
+    {
+        foreach (['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'] as $name) {
+            save_setting($name, 'Text');
+        }
+        save_setting('site_state', $state);
+    }
+
+    private static function published(array $columns = []): int
+    {
+        $poster = self::givenReviewedPoster($columns);
+        publish_poster($poster);
+        return $poster;
+    }
+
+    #[TestDox('Drafts behind the switch: while the site is hidden, strangers see the placeholder and no data; the owner sees both drafts')]
+    public function testBehindTheSwitch(): void
+    {
+        self::published(['title' => 'Geheimes Plakat']);
+        $placeholder = $this->get('/')->body;
+
+        foreach (['/entwurf/1/', '/entwurf/2/', '/entwurf/daten.js'] as $path) {
+            self::assertSame($placeholder, $this->get($path)->body, $path);
+        }
+
+        $this->signedInOwner();
+        self::assertStringContainsString('Geheimes Plakat', $this->get('/entwurf/daten.js')->body);
+        self::assertSame(200, $this->get('/entwurf/2/')->status);
+    }
+
+    #[TestDox('Both drafts: switch in the view menu, real data instead of placeholders, no Submit, no social links, no inline script')]
+    public function testDrafts(): void
+    {
+        self::site('beta');
+        self::published();
+
+        foreach (['1', '2'] as $n) {
+            $page = $this->get("/entwurf/$n/");
+            self::assertSame(200, $page->status);
+            self::assertStringContainsString('noindex', $page->header('X-Robots-Tag'));
+            self::assertStringContainsString('<a href="/entwurf/' . $n . '/" aria-current="page">Entwurf ' . $n . '</a>', $page->body);
+            self::assertStringContainsString('<script src="/entwurf/daten.js"></script>', $page->body);
+            self::assertStringContainsString('data-t="einsenden" hidden>', $page->body);
+            self::assertStringNotContainsString('<script>', $page->body);
+            self::assertStringNotContainsStringIgnoringCase('pixelfed', $page->body);
+            self::assertStringNotContainsString('gpb-modus', (string)file_get_contents(dirname(__DIR__, 2) . "/public/entwurf/$n/app.js"));
+            self::assertStringNotContainsString('daten.js"></script><script src="../gemeinsam/daten.js', $page->body);
+        }
+        self::assertSame('/entwurf/1/', $this->get('/entwurf/1')->header('Location'));
+        self::assertSame(404, $this->get('/entwurf/3/')->status);
+    }
+
+    #[TestDox('Draft data: number, title, image, motifs, facts in both languages; HTML in titles is escaped; a missing client stays empty')]
+    public function testDraftData(): void
+    {
+        self::site('beta');
+        save_setting('imprint_de', "Anschrift\n\nZweiter Absatz");
+        $poster = self::published(['title' => 'Nacht <b>und</b> Nebel']);
+
+        $script = $this->get('/entwurf/daten.js');
+        self::assertStringContainsString('javascript', $script->header('Content-Type'));
+        self::assertMatchesRegularExpression('~^window\.PLAKATE = (\[.*\]);\nwindow\.TEXTE_ECHT = (\{.*\});$~s', trim($script->body));
+        preg_match('~^window\.PLAKATE = (\[.*\]);\nwindow\.TEXTE_ECHT = (\{.*\});$~s', trim($script->body), $m);
+        $entries = json_decode($m[1], true, flags: JSON_THROW_ON_ERROR);
+        $texts = json_decode($m[2], true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertCount(1, $entries);
+        $image = '/media/' . poster_file($poster, 'web_l')['storage_key'];
+        self::assertSame(1, $entries[0]['nr']);
+        self::assertSame('Nacht &lt;b&gt;und&lt;/b&gt; Nebel', $entries[0]['titel']);
+        self::assertSame($image, $entries[0]['bild']);
+        self::assertSame([$image], $entries[0]['motive']);
+        self::assertNull($entries[0]['auftrag']);
+        self::assertNull($entries[0]['gestaltung']);
+        self::assertSame(['de', 'en'], array_keys($entries[0]['tags']));
+        self::assertSame(['de', 'en'], array_keys($entries[0]['datum']));
+        self::assertSame('<h1>Impressum</h1><p>Anschrift</p><p>Zweiter Absatz</p>', $texts['impressum']['de']);
+        self::assertSame('<h1>Privacy</h1><p>Text</p>', $texts['datenschutz']['en']);
+        self::assertStringNotContainsString('<b>', $script->body);
+    }
+}

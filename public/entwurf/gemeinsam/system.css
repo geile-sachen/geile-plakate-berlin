@@ -1,0 +1,201 @@
+/* ==========================================================================
+   geileplakate.berlin – Gestaltungssystem 1.0 (30.12.2026)
+   Gemeinsam für v1.21 und v2.8. Layouts setzen nur Größen und Positionen.
+   Reihenfolge: Schriften · Grundfarben · Bedeutung · Maße · Basis · Bausteine
+   ========================================================================== */
+
+@font-face { font-family: "Nimbus Sans"; src: url("schrift/NimbusSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nimbus Sans"; src: url("schrift/NimbusSans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "GeilePlakate Sans"; src: url("schrift/GeilePlakateSans-1004.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+/* ---------- Grundfarben: vier pro Modus ---------- */
+:root {
+  --grund: #EDEDEB; --flaeche: #FFFFFF; --schrift: #121214; --grau: #6A6A67;
+  --knopf: rgba(230, 230, 228, .55);          /* schlimmster Fall über Schwarz 4,7:1 */
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-modus="hell"]) { --grund: #111110; --flaeche: #22211F; --schrift: #ECE9E2; --grau: #8C8A85; --knopf: rgba(58, 57, 54, .78); }
+}
+:root[data-modus="dunkel"] { --grund: #111110; --flaeche: #22211F; --schrift: #ECE9E2; --grau: #8C8A85; --knopf: rgba(58, 57, 54, .78); color-scheme: dark; }
+:root[data-modus="hell"] { color-scheme: light; }
+/* dunkles Knopf-Glas: .78 statt .70, damit es auch über Weiß 4,8:1 hält */
+
+/* ---------- Bedeutung: daraus lesen alle Bausteine ---------- */
+:root {
+  --seite: var(--grund);                          /* Layout setzt um: v2 = Fläche */
+  --leer: var(--flaeche);                         /* Bild lädt: eine Stufe neben der Seite */
+  --text: var(--schrift);
+  --neben: var(--grau);                           /* Auftraggeber, Labels, inaktive Optionen, Link-Hover */
+  --toenung: color-mix(in srgb, var(--schrift) 10%, transparent);   /* Hover auf hellen Dingen */
+  --toenung-hell: color-mix(in srgb, var(--flaeche) 18%, transparent); /* Hover auf dunklen Dingen */
+  --menue: color-mix(in srgb, var(--flaeche) 88%, transparent);
+  --fenster: color-mix(in srgb, var(--flaeche) 84%, transparent);
+  --abdunkeln: color-mix(in srgb, var(--schrift) 10%, transparent);
+  --teiler: color-mix(in srgb, var(--schrift) 30%, transparent);
+  --glas: blur(14px) saturate(180%);              /* ein Rezept für Knöpfe, Menü, Fenster */
+}
+
+/* ---------- Maße ---------- */
+:root {
+  /* Schrift: eine Reihe (Faktor ≈ 1,35), in rem, folgt der Schriftgröße des Browsers */
+  --s-1: .875rem;     /* 14 – Klein: Beta in v2, Bildzeilen am Handy */
+  --s-2: 1.0625rem;   /* 17 – Text */
+  --s-3: 1.4375rem;   /* 23 – Knopf groß, Pfeile */
+  --s-4: 1.9375rem;   /* 31 – Schließen × */
+  --s-lese: clamp(1.25rem, 1rem + 1vw, 1.4375rem);   /* 20–23 – Über-Text */
+  --s-liste: clamp(1.75rem, 4.2vw, 4rem);            /* 28–64 */
+  --zeile: 1.2; --zeile-lese: 1.25; --zeile-liste: 1.04; --zeile-name: .9;
+  --display: "GeilePlakate Sans", "Nimbus Sans", sans-serif;
+  --sans: "Nimbus Sans", Helvetica, Arial, sans-serif;
+
+  /* Abstände: eine Reihe */
+  --a-1: 4px; --a-2: 8px; --a-3: 12px; --a-4: 20px; --a-5: 24px; --a-6: 40px;
+
+  /* Ecken, Linien */
+  --r-1: 6px; --r-2: 8px; --r-3: 12px;
+  --unterstrich: 3px;
+  --tippflaeche: 44px;      /* Mindestgröße zum Antippen, auch wenn der Knopf kleiner aussieht */
+
+  /* Knopf: Höhe und Schriftgröße setzt das Layout */
+  --knopf-h: 32px; --knopf-s: var(--s-2); --knopf-x: var(--a-3);
+
+  /* Bewegung */
+  --t-farbe: .12s; --t-bild: .35s;
+}
+
+/* ---------- Basis ---------- */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--seite); }
+body { margin: 0; font: 400 var(--s-2)/var(--zeile) var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+img { display: block; }
+u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unterstrich); }
+
+/* Fokus: doppelter Ring (hell innen, dunkel außen), sichtbar über hellen und dunklen Plakaten */
+:focus-visible { outline: 2px solid var(--schrift); outline-offset: 2px; box-shadow: 0 0 0 2px var(--flaeche); border-radius: var(--r-1); }
+#inhalt:focus { outline: none; }
+.sprung { position: fixed; left: var(--a-3); top: -60px; z-index: 100; background: var(--schrift); color: var(--flaeche); padding: var(--a-2) var(--a-3); border-radius: var(--r-2); }
+.sprung:focus { top: var(--a-3); }
+
+/* ==========================================================================
+   Bausteine
+   ========================================================================== */
+
+/* Knopf ------------------------------------------------------------------
+   Ruhe: Knopf-Glas · Hover: + Tönung · Aktiv: invertiert · Fokus: Ring · Aus: 35 % */
+.knopf, .diashow button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  min-height: var(--knopf-h); padding: 0 var(--knopf-x);
+  font-size: var(--knopf-s); line-height: 1;
+  color: var(--text); background-color: var(--knopf); border-radius: var(--r-2);
+  -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas);
+  transition: background-color var(--t-farbe), color var(--t-farbe);
+}
+/* Schrift sitzt etwas unter der Mitte, wie in v2.7 (dort 11/5px bei 23px): Versatz 0,13em nach unten.
+   Kein text-box-Trimmen: mittig auf die Versalhöhe wirkte zu hoch. */
+.knopf, .knopf > button, .diashow button { padding-top: .26em; }
+.knopf.sprache { padding-top: 0; }
+/* größere Tippfläche, unsichtbar */
+.knopf::before, .diashow button::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tippflaeche)); height: max(100%, var(--tippflaeche)); translate: -50% -50%; }
+@media (hover: hover) {
+  .knopf:hover, .diashow button:hover:not(:disabled) { background-image: linear-gradient(var(--toenung), var(--toenung)); }
+}
+.knopf.an, .knopf.offen, .knopf[aria-expanded="true"] { background-color: var(--schrift); color: var(--flaeche); background-image: none; }
+@media (hover: hover) {
+  .knopf.an:hover, .knopf.offen:hover { background-image: linear-gradient(var(--toenung-hell), var(--toenung-hell)); }
+}
+.knopf:focus-visible { border-radius: var(--r-2); }
+.knopf:disabled, .diashow button:disabled { opacity: .35; cursor: default; }
+
+/* Dunkler Knopf (Über, Beta in v2): Ruhe invertiert, Hover hellt leicht auf.
+   Kein eigener Aktiv-Zustand: das offene Fenster zeigt es. */
+.knopf.dunkel { background-color: var(--schrift); color: var(--flaeche); }
+@media (hover: hover) { .knopf.dunkel:hover { background-image: linear-gradient(var(--toenung-hell), var(--toenung-hell)); } }
+
+/* Sprache: ein Knopf, zwei Hälften, Teiler; aktive Sprache fett (die eine Ausnahme) */
+.knopf.sprache { padding: 0; overflow: hidden; }
+.knopf.sprache::before { display: none; }   /* die unsichtbare Tippfläche lag sonst über beiden Hälften und schluckte den Klick */
+.knopf.sprache > button { position: relative; }
+.knopf.sprache > button { min-height: var(--knopf-h); padding-left: var(--knopf-x); padding-right: var(--knopf-x); display: inline-flex; align-items: center; transition: background-color var(--t-farbe); }
+.knopf.sprache > button + button { border-left: 1px solid var(--teiler); }
+.knopf.sprache > button.an { font-weight: 700; }
+@media (hover: hover) { .knopf.sprache:hover { background-image: none; } .knopf.sprache > button:hover { background-color: var(--toenung); } }
+
+/* Menü -------------------------------------------------------------------
+   Zeile Hover: Tönung · aktive Ansicht/Modus: unterstrichen · Optionen inaktiv: Nebentext */
+.anzeige-menue { display: grid; gap: 2px; min-width: 220px; padding: var(--a-1); border-radius: var(--r-3);
+  background: var(--menue); -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas); color: var(--text);
+  box-shadow: 0 0 0 1px var(--teiler); }
+.anzeige-menue > button { display: flex; align-items: center; gap: var(--a-3); padding: var(--a-2) var(--a-3); border-radius: var(--r-1); text-align: left; }
+.anzeige-menue svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.anzeige-menue > button.an span { text-decoration: underline; text-underline-offset: var(--unterstrich); }
+.modus { display: flex; align-items: center; gap: var(--a-1); padding: var(--a-2) var(--a-3) var(--a-1); margin-top: var(--a-1); border-top: 1px solid var(--teiler); }
+.modus svg { margin-right: var(--a-1); }
+.modus button { padding: var(--a-1) var(--a-2); border-radius: var(--r-1); color: var(--neben); white-space: nowrap; }
+.modus button.an { color: var(--text); text-decoration: underline; text-underline-offset: var(--unterstrich); }
+@media (hover: hover) { .anzeige-menue > button:hover { background: var(--toenung); } .modus button:hover { color: var(--text); } }
+.schriftwahl { display: none !important; }
+
+/* Textlink: Hover = Nebentext. Unterstrichen, wo er im Fließtext steht. */
+.textlink, .zurueck, .schliessen, .weiter a, .liste a, .fuss a:not(.knopf) { transition: color var(--t-farbe); }
+@media (hover: hover) { .textlink:hover, .zurueck:hover, .schliessen:hover, .weiter a:hover, .liste a:hover, .fuss a:not(.knopf):hover { color: var(--neben); } }
+.text a, .fakten a { text-decoration: underline; text-underline-offset: var(--unterstrich); }
+
+/* Nebentext */
+.fakten dt, .serie-hinweis, .zeile .auftrag { color: var(--neben); }
+
+/* Fenster (Über, Beta, Impressum, Datenschutz) --------------------------- */
+.modal-huelle { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: var(--a-4); background: var(--abdunkeln); }
+.modal { position: relative; width: min(680px, 100%); max-height: min(82vh, 780px); overflow: auto; overscroll-behavior: contain;
+  background: var(--fenster); -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas);
+  border-radius: var(--r-3); padding: var(--a-5) var(--a-5) var(--a-2); box-shadow: 0 12px 48px rgba(0, 0, 0, .14); outline: none; }
+.modal-zu { position: sticky; top: 0; float: right; width: 40px; height: 40px; margin: calc(-1 * var(--a-3)) calc(-1 * var(--a-3)) 0 var(--a-3); border-radius: var(--r-2);
+  font-size: var(--s-4); line-height: 1; display: grid; place-items: center; color: var(--text); transition: background-color var(--t-farbe); }
+@media (hover: hover) { .modal-zu:hover { background: var(--toenung); } }
+.modal .text { max-width: none; margin: 0; padding: 0; }
+.modal .text-ueber { font-size: var(--s-lese); line-height: var(--zeile-lese); }
+body.modal-offen { overflow: hidden; }
+@media (max-width: 700px) { .modal { padding: var(--a-4) var(--a-4) var(--a-1); max-height: 86vh; } .modal-huelle { padding: var(--a-3); } }
+
+/* Textseiten */
+.text { max-width: 34em; overflow-wrap: anywhere; }
+.text h1 { font-size: inherit; font-weight: inherit; margin: 0 0 1.2em; }
+.text p { margin: 0 0 1.2em; }
+.text-ueber { max-width: 30em; font-size: var(--s-lese); line-height: var(--zeile-lese); }
+.text-kopf { font-size: var(--s-2); margin-bottom: 1.2em; }
+
+/* Liste */
+.liste { font-family: var(--display); font-size: var(--s-liste); line-height: var(--zeile-liste); letter-spacing: .02em; }
+.liste a { display: block; }
+.liste .nr { font-variant-numeric: tabular-nums; }
+.vorschau { position: fixed; z-index: 50; width: 220px; pointer-events: none; transform: translate(var(--a-5), -50%); }
+
+/* Bilder: Platz halten, weich einblenden */
+img.lade { opacity: 0; transition: opacity var(--t-bild); background: var(--leer); }
+img.lade.da { opacity: 1; }
+
+/* Diashow (Serien) */
+.dia-buehne { touch-action: pan-y; }
+.diashow { display: flex; align-items: center; gap: var(--a-1); margin-top: var(--a-3); font-variant-numeric: tabular-nums; }
+.diashow button { width: 40px; --knopf-h: 36px; --knopf-x: 0; font-size: var(--s-3); }
+.dia-zahl { min-width: 4em; text-align: center; }
+
+/* Name in Display-Schrift; Safari schneidet sonst überstehende Buchstaben ab */
+.name, .titel { font-family: var(--display); font-weight: 400; text-transform: lowercase; letter-spacing: 0; }
+.name span, .titel span { display: inline-block; padding: 0 .12em; margin: 0 -.12em; }
+
+/* ---------- Einstellungen der Nutzer ---------- */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+/* weniger Transparenz: alles deckend */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --knopf: var(--flaeche); --menue: var(--flaeche); --fenster: var(--flaeche); --glas: none; }
+  .knopf { box-shadow: inset 0 0 0 1px var(--teiler); }
+}
+/* hoher Kontrast (Windows): Rahmen statt Flächen */
+@media (forced-colors: active) {
+  .knopf, .diashow button, .anzeige-menue, .modal { border: 1px solid ButtonText; }
+  .knopf.an, .knopf.offen { outline: 2px solid Highlight; }
+}
