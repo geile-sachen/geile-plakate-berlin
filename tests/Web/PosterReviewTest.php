@@ -149,6 +149,24 @@ final class PosterReviewTest extends WebTestCase
         ], poster_tag_state($poster));
     }
 
+    #[TestDox('Save a change at once: the tag the owner picked is kept, an untouched AI suggestion stays a suggestion')]
+    public function testSaveAChangeAtOnce(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        self::givenTag($poster, 'occasion.music', confirmed: false);
+        $film = self::tagId('occasion.film');
+
+        $answer = $this->post("/poster/$poster/confirm", ['csrf' => $csrf, 'family' => 'occasion',
+            'tags[0]' => (string)$film, 'keep[0]' => (string)self::tagId('occasion.music')]);
+
+        self::assertSame(200, $answer->status);
+        self::assertEquals([
+            self::tagId('occasion.music') => ['source' => 'ai', 'confirmed' => false],
+            $film => ['source' => 'owner', 'confirmed' => true],
+        ], poster_tag_state($poster));
+    }
+
     #[TestDox('Confirm a category of a poster in the Inbox: it stays in the Inbox')]
     public function testConfirmKeepsPosterInInbox(): void
     {

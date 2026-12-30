@@ -87,6 +87,36 @@ final class ReviewStepsTest extends BrowserTestCase
         self::assertFalse(poster_tag_state($poster)[self::tagId('occasion.music')]['confirmed'], 'a category only passed over stays open');
     }
 
+    #[TestDox('Leaving without Next: a tapped tag and a typed text are already saved, untouched suggestions stay open')]
+    public function testChangesAreSavedAtOnce(): void
+    {
+        $poster = $this->givenPosterToReview();
+        $film = self::tagId('occasion.film');
+        $this->visit("/poster/$poster");
+
+        $this->click('.where .mode'); // all categories on one page, so that no step is left
+        $this->click('input[name="tags[]"][value="' . $film . '"]');
+        $this->type('[name=title]', 'Nacht');
+        $this->waitUntil(static fn(): bool => find_poster($poster)['title'] === 'Nacht'
+            && (poster_tag_state($poster)[$film]['confirmed'] ?? false), 'The changes were not saved without Next');
+
+        $this->visit("/poster/$poster");
+        self::assertTrue($this->script("return document.querySelector('input[value=\"$film\"]').checked;"));
+        self::assertFalse(poster_tag_state($poster)[self::tagId('occasion.music')]['confirmed'], 'the AI suggestion beside it was not looked at');
+        self::assertStringNotContainsString('✓', $this->script("return document.querySelector('.where select').options[0].textContent;"), 'the tick only comes with Next');
+    }
+
+    private function waitUntil(callable $check, string $message): void
+    {
+        for ($i = 0; $i < 50; $i++) {
+            if ($check()) {
+                return;
+            }
+            usleep(100_000);
+        }
+        self::fail($message);
+    }
+
     #[TestDox('Saving a step fails: no tick, a message names the step, and it goes away once saving works')]
     public function testSavingFails(): void
     {

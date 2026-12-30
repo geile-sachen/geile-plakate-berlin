@@ -82,54 +82,96 @@
     problem.hidden = problems.size === 0;
   }
 
-  /** Saves what one step holds. Its tick appears once that worked. If it fails, "Done" still sends everything. */
-  function saveStep(index) {
+  /**
+   * Saves what one step holds. With "next" ($confirm) its tick appears once that worked, and the AI
+   * suggestions it shows count as looked at. Otherwise (a change saved at once) untouched suggestions
+   * stay open. If saving fails, a message says so, and "Done" still sends everything.
+   */
+  function saveStep(index, confirm, keepalive) {
     const step = steps[index];
     const data = new FormData();
     data.append('csrf', form.elements.csrf.value);
     data.append('ai_run', form.elements.ai_run.value);
     if (step.dataset.family) data.append('family', step.dataset.family);
     step.querySelectorAll('input, textarea').forEach(function (field) {
-      if (field.name && (field.type !== 'checkbox' || field.checked)) data.append(field.name, field.value);
+      if (!field.name) return;
+      if (!confirm && field.closest('.chip.ai') && field.name === 'tags[]') {
+        data.append('keep[]', field.value);
+      } else if (field.type !== 'checkbox' || field.checked) {
+        data.append(field.name, field.value);
+      }
     });
-    changed.delete(index);
+    if (confirm) changed.delete(index);
+    unsaved.delete(index);
     saving = saving.then(function () {
-      return fetch(form.dataset.confirm, { method: 'POST', body: data });
+      return fetch(form.dataset.confirm, { method: 'POST', body: data, keepalive: Boolean(keepalive) });
     }).then(function (answer) {
       // A redirect leads to the sign-in page.
       return answer.redirected ? { ok: false } : answer.json();
     }).catch(function () { return { ok: false }; }).then(function (result) {
-      jump.options[index].textContent = (result.ok ? '✓ ' : '') + step.dataset.name;
+      if (confirm) jump.options[index].textContent = (result.ok ? '✓ ' : '') + step.dataset.name;
       if (result.ok) {
         problems.delete(index);
       } else {
-        changed.add(index);
+        if (confirm) changed.add(index);
+        unsaved.add(index);
         problems.set(index, result.error || form.dataset.notSaved.replace('{name}', step.dataset.name));
       }
       showProblems();
-      if (!result.ok || !step.dataset.family) return;
-      step.querySelectorAll('.chip.ai').forEach(function (chip) {
-        chip.classList.remove('ai');
-        chip.querySelector('i').remove();
-      });
+      if (!result.ok || !confirm || !step.dataset.family) return;
+      step.querySelectorAll('.chip.ai').forEach(ownChip);
     });
   }
 
-  /** Leaving a step by another way than "next" saves it too if something was changed there. */
+  /** A suggestion the owner has tapped, or confirmed with "next", is theirs. */
+  function ownChip(chip) {
+    chip.classList.remove('ai');
+    const mark = chip.querySelector('i');
+    if (mark) mark.remove();
+  }
+
+  // ---- Every change is saved at once, so that nothing is lost by leaving the page ----
+  const unsaved = new Set(); // steps with changes that are not saved at all yet
+  const timers = new Map();
+  function saveSoon(index, wait) {
+    unsaved.add(index);
+    clearTimeout(timers.get(index));
+    timers.set(index, setTimeout(function () { timers.delete(index); saveStep(index, false); }, wait));
+  }
+  function saveNow() {
+    timers.forEach(function (timer) { clearTimeout(timer); });
+    timers.clear();
+    unsaved.forEach(function (index) { saveStep(index, false, true); });
+  }
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
+  // The finished form takes over from here.
+  form.addEventListener('submit', function () {
+    timers.forEach(function (timer) { clearTimeout(timer); });
+    timers.clear();
+    unsaved.clear();
+  });
+
+  /** Leaving a step by another way than "next" confirms it too if something was changed there. */
   function leaveTo(to) {
-    if (changed.has(current)) saveStep(current);
+    if (changed.has(current)) saveStep(current, true);
     go(to);
   }
 
   steps.forEach(function (step, i) { jump.add(new Option(step.dataset.name, String(i))); });
   jump.addEventListener('change', function () { leaveTo(Number(jump.value)); });
   back.addEventListener('click', function () { leaveTo(current - 1); });
-  next.addEventListener('click', function () { saveStep(current); go(current + 1); });
+  next.addEventListener('click', function () { saveStep(current, true); go(current + 1); });
   mode.addEventListener('click', function () { single = !single; go(current); });
   form.addEventListener('change', showRule);
   form.addEventListener('input', function (event) {
     const index = steps.indexOf(event.target.closest('section'));
-    if (index >= 0) changed.add(index);
+    if (index < 0) return;
+    changed.add(index);
+    const chip = event.target.closest('.chip.ai');
+    if (chip && event.target.name === 'tags[]') ownChip(chip);
+    // A tap is saved right away, typing once it pauses.
+    saveSoon(index, event.target.type === 'checkbox' ? 0 : 800);
   });
   current = firstOpen();
   where.hidden = false;
