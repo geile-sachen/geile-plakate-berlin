@@ -10,5 +10,5 @@
 ## 2. Manual checks
 
 - [x] 2.1 Claude: every page in light and dark, on phone and computer size
-- [ ] 2.2 Owner: look at the overview and the daily pages on the phone, and say what should change
-- [ ] 2.3 Owner: pull down to refresh in the app on the iPhone's home screen
+- [x] 2.2 Owner: look at the overview and the daily pages on the phone, and say what should change (owner checked it on 2026-12-30; page layouts to be revisited later)
+- [x] 2.3 Owner: pull down to refresh in the app on the iPhone's home screen (owner checked it on 2026-12-30)
