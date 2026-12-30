@@ -185,7 +185,8 @@ function page_poster(int $id, bool $edit = false): void
     };
     $o .= '<section data-name="' . e(t('texts')) . '"><fieldset><legend>' . e(t('texts')) . '</legend><div class="stack">';
     foreach (['title', 'dates', 'venue', 'languages'] as $field) {
-        $o .= '<label>' . e(t('field_' . $field)) . '<input name="' . $field . '" value="' . e(poster_text_value($p, $ai, $field)) . '">' . $aiVersion($field) . '</label>';
+        $o .= '<label>' . e(t('field_' . $field)) . '<input name="' . $field . '" value="' . e(poster_text_value($p, $ai, $field)) . '">' . $aiVersion($field)
+            . ($field === 'title' ? '<small class="meta">' . e(t('field_title_hint')) . '</small>' : '') . '</label>';
     }
     foreach (['poster_text', 'alt_text'] as $field) {
         $o .= '<label>' . e(t('field_' . $field)) . '<textarea name="' . $field . '" rows="' . ($field === 'poster_text' ? 6 : 3) . '">'

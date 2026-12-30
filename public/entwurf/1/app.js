@@ -22,7 +22,10 @@
   var inhalt = $('#inhalt');
   var ansichtZuletzt = 'grid';
 
-  function serieHinweis(p) { return p.motive.length > 1 ? '<span class="serie-hinweis"> · ' + t('serie') + ', ' + p.motive.length + ' ' + t('motive') + '</span>' : ''; }
+  // A series is marked by an icon on its image (Material Symbols "filter_none"), not by text (etarak-36, 2026-12-30)
+  function serieHinweis() { return ''; }
+  function serieIcon(p) { return p.motive.length > 1 ? '<span class="serie-icon" role="img" aria-label="' + t('serie') + ', ' + p.motive.length + ' ' + t('motive') + '"><svg aria-hidden="true" viewBox="0 -960 960 960"><path d="M260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Z"/></svg></span>' : ''; }
+  function bildSerie(p, i) { return '<span class="bild-rahmen">' + bild(p.bild, '', i) + serieIcon(p) + '</span>'; }
   function zeile(p) { return t('plakat') + ' ' + drei(p.nr) + ' – ' + p.titel + serieHinweis(p); }
   // Bilder laden erst, wenn sie in Sichtweite kommen, und blenden weich ein
   function bild(src, alt, i) {
@@ -31,17 +34,17 @@
 
   function feed() {
     return '<div class="karte-abstand" id="karte-abstand" hidden></div><div class="feed">' + P.map(function (p) {
-      return '<figure class="feed-eintrag"><a href="#plakat-' + p.nr + '">' + bild(p.bild, '', P.indexOf(p)) + '<figcaption class="feed-zeile">' + zeile(p) + '</figcaption></a></figure>';
+      return '<figure class="feed-eintrag"><a href="#plakat-' + p.nr + '">' + bildSerie(p, P.indexOf(p)) + '<figcaption class="feed-zeile">' + zeile(p) + '</figcaption></a></figure>';
     }).join('') + '</div>';
   }
   function grid() {
     return '<div class="karte-abstand" id="karte-abstand" hidden></div><div class="grid">' + P.map(function (p) {
-      return '<a href="#plakat-' + p.nr + '">' + bild(p.bild, '', P.indexOf(p)) + '<div class="feed-zeile">' + drei(p.nr) + ' – ' + p.titel + serieHinweis(p) + '</div></a>';
+      return '<a href="#plakat-' + p.nr + '">' + bildSerie(p, P.indexOf(p)) + '<div class="feed-zeile">' + drei(p.nr) + ' – ' + p.titel + serieHinweis(p) + '</div></a>';
     }).join('') + '</div>';
   }
   function liste() {
     return '<div class="liste">' + P.map(function (p) {
-      return '<a href="#plakat-' + p.nr + '" data-bild="' + p.bild + '"><span class="nr">' + drei(p.nr) + '</span> – ' + p.titel + '</a>';
+      return '<a href="#plakat-' + p.nr + '" data-bild="' + p.bild + '"><span class="nr">' + drei(p.nr) + ' –</span><span class="name">' + p.titel + '</span></a>';
     }).join('') + '</div>';
   }
   function plakat(nr, motiv) {
@@ -230,26 +233,37 @@
     $('#karte-abstand').hidden = false;
     $('#karte-abstand').style.height = '60svh';
     karte.hidden = false; laeuft = true; document.body.classList.add('karte-laeuft');
-    woerter.forEach(function (w) { w.style.transform = ''; });
+    flugMass = null; stand = null;
     flug();
+  }
+  // Start and end of each word are measured once (both are fixed on screen); while scrolling
+  // only the transform changes, so no layout runs per frame (it made the card lag)
+  var flugMass = null, stand = null;
+  function vermessen() {
+    woerter.forEach(function (w) { w.style.transform = ''; });
+    flugMass = woerter.map(function (w) {
+      var ziel = document.getElementById(w.dataset.ziel), a = w.getBoundingClientRect(), z = ziel.getBoundingClientRect();
+      var s = parseFloat(getComputedStyle(ziel).fontSize) / parseFloat(getComputedStyle(w).fontSize);
+      return { dx: z.left - a.left, dy: z.top - a.top + (z.height - a.height * s) / 2, s: s };
+    });
   }
   function flug() {
     if (!laeuft) return;
+    if (!flugMass) vermessen();
     var weg = innerHeight * 0.6;
     var p = Math.min(1, Math.max(0, scrollY / weg));
     var e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // weich rein und raus
-    woerter.forEach(function (w) {
-      w.style.transform = '';
-      var a = w.getBoundingClientRect(), z = document.getElementById(w.dataset.ziel).getBoundingClientRect();
-      var s = parseFloat(getComputedStyle(document.getElementById(w.dataset.ziel)).fontSize) / parseFloat(getComputedStyle(w).fontSize);
-      var dx = (z.left - a.left) * e, dy = (z.top - a.top + (z.height - a.height * s) / 2) * e, sk = 1 + (s - 1) * e;
-      w.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sk + ')';
+    woerter.forEach(function (w, i) {
+      var m = flugMass[i];
+      w.style.transform = 'translate(' + m.dx * e + 'px,' + m.dy * e + 'px) scale(' + (1 + (m.s - 1) * e) + ')';
     });
-    var deck = 1 - Math.max(0, (e - .4) / .6);
-    karte.style.setProperty('--deck', deck);
+    karte.style.setProperty('--deck', 1 - Math.max(0, (e - .4) / .6));
     var fertig = p >= 1;
-    document.body.classList.toggle('karte-laeuft', !fertig);
-    karte.style.visibility = fertig ? 'hidden' : '';
+    if (fertig !== stand) {
+      stand = fertig;
+      document.body.classList.toggle('karte-laeuft', !fertig);
+      karte.style.visibility = fertig ? 'hidden' : '';
+    }
   }
   // Schriftgrößen ausmessen: Karte so groß, dass das längste Wort die Karte füllt;
   // Titel oben höchstens 51 px, am Handy so klein, dass er neben dem Anzeige-Icon in eine Zeile passt
@@ -261,10 +275,13 @@
     var tb = t.scrollWidth; t.style.fontSize = alt;
     var platz = innerWidth <= 700 ? innerWidth - 2 * 20 : innerWidth - 2 * 20 - 2 * 140;
     document.documentElement.style.setProperty('--titel', Math.min(51, 100 * platz / tb) + 'px');
+    flugMass = null;
     flug();
   }
   document.fonts.ready.then(masse);
-  addEventListener('resize', masse);
+  // Phones change the height while scrolling (address bar); only a new width needs new sizes
+  var breiteZuletzt = innerWidth;
+  addEventListener('resize', function () { if (innerWidth !== breiteZuletzt) { breiteZuletzt = innerWidth; masse(); } });
   // Am Seitenende schiebt der Fuß (Impressum, Datenschutz) die festen Ecktexte nach oben
   // Nur die untere Zeile wird hochgeschoben, der Titel oben bleibt stehen
   var rahmen = [].slice.call(document.querySelectorAll('.unten-links, .unten-rechts, .unten-rechts-handy, .einsenden')), fuss = $('.fuss'), pille = $('.einsenden');
@@ -273,9 +290,13 @@
     rahmen.forEach(function (r) { r.style.translate = y ? '0 ' + (-y) + 'px' : ''; });
     menue.style.translate = (y && innerWidth <= 700) ? '0 ' + (-y) + 'px' : '';
   }
-  addEventListener('scroll', function () { requestAnimationFrame(function () { flug(); schieben(); }); }, { passive: true });
+  var geplant = false;
+  addEventListener('scroll', function () {
+    if (geplant) return;
+    geplant = true;
+    requestAnimationFrame(function () { geplant = false; schieben(); flug(); }); // read first, then write
+  }, { passive: true });
   addEventListener('resize', schieben);
-  addEventListener('resize', function () { requestAnimationFrame(flug); });
   addEventListener('hashchange', zeigen);
 
   $('#jahr').textContent = new Date().getFullYear();   // immer das aktuelle Jahr
