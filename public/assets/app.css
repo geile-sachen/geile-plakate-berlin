@@ -2,6 +2,9 @@
 /* The private app. Every colour, font size, distance and corner comes from the
    base values below; tests/Unit/DesignValuesTest.php checks that. The page
    /design shows all building blocks. */
+/* Nimbus Sans by URW, GNU AGPL 3.0 (vendor/nimbus-sans-LICENSE.txt), the typeface of the website too. */
+@font-face { font-family: "Nimbus Sans"; src: url("vendor/nimbus-sans-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nimbus Sans"; src: url("vendor/nimbus-sans-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 :root {
   color-scheme: light dark;
   --ink: #111; --paper: #fff; --soft: #f2f2f1; --line: #dededc; --field: #878784; --muted: #666;
@@ -13,6 +16,7 @@
   --corner: 8px; --corner-image: 4px; --corner-round: 999px;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23808080' stroke-width='1.5'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
   --control: 48px; --control-small: 44px;
+  --font: "Nimbus Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -24,7 +28,7 @@
 /* ---- Page ---- */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; font: var(--text)/1.5 system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--paper); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: var(--text)/1.5 var(--font); color: var(--ink); background: var(--paper); -webkit-text-size-adjust: 100%; }
 main { max-width: 40rem; margin: 0 auto; padding: var(--s4) var(--s4) var(--s6); }
 main:has(> .grid, > form > .grid) { max-width: 64rem; }
 h1 { font-size: var(--text-title); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin: 0 0 var(--s3); overflow-wrap: break-word; }

@@ -27,6 +27,21 @@ final class DesignValuesTest extends TestCase
         return $found;
     }
 
+    #[TestDox('Typeface: the app is set in Nimbus Sans, regular and bold, from its own files')]
+    public function testTypeface(): void
+    {
+        $root = dirname(__DIR__, 2) . '/public/assets/';
+        $css = (string)file_get_contents($root . 'app.css');
+        self::assertMatchesRegularExpression('~--font: "Nimbus Sans",~', $css);
+        foreach (['regular' => 400, 'bold' => 700] as $file => $weight) {
+            self::assertMatchesRegularExpression('~@font-face \{ font-family: "Nimbus Sans"; src: url\("vendor/nimbus-sans-' . $file . '\.woff2"\) format\("woff2"\); font-weight: ' . $weight . ';~', $css);
+            self::assertFileExists($root . 'vendor/nimbus-sans-' . $file . '.woff2');
+        }
+        $own = array_filter(self::declarations(), static fn($d) => in_array($d[0], ['font', 'font-family'], true)
+            && !str_contains($d[1], 'var(--font)') && !str_contains($d[1], 'inherit') && !str_contains($d[1], 'Nimbus Sans'));
+        self::assertSame([], array_values($own));
+    }
+
     #[TestDox('A colour outside the base values: the test names it')]
     public function testColours(): void
     {
