@@ -6,13 +6,21 @@
 set xfer:use-temp-file true
 set xfer:temp-file-name .in.*
 
-# 1. Upload what is missing or has another size, then all files that changed
+# 1. Migrations and seed data first. The next request applies them (update_app()),
+#    so the database is ready before the new code that needs it arrives. The old
+#    code meanwhile runs on the new database: a migration therefore only adds, and
+#    a column or table goes in a later deploy, once no code uses it any more.
+mirror --reverse --overwrite --ignore-time --verbose --no-perms build/migrations/ ./migrations/
+mirror --reverse --overwrite --ignore-time --verbose --no-perms build/data/ ./data/
+source changed-first.lftp
+
+# 2. Upload what is missing or has another size, then all files that changed
 #    according to git (made by tools/changed-files.sh), and the configuration.
 mirror --reverse --overwrite --ignore-time --verbose --no-perms --parallel=2 --exclude "^(REVISION|VERSION)$" build/ ./
 source changed.lftp
 put build/config/config.php -o config/config.php
 
-# 2. Remove files that are no longer in the project, only inside these five code
+# 3. Remove files that are no longer in the project, only inside these five code
 #    folders. config/, var/ (photos, logs) and everything else on the server are
 #    never touched. Hidden files such as .well-known/ (certificates) and
 #    .user.ini (PHP settings) belong to the hosting and stay.
@@ -22,7 +30,7 @@ mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclu
 mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/migrations/ ./migrations/
 mirror --reverse --overwrite --delete --ignore-time --verbose --no-perms --exclude "(^|/)[.]" build/data/ ./data/
 
-# 3. Last: the version that the app shows, and the revision. They say that the
+# 4. Last: the version that the app shows, and the revision. They say that the
 #    deploy is complete.
 put build/VERSION -o VERSION
 put build/REVISION -o REVISION

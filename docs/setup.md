@@ -64,8 +64,9 @@ Without `STORAGE_DIR` the app uses `var/storage` inside the app folder, which is
 
 ## How updates reach the database
 
-New database changes are numbered files in `migrations/`. After a deploy, the first page request
-applies the missing ones and records them, so no manual step is needed.
+New database changes are numbered files in `migrations/`. A deploy uploads them before the code,
+and the first page request after that applies the missing ones and records them, so no manual step
+is needed and no page meets a database that is not ready yet.
 
 ## 4. Create your account
 

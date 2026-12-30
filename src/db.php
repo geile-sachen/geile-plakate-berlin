@@ -46,13 +46,13 @@ function migration_files(): array
 
 /**
  * Brings the database up to date after a deploy: migrations, vocabulary and
- * places. A marker file remembers the deployed version, so normal requests
- * skip this. The cron job always checks ($force), which also covers a
+ * places. A marker file remembers the state of those files, so normal
+ * requests skip this. The cron job always checks ($force), which also covers a
  * database that was restored from a backup.
  */
 function update_app(bool $force = false): void
 {
-    $version = app_version();
+    $version = update_key();
     $marker = var_dir() . '/updated-to';
     if (!$force && is_file($marker) && trim((string)file_get_contents($marker)) === $version) {
         return;
@@ -72,15 +72,16 @@ function update_app(bool $force = false): void
     @file_put_contents($marker, $version, LOCK_EX);
 }
 
-/** The deployed revision, or without a deploy the age of the files that update_app() loads. */
-function app_version(): string
+/**
+ * Changes as soon as a migration or a seed file changes. Not the revision: a deploy uploads that
+ * last, and the migrations first, so that the next request brings the database up to date before
+ * the new code that needs it arrives (tools/deploy.lftp).
+ */
+function update_key(): string
 {
-    $file = APP_ROOT . '/REVISION';
-    if (is_file($file)) {
-        return trim((string)file_get_contents($file));
-    }
+    clearstatcache();
     $files = [...array_values(migration_files()), APP_ROOT . VOCAB_SEED, APP_ROOT . PLACES_FILE];
-    return 'dev-' . md5(implode('|', array_map(static fn($f) => $f . '@' . (int)@filemtime($f), $files)));
+    return md5(implode('|', array_map(static fn($f) => basename($f) . '@' . (int)@filemtime($f) . ':' . (int)@filesize($f), $files)));
 }
 
 /**
