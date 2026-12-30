@@ -127,13 +127,13 @@ function draft_texts(): array
     ];
     $repo = '<a target="_blank" rel="noopener" href="https://github.com/geile-sachen/geile-plakate-berlin">github.com/geile-sachen/geile-plakate-berlin</a>';
     $credits = [
-        'de' => '<p><strong>Schriften, Daten, Code</strong><br>'
-            . 'Schriften: Nimbus Sans von URW++, Lizenz AGPL-3.0 mit Font-Ausnahme. GeilePlakate Sans, abgeleitet aus Nimbus Sans, gleiche Lizenz.<br>'
-            . 'Kieze und Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, Stand 01.01.2021), Lizenz CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, Lizenz dl-de/zero-2-0.<br>'
+        'de' => '<p><strong>Schriften, Daten, Code</strong></p><p>'
+            . 'Schriften: Nimbus Sans von URW++, Lizenz AGPL-3.0 mit Font-Ausnahme. GeilePlakate Sans, abgeleitet aus Nimbus Sans, gleiche Lizenz.</p><p>'
+            . 'Kieze und Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, Stand 01.01.2021), Lizenz CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, Lizenz dl-de/zero-2-0.</p><p>'
             . 'Code: Die Seite ist freie Software unter der AGPL-3.0. Quellcode und Schriften: ' . $repo . '</p>',
-        'en' => '<p><strong>Typefaces, data, code</strong><br>'
-            . 'Typefaces: Nimbus Sans by URW++, licensed AGPL-3.0 with font exception. GeilePlakate Sans, derived from Nimbus Sans, same license.<br>'
-            . 'Kieze and Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, as of January 1, 2021), license CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, license dl-de/zero-2-0.<br>'
+        'en' => '<p><strong>Typefaces, data, code</strong></p><p>'
+            . 'Typefaces: Nimbus Sans by URW++, licensed AGPL-3.0 with font exception. GeilePlakate Sans, derived from Nimbus Sans, same license.</p><p>'
+            . 'Kieze and Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, as of January 1, 2021), license CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, license dl-de/zero-2-0.</p><p>'
             . 'Code: This site is free software under the AGPL-3.0. Source code and fonts: ' . $repo . '</p>',
     ];
     foreach (['impressum' => 'imprint', 'datenschutz' => 'privacy'] as $key => $setting) {
