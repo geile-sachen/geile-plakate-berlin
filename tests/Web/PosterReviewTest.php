@@ -11,6 +11,15 @@ use PHPUnit\Framework\Attributes\TestDox;
 /** Spec: poster-tagging, the review page */
 final class PosterReviewTest extends WebTestCase
 {
+    #[TestDox('Title field: a hint says to write the title in normal case, not in capitals')]
+    public function testTitleHint(): void
+    {
+        $this->signedInOwner();
+        $poster = self::givenPoster();
+
+        self::assertMatchesRegularExpression('~<input name="title"[^>]*>(<small[^>]*>[^<]*(<button[^<]*</button>)?</small>)?<small class="meta">Kein Uppercase:[^<]*NACHT UND NEBEL[^<]*</small></label>~u', $this->get("/poster/$poster/edit")->body);
+    }
+
     #[TestDox('Unknown Kiez: the rest is saved and the poster stays open')]
     public function testUnknownKiez(): void
     {

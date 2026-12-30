@@ -13,3 +13,7 @@ schrift/GeilePlakateSans-1004.woff2
 papier-falten.jpg, papier-schaeden.jpg
   Photos of paper, CC0 1.0 (public domain dedication); cropped and evened out
   for the title card.
+
+Icons (view menu, series mark)
+  Material Symbols by Google, from https://github.com/google/material-design-icons
+  (npm @material-symbols/svg-400), Apache License 2.0. Paths inlined in the pages.

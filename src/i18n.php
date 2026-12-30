@@ -134,6 +134,7 @@ function t(string $key, array $vars = []): string
         'enlarge' => ['Plakat groß zeigen', 'Show poster full screen'],
         'close' => ['Schließen', 'Close'],
         'field_title' => ['Titel', 'Title'],
+        'field_title_hint' => ['Kein Uppercase: den Titel normal schreiben, also „Nacht und Nebel“ statt „NACHT UND NEBEL“, auch wenn er auf dem Plakat in Großbuchstaben steht.', 'No uppercase: write the title in normal case, so “Night and Fog” rather than “NIGHT AND FOG”, even if the poster sets it in capitals.'],
         'field_dates' => ['Daten', 'Dates'],
         'field_venue' => ['Ort auf dem Plakat', 'Venue'],
         'field_languages' => ['Sprachen', 'Languages'],

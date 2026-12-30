@@ -98,6 +98,8 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
    Kein text-box-Trimmen: mittig auf die Versalhöhe wirkte zu hoch. */
 .knopf, .knopf > button, .diashow button { padding-top: .26em; }
 .knopf.sprache { padding-top: 0; }
+/* an icon ignores the padding that sets the text on its line */
+.knopf > svg { margin-top: -.26em; }
 /* größere Tippfläche, unsichtbar */
 .knopf::before, .diashow button::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tippflaeche)); height: max(100%, var(--tippflaeche)); translate: -50% -50%; }
 @media (hover: hover) {
@@ -156,20 +158,26 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
   font-size: var(--s-4); line-height: 1; display: grid; place-items: center; color: var(--text); transition: background-color var(--t-farbe); }
 @media (hover: hover) { .modal-zu:hover { background: var(--toenung); } }
 .modal .text { max-width: none; margin: 0; padding: 0; }
-.modal .text-ueber, .modal .text-impressum, .modal .text-datenschutz { font-size: var(--s-lese); line-height: var(--zeile-lese); }
+.modal .text-ueber, .modal .text-impressum, .modal .text-datenschutz, .modal .text-beta { font-size: var(--s-lese); line-height: var(--zeile-lese); }
 body.modal-offen { overflow: hidden; }
 @media (max-width: 700px) { .modal { padding: var(--a-4) var(--a-4) var(--a-1); max-height: 86vh; } .modal-huelle { padding: var(--a-3); } }
 
 /* Textseiten */
 .text { max-width: 34em; overflow-wrap: anywhere; }
 .text h1 { font-size: inherit; font-weight: inherit; margin: 0 0 1.2em; }
+.text-impressum h1, .text-datenschutz h1 { font-weight: 700; }
 .text p { margin: 0 0 1.2em; }
-.text-ueber, .text-impressum, .text-datenschutz { max-width: 30em; font-size: var(--s-lese); line-height: var(--zeile-lese); }
+.text-ueber, .text-impressum, .text-datenschutz, .text-beta { max-width: 30em; font-size: var(--s-lese); line-height: var(--zeile-lese); }
 .text-kopf { font-size: var(--s-2); margin-bottom: 1.2em; }
 
 /* Liste */
 .liste { font-family: var(--display); font-size: var(--s-liste); line-height: var(--zeile-liste); letter-spacing: .02em; }
-.liste a { display: block; }
+.liste a { display: grid; grid-template-columns: max-content 1fr; column-gap: .25em; }
+/* Series: icon in the top right corner of the image */
+.bild-rahmen { position: relative; display: block; max-width: 100%; }
+.serie-icon { position: absolute; top: var(--a-2); right: var(--a-2); width: 28px; height: 28px; color: #fff;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); pointer-events: none; }
+.serie-icon svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .liste .nr { font-variant-numeric: tabular-nums; }
 .vorschau { position: fixed; z-index: 50; width: 220px; pointer-events: none; transform: translate(var(--a-5), -50%); }
 

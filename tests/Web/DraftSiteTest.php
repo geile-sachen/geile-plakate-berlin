@@ -56,7 +56,11 @@ final class DraftSiteTest extends WebTestCase
             self::assertStringContainsString('data-t="einsenden" hidden>', $page->body);
             self::assertStringNotContainsString('<script>', $page->body);
             self::assertStringNotContainsStringIgnoringCase('pixelfed', $page->body);
-            self::assertStringNotContainsString('gpb-modus', (string)file_get_contents(dirname(__DIR__, 2) . "/public/entwurf/$n/app.js"));
+            $script = (string)file_get_contents(dirname(__DIR__, 2) . "/public/entwurf/$n/app.js");
+            self::assertStringNotContainsString('gpb-modus', $script);
+            self::assertStringContainsString('class="serie-icon" role="img" aria-label="', $script, 'a series is marked by an icon with a spoken label');
+            self::assertStringNotContainsString('class="serie-hinweis"', $script);
+            self::assertStringContainsString('<span class="name">', $script, 'the list has a column for the number and one for the name');
             self::assertStringNotContainsString('daten.js"></script><script src="../gemeinsam/daten.js', $page->body);
         }
         self::assertSame('/entwurf/1/', $this->get('/entwurf/1')->header('Location'));

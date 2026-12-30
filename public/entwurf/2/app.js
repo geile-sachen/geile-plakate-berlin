@@ -28,18 +28,21 @@
   var ansichtZuletzt = 'grid';
   var ohneTags = function (s) { return s.replace(/<[^>]+>/g, ''); };
 
-  function serieHinweis(p) { return p.motive.length > 1 ? '<span class="serie-hinweis"> · ' + t('serie') + ', ' + p.motive.length + ' ' + t('motive') + '</span>' : ''; }
+  // A series is marked by an icon on its image (Material Symbols "filter_none"), not by text (etarak-36, 2026-12-30)
+  function serieHinweis() { return ''; }
+  function serieIcon(p) { return p.motive.length > 1 ? '<span class="serie-icon" role="img" aria-label="' + t('serie') + ', ' + p.motive.length + ' ' + t('motive') + '"><svg aria-hidden="true" viewBox="0 -960 960 960"><path d="M260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Z"/></svg></span>' : ''; }
+  function bildSerie(p, i) { return '<span class="bild-rahmen">' + bild(p.bild, '', i) + serieIcon(p) + '</span>'; }
   function zeile(p) { return p.titel + ' <span class="auftrag">/ ' + auftrag(p) + '</span>' + serieHinweis(p); }
   function bild(src, alt, i) {
     return '<img src="' + src + '" alt="' + alt + '" width="1350" height="1800" decoding="async" ' + (i < 3 ? 'fetchpriority="high"' : 'loading="lazy"') + ' class="lade">';
   }
-  function eintrag(p, i) { return '<a href="#plakat-' + p.nr + '"><p class="zeile">' + zeile(p) + '</p>' + bild(p.bild, '', i) + '</a>'; }
+  function eintrag(p, i) { return '<a href="#plakat-' + p.nr + '"><p class="zeile">' + zeile(p) + '</p>' + bildSerie(p, i) + '</a>'; }
   var abstand = function () { return window.MIT_KARTE ? '<div class="karte-abstand" id="karte-abstand" hidden></div>' : ''; };
   function grid() { return abstand() + '<div class="grid">' + P.map(eintrag).join('') + '</div>'; }
   function feed() { return '<div class="feed">' + P.map(eintrag).join('') + '</div>'; }
   function liste() {
     return '<div class="liste">' + P.map(function (p) {
-      return '<a href="#plakat-' + p.nr + '" data-bild="' + p.bild + '"><span class="nr">' + drei(p.nr) + '</span> – ' + p.titel + '</a>';
+      return '<a href="#plakat-' + p.nr + '" data-bild="' + p.bild + '"><span class="nr">' + drei(p.nr) + ' –</span><span class="name">' + p.titel + '</span></a>';
     }).join('') + '</div>';
   }
   function plakat(nr, motiv) {
