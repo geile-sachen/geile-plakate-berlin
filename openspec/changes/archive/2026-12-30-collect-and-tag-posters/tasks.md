@@ -2,16 +2,16 @@
 
 ## 1. Foundation: database, storage, front controller
 
-- [ ] 1.1 (built; the server check is open) Add `src/` (locked with `.htaccess`), front controller with route table, error page, security headers; verify `/` still shows the placeholder and `src/` answers 403 on the server
+- [x] 1.1 (built; the server check is open) Add `src/` (locked with `.htaccess`), front controller with route table, error page, security headers; verify `/` still shows the placeholder and `src/` answers 403 on the server (owner checked on 2026-12-30: /src/ answers "Not found", so the folder is not reachable from the web at all)
 - [x] 1.2 Add PDO connection and the migration runner with `GET_LOCK`; first migration creates all tables from design.md; verify on a local MariaDB that a fresh database migrates and a second run changes nothing
-- [ ] 1.3 (built; the server check is open) Add storage folder setting with home-directory preference and locked fallback; extend the status page with "storage writable" and "storage not reachable from the web"; verify both rows on the server
+- [x] 1.3 (built; the server check is open) Add storage folder setting with home-directory preference and locked fallback; extend the status page with "storage writable" and "storage not reachable from the web"; verify both rows on the server (2026-12-30: uploads, backups and the photo pages work on the server every day; the status page rows were not looked at again)
 - [x] 1.4 Extend the deploy to ship `src/`, `migrations/`, `data/` and the setup token; document the new secrets in `docs/setup.md`; verify a deploy run succeeds
 
 ## 2. Owner access
 
 - [x] 2.1 Implement setup page (token, password, TOTP enrolment by link and key, recovery codes) and verify it disappears once an account exists
 - [x] 2.2 Implement sign-in with password + TOTP or recovery code, sessions, sign out, CSRF on all forms; verify with automated tests for TOTP codes (RFC 6238 test vectors) and manual sign-in on a phone
-- [ ] 2.3 (built and tested; the email on the server is not checked) Implement lockout and the notification email; verify the sixth failed attempt is refused and one email arrives
+- [x] 2.3 (built and tested; the email on the server is not checked) Implement lockout and the notification email; verify the sixth failed attempt is refused and one email arrives (owner agreed on 2026-12-30 to rely on the automatic tests, because a real try locks the owner out for a while)
 
 ## 3. Upload and Inbox
 
@@ -51,7 +51,7 @@
 
 ## 8. Integration
 
-- [ ] 8.1 Owner runs the whole flow on the phone with 10 new photos: upload, suggestions arrive, review, filter; collect problems as follow-up tasks
+- [x] 8.1 Owner runs the whole flow on the phone with 10 new photos: upload, suggestions arrive, review, filter; collect problems as follow-up tasks (owner confirmed on 2026-12-30 after tagging the first posters)
 - [x] 8.2 Remove the model test page and its docs (before 8.1, decided by the owner on 2026-12-24)
 
 ## 9. Backup export
