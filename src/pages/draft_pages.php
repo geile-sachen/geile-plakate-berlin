@@ -93,20 +93,81 @@ function draft_tip(string $path): ?string
     return preg_match('~href="([^"]+)"~', tip_link('de', $path, t('public_number', ['n' => ltrim($path, '/')])), $m) ? $m[1] : null;
 }
 
-/** Imprint and privacy from the settings, as HTML in both languages. */
+/**
+ * About and Beta as approved by etarak-36 (2026-12-30), imprint and privacy from the settings,
+ * as HTML in both languages. The imprint ends with the credits for typefaces, place data and code.
+ */
 function draft_texts(): array
 {
-    $texts = [];
+    $contact = trim(setting('contact_email'));
+    $mail = $contact === '' ? null : '<a href="mailto:' . e($contact) . '">' . e($contact) . '</a>';
+    $texts = [
+        'ueber' => [
+            'de' => '<h1>Über geileplakate.berlin – Plakate, die positiv auffallen.</h1>'
+                . '<p>Plakate leben gefährlich: an Hauswänden, Litfaßsäulen, Stromkästen, Bauzäunen und in Bartoiletten. Sie können überklebt, abgerissen, mitgenommen oder sonstwie verändert werden.</p>'
+                . '<p>Hier bleiben sie für alle Interessierten zur Ansicht erhalten.</p>'
+                . '<p>Wenn bekannt, werden Gestalter*innen genannt. Fehlt ein Name, stimmt etwas nicht oder willst du dein Plakat hier nicht sehen? '
+                . ($mail === null ? 'Schreib mir' : 'Schreib an ' . $mail) . ', dann ergänze, korrigiere oder entferne ich es.</p>'
+                . '<p>geileplakate.berlin ist ein privates Projekt, nicht kommerziell und ohne Werbung. Die Inhalte der Plakate mache ich mir nicht zu eigen.</p>'
+                . '<p>Grüße gehen raus an <a href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen.</p>',
+            'en' => '<h1>About geileplakate.berlin – posters that stand out, in a good way.</h1>'
+                . '<p>Posters live dangerously: on house walls, advertising pillars, utility boxes, construction fences and in bar toilets. They get pasted over, torn down, taken home or changed in some other way.</p>'
+                . '<p>Here they stay on view for anyone interested.</p>'
+                . '<p>Designers are credited where known. Is a name missing, is something wrong, or would you rather not see your poster here? '
+                . ($mail === null ? 'Write to me' : 'Write to ' . $mail) . ' and I will add, fix or remove it.</p>'
+                . '<p>geileplakate.berlin is a private project, non-commercial and ad-free. Showing a poster does not mean I endorse what it says.</p>'
+                . '<p>Shout-out to <a href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Thanks for the geile underground car park entrances and a splendid name.</p>',
+        ],
+        'beta' => [
+            'de' => '<h1>Beta</h1><p>geileplakate.berlin ist noch im Aufbau.</p><p>Etwas klemmt oder fällt dir auf? '
+                . ($mail === null ? 'Schreib mir.' : 'Schreib an ' . $mail . '.') . '</p>',
+            'en' => '<h1>Beta</h1><p>geileplakate.berlin is still being built.</p><p>Something broken or odd? '
+                . ($mail === null ? 'Write to me.' : 'Write to ' . $mail . '.') . '</p>',
+        ],
+    ];
+    $repo = '<a href="https://github.com/geile-sachen/geile-plakate-berlin">github.com/geile-sachen/geile-plakate-berlin</a>';
+    $credits = [
+        'de' => '<p><strong>Schriften, Daten, Code</strong><br>'
+            . 'Schriften: Nimbus Sans von URW++, Lizenz AGPL-3.0 mit Font-Ausnahme. GeilePlakate Sans, abgeleitet aus Nimbus Sans, gleiche Lizenz.<br>'
+            . 'Kieze und Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, Stand 01.01.2021), Lizenz CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, Lizenz dl-de/zero-2-0.<br>'
+            . 'Code: Die Seite ist freie Software unter der AGPL-3.0. Quellcode und Schriften: ' . $repo . '</p>',
+        'en' => '<p><strong>Typefaces, data, code</strong><br>'
+            . 'Typefaces: Nimbus Sans by URW++, licensed AGPL-3.0 with font exception. GeilePlakate Sans, derived from Nimbus Sans, same license.<br>'
+            . 'Kieze and Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, as of January 1, 2021), license CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, license dl-de/zero-2-0.<br>'
+            . 'Code: This site is free software under the AGPL-3.0. Source code and fonts: ' . $repo . '</p>',
+    ];
     foreach (['impressum' => 'imprint', 'datenschutz' => 'privacy'] as $key => $setting) {
         foreach (['de', 'en'] as $lang) {
             set_page_language($lang);
-            $paragraphs = '';
-            foreach (preg_split('~\n\s*\n~', trim(setting($setting . '_' . $lang))) ?: [] as $paragraph) {
-                $paragraphs .= trim($paragraph) === '' ? '' : '<p>' . nl2br(e(trim($paragraph)), false) . '</p>';
-            }
-            $texts[$key][$lang] = '<h1>' . e(t('site_' . $setting)) . '</h1>' . $paragraphs;
+            $title = t('site_' . $setting);
+            $texts[$key][$lang] = '<h1>' . e($title) . '</h1>' . draft_paragraphs(setting($setting . '_' . $lang), $title)
+                . ($key === 'impressum' ? $credits[$lang] : '');
         }
     }
     set_page_language('de');
     return $texts;
+}
+
+/**
+ * Plain settings text as paragraphs. A blank line starts a paragraph, a line break stays one.
+ * The first line of a paragraph with more lines is a subheading when it is short and ends
+ * without punctuation ("Wer verantwortlich ist"). A first paragraph that only repeats the page
+ * title is left out, because the page already shows it.
+ */
+function draft_paragraphs(string $text, string $title): string
+{
+    $html = '';
+    foreach (preg_split('~\R\s*\R~u', trim($text)) ?: [] as $i => $paragraph) {
+        $lines = array_values(array_filter(array_map('trim', preg_split('~\R~u', trim($paragraph)) ?: []), fn ($l) => $l !== ''));
+        if ($lines === [] || ($i === 0 && count($lines) === 1 && mb_strtolower($lines[0]) === mb_strtolower($title))) {
+            continue;
+        }
+        $heading = count($lines) > 1 && mb_strlen($lines[0]) <= 60 && !preg_match('~[.,:;!?]$~u', $lines[0]);
+        $lines = array_map('e', $lines);
+        if ($heading) {
+            $lines[0] = '<strong>' . $lines[0] . '</strong>';
+        }
+        $html .= '<p>' . implode('<br>', $lines) . '</p>';
+    }
+    return $html;
 }
