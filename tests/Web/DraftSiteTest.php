@@ -87,7 +87,7 @@ final class DraftSiteTest extends WebTestCase
         self::assertNull($entries[0]['gestaltung']);
         self::assertSame(['de', 'en'], array_keys($entries[0]['tags']));
         self::assertSame(['de', 'en'], array_keys($entries[0]['datum']));
-        self::assertStringStartsWith('<h1>Impressum</h1><p>Anschrift</p><p>Zweiter Absatz</p><p><strong>Schriften', $texts['impressum']['de']);
+        self::assertStringStartsWith('<h1>Impressum</h1><p>Anschrift</p><p>Zweiter Absatz</p><p><strong>Schriften</strong><br>Nimbus Sans', $texts['impressum']['de']);
         self::assertSame('<h1>Privacy</h1><p>Text</p>', $texts['datenschutz']['en']);
         self::assertStringNotContainsString('<b>', $script->body);
     }
@@ -127,7 +127,10 @@ final class DraftSiteTest extends WebTestCase
 
         self::assertStringStartsWith('<h1>Impressum</h1><p><strong>Max &lt;Muster&gt;</strong><br>Straße 1</p><p>E-Mail: <a href="mailto:hinweis@example.org">hinweis@example.org</a></p>', $texts['impressum']['de']);
         self::assertSame(1, substr_count($texts['impressum']['de'], '<h1>'));
-        self::assertStringContainsString('<strong>Schriften, Daten, Code</strong>', $texts['impressum']['de']);
+        foreach (['Schriften', 'Daten', 'Code'] as $heading) {
+            self::assertStringContainsString("<p><strong>$heading</strong><br>", $texts['impressum']['de']);
+        }
+        self::assertStringContainsString('<p><strong>Typefaces</strong><br>', $texts['impressum']['en']);
         self::assertStringContainsString('GeilePlakate Sans', $texts['impressum']['de']);
         self::assertStringContainsString('CC BY 3.0 DE', $texts['impressum']['en']);
         self::assertStringContainsString('<a target="_blank" rel="noopener" href="https://github.com/geile-sachen/geile-plakate-berlin">', $texts['impressum']['en']);
