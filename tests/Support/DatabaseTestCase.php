@@ -100,8 +100,7 @@ abstract class DatabaseTestCase extends TestCase
         return (int)db()->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
     }
 
-    /** A poster without image files; pass columns to override the defaults. */
-    /** A poster; with 'public_no' it is the only poster of an entry with that number. */
+    /** A poster without image files; pass columns to override the defaults. With 'public_no' it is the only poster of an entry with that number. */
     protected static function givenPoster(array $columns = []): int
     {
         $now = gmdate('Y-m-d H:i:s');

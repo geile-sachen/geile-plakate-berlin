@@ -2,9 +2,9 @@
 //
 // Pull down to refresh, for the app opened from the iPhone's home screen
 // (spec: admin-interface). Safari and Android have this gesture themselves.
-// It stays off while something could get lost: with changes in a form, while
-// a picture or the menu is open, and on the upload page (upload.js may hold
-// photos there that are not stored yet).
+// It stays off while something could get lost: with changes in a form that
+// does not save them itself, while a picture or the menu is open, and on the
+// upload page (upload.js may hold photos there that are not stored yet).
 'use strict';
 (function () {
   if (navigator.standalone !== true || document.getElementById('upload')) return;
@@ -14,7 +14,8 @@
   let from = null;     // where the finger touched, or null when this is not a pull
   let far = false;
   let changed = false;
-  document.addEventListener('input', () => { changed = true; });
+  // A form that saves each change itself (review.js) has nothing to lose.
+  document.addEventListener('input', e => { if (!e.target.closest('form[data-autosave]')) changed = true; });
 
   const show = text => { hint.textContent = text; hint.hidden = text === ''; };
   const stop = () => { from = null; far = false; show(''); };

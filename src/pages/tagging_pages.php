@@ -145,7 +145,7 @@ function page_poster(int $id, bool $edit = false): void
     }
 
     // assets/review.js turns the <section>s into steps; without it they are one long form.
-    $o .= '<form method="post" action="/poster/' . $id . '" class="review" id="review" data-confirm="/poster/' . $id . '/confirm" data-not-saved="' . e(t('step_not_saved')) . '"'
+    $o .= '<form method="post" action="/poster/' . $id . '" class="review" id="review" data-autosave data-confirm="/poster/' . $id . '/confirm" data-not-saved="' . e(t('step_not_saved')) . '"'
         . ($reviewed ? '' : ' data-steps') . '>' . csrf_field() . '<input type="hidden" name="ai_run" value="' . (int)($ai['id'] ?? 0) . '">'
         . '<div class="stage">' . ($large ? '<a class="enlarge" href="/file/' . e($large['storage_key']) . '" title="' . e(t('enlarge')) . '">'
             . '<img class="poster" src="/file/' . e($large['storage_key']) . '" alt="' . e(poster_text_value($p, $ai, 'alt_text') ?: t('enlarge')) . '"></a>' : '')

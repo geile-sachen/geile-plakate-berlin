@@ -253,4 +253,74 @@ final class EntryNumbersTest extends DatabaseTestCase
         delete_poster($b);
         self::assertSame(['redirect', '/1', 301], public_target(1, 2));
     }
+
+    #[TestDox('First motif taken down: the address of the second leads to the number only for now, because the first may come back')]
+    public function testFirstMotifTakenDown(): void
+    {
+        [$a] = self::publishedSeries(2);
+
+        take_down_motif($a);
+        self::assertSame(['redirect', '/1', 302], public_target(1, 2));
+
+        publish_motif_again($a);
+        self::assertSame('show', public_target(1, 2)[0]);
+    }
+
+    #[TestDox('Single poster taken out of a series that was never published together: it keeps its number')]
+    public function testSinglePosterLeavesSeries(): void
+    {
+        $a = self::published();
+        $b = self::givenReviewedPoster();
+        link_series([$a, $b]);
+
+        remove_from_series($a);
+
+        self::assertSame([1, 1], self::numbers($a));
+        self::assertSame('1', setting('last_public_no'));
+    }
+
+    #[TestDox('Numbers without an entry: one that was given answers "gone", the next one "missing"')]
+    public function testGivenAndNeverGiven(): void
+    {
+        save_setting('last_public_no', '4');
+
+        self::assertSame(['gone'], public_target(4, null));
+        self::assertSame(['missing'], public_target(5, null));
+    }
+
+    #[TestDox('Put back only works for a motif that had a number')]
+    public function testPutBackNeedsNumber(): void
+    {
+        $poster = self::givenReviewedPoster();
+
+        publish_motif_again($poster);
+
+        self::assertSame(0, (int)find_poster($poster)['is_public']);
+    }
+
+    #[TestDox('Neighbours: the newer number first, then the older one')]
+    public function testNeighbours(): void
+    {
+        self::published();
+        self::published();
+        self::published();
+
+        self::assertSame([3, 1], public_neighbours(2));
+        self::assertSame([null, 2], public_neighbours(3));
+    }
+
+    #[TestDox('The stream shows a series with its first motif in series order, not in upload order')]
+    public function testStreamShowsFirstMotif(): void
+    {
+        $a = self::givenReviewedPoster();
+        $b = self::givenReviewedPoster();
+        link_series([$a, $b]);
+        save_series_order((int)find_poster($a)['series_id'], [$b, $a]);
+        publish_poster($a);
+
+        $stream = public_stream();
+        self::assertCount(1, $stream);
+        self::assertSame($b, (int)$stream[0]['id']);
+        self::assertSame(2, (int)$stream[0]['motifs']);
+    }
 }

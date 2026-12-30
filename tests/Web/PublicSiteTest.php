@@ -47,7 +47,10 @@ final class PublicSiteTest extends WebTestCase
 
         $this->signedInOwner();
         self::assertStringContainsString('Geheimes Plakat', $this->get('/de/1')->body);
-        self::assertSame(200, $this->get('/media/' . self::webImage($poster))->status);
+        $image = $this->get('/media/' . self::webImage($poster));
+        self::assertSame(200, $image->status);
+        // Only the owner's browser may keep it, no cache on the way.
+        self::assertStringStartsWith('private', $image->header('Cache-Control'));
     }
 
     #[TestDox('Beta: a visitor sees the poster page with the beta mark, and search engines are asked not to index it')]

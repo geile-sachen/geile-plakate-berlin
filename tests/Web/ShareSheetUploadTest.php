@@ -131,6 +131,7 @@ final class ShareSheetUploadTest extends WebTestCase
         $page = $this->get('/shortcut')->body;
 
         $poster = (int)db()->query('SELECT id FROM posters')->fetchColumn();
+        self::assertCount(3, shortcut_log(), 'each attempt once, the note "broken off" replaced by its result');
         self::assertMatchesRegularExpression("~Schon vorhanden · <a href=\"/poster/$poster\".*kam als Text an.*keine Datei.*Hochgeladen · <a href=\"/poster/$poster\".*image/jpeg, 0,0 MB~s", $page);
         for ($i = 0; $i < 12; $i++) {
             log_shortcut("test$i", '', 'x');
