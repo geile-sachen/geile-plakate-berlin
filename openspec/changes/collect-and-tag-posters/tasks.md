@@ -21,7 +21,7 @@
 - [x] 3.4 Replace image and delete poster; verify tags remain after replace and files are gone after delete
 - [x] 3.5 Check on the owner's phone whether GPS survives the browser upload and record the result in `docs/setup.md`
 - [x] 3.6 Keep the upload going across pages, with total progress at the top (scenarios "Leaving the upload page", "Known photo", "Same file sent twice at once"); browser behaviour checked by hand in Chromium and WebKitGTK
-- [ ] 3.7 Manual check by the owner: upload a batch on the iPhone and on the Mac, open other pages meanwhile, close and reopen the app
+- [x] 3.7 Manual check by the owner: upload a batch on the iPhone and on the Mac, open other pages meanwhile, close and reopen the app (owner checked it on 2026-12-30)
 
 ## 4. Vocabulary
 
@@ -41,7 +41,7 @@
 - [x] 6.2 Editable text fields with AI version kept; verify a corrected text survives a new AI run
 - [x] 6.3 Tag filter on the Tagged list; verify filtering by two tags
 - [x] 6.4 Tests first for confirming one category; then the step-by-step review with the poster in view and the full-screen view. Browser behaviour ("Come back later", "Last category", "Check a detail") is checked by hand in Chromium and WebKit
-- [ ] 6.5 Manual check by the owner on the phone: step through one poster, enlarge it with two fingers
+- [x] 6.5 Manual check by the owner on the phone: step through one poster, enlarge it with two fingers (owner checked it on 2026-12-30)
 - [x] 6.6 Tests first for "Leave without moving on"; then every change on the review page is saved at once; verify that they pass
 
 ## 7. Location
