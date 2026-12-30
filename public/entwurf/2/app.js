@@ -12,30 +12,9 @@
           fotografiert: 'Photographed', uebersicht: 'Overview', tags: 'Tags', zurueck: '← Back', vor: 'Next →',
           serie: 'Series', motive: 'motifs', motiv: 'Motif', vorheriges: 'Previous motif', naechstes: 'Next motif', zuminhalt: 'Skip to content' }
   };
-  var TEXTE = {
-    ueber: {
-      de: '<h1>Über</h1>' +
-        '<p>Plakate, die mir positiv auffallen.</p>' +
-        '<p>Plakate leben gefährlich: an Hauswänden, Litfaßsäulen, Stromkästen, Bauzäunen und in Bartoiletten. Sie können überklebt, abgerissen, mitgenommen oder sonstwie verändert werden.</p>' +
-        '<p>Hier bleiben sie für den geneigten Besucher zur Ansicht erhalten.</p>' +
-        '<p>Die Posts sind nicht notwendigerweise eine Empfehlung für das, wofür das Plakat wirbt.</p>' +
-        '<p>Wer ein Plakat gestaltet hat, steht dabei, wenn es bekannt ist. Fehlt ein Name, freut sich geileplakate.berlin über einen Hinweis.</p>' +
-        '<p>Grüße gehen raus an <a href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen.</p>',
-      en: '<h1>About</h1>' +
-        '<p>Posters that catch my eye, in a good way.</p>' +
-        '<p>Posters live dangerously: on house walls, advertising pillars, utility boxes, construction fences and in bar toilets. They get pasted over, torn down, taken home or changed in some other way.</p>' +
-        '<p>Here they stay on view for the discerning visitor.</p>' +
-        '<p>A post is not necessarily an endorsement of whatever the poster promotes.</p>' +
-        '<p>Designers are credited where known. If a name is missing, geileplakate.berlin is happy to get a tip.</p>' +
-        '<p>Shout-out to <a href="https://www.instagram.com/geile_tiefgaragen_einfahrten/">@geile tiefgaragen einfahrten</a>. Thanks for the geile underground car park entrances and a splendid name.</p>'
-    },
-    beta: {
-      de: '<h1>Beta</h1><p>geileplakate.berlin ist noch im Aufbau. Bis zum offiziellen Start kommen zweimal pro Woche neue Plakate dazu, und manches sieht noch nicht so aus, wie es bleiben soll.</p><p>Die Adressen der Plakate bleiben aber, wie sie sind. Du kannst sie also schon teilen.</p>',
-      en: '<h1>Beta</h1><p>geileplakate.berlin is still being built. Until the official launch, new posters are added twice a week, and some things do not look the way they will stay.</p><p>The poster addresses will stay as they are, so feel free to share them already.</p>'
-    },
-    impressum: { de: '<h1>Impressum</h1><p>Platzhalter. Name und Anschrift kommen später aus den Einstellungen.</p>', en: '<h1>Imprint</h1><p>Placeholder. Name and address come from the settings later.</p>' },
-    datenschutz: { de: '<h1>Datenschutz</h1><p>Platzhalter. Diese Seite setzt keine Cookies und lädt nichts von fremden Servern.</p>', en: '<h1>Privacy</h1><p>Placeholder. This site sets no cookies and loads nothing from other servers.</p>' }
-  };
+  // About, Beta, imprint and privacy come from the server (window.TEXTE_ECHT).
+  var TEXTE = {};
+
   // Auftraggeber kommen aus den echten Daten; fehlt einer, steht das dort.
   T.de.auftrag = 'Auftraggeber'; T.en.auftrag = 'Client';
   T.de.auftragunbekannt = 'Auftraggeber unbekannt'; T.en.auftragunbekannt = 'Client unknown';

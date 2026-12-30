@@ -87,8 +87,35 @@ final class DraftSiteTest extends WebTestCase
         self::assertNull($entries[0]['gestaltung']);
         self::assertSame(['de', 'en'], array_keys($entries[0]['tags']));
         self::assertSame(['de', 'en'], array_keys($entries[0]['datum']));
-        self::assertSame('<h1>Impressum</h1><p>Anschrift</p><p>Zweiter Absatz</p>', $texts['impressum']['de']);
+        self::assertStringStartsWith('<h1>Impressum</h1><p>Anschrift</p><p>Zweiter Absatz</p><p><strong>Schriften', $texts['impressum']['de']);
         self::assertSame('<h1>Privacy</h1><p>Text</p>', $texts['datenschutz']['en']);
         self::assertStringNotContainsString('<b>', $script->body);
+    }
+
+    #[TestDox('Draft texts: About and Beta as approved, with the contact address; a short first line without a full stop becomes a subheading; the imprint ends with typefaces, place data and code')]
+    public function testDraftTexts(): void
+    {
+        self::site('beta');
+        save_setting('contact_email', 'hinweis@example.org');
+        save_setting('imprint_de', "Impressum\n\nMax <Muster>\nStraße 1\n\nE-Mail: hinweis@example.org");
+        save_setting('privacy_de', "Datenschutz\n\nWer verantwortlich ist\nMax, siehe Impressum.\n\nKeine Cookies.");
+
+        preg_match('~^window\.TEXTE_ECHT = (\{.*\});$~m', $this->get('/entwurf/daten.js')->body, $m);
+        $texts = json_decode($m[1], true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertStringStartsWith('<h1>Über geileplakate.berlin – Plakate, die positiv auffallen.</h1>', $texts['ueber']['de']);
+        self::assertStringContainsString('Gestalter*innen', $texts['ueber']['de']);
+        self::assertStringContainsString('<a href="mailto:hinweis@example.org">hinweis@example.org</a>', $texts['ueber']['de']);
+        self::assertStringContainsString('<a href="mailto:hinweis@example.org">hinweis@example.org</a>', $texts['beta']['en']);
+        self::assertStringContainsString('geileplakate.berlin ist noch im Aufbau.', $texts['beta']['de']);
+        self::assertStringNotContainsString('zweimal', $texts['beta']['de']);
+
+        self::assertStringStartsWith('<h1>Impressum</h1><p><strong>Max &lt;Muster&gt;</strong><br>Straße 1</p><p>E-Mail: hinweis@example.org</p>', $texts['impressum']['de']);
+        self::assertSame(1, substr_count($texts['impressum']['de'], '<h1>'));
+        self::assertStringContainsString('<strong>Schriften, Daten, Code</strong>', $texts['impressum']['de']);
+        self::assertStringContainsString('GeilePlakate Sans', $texts['impressum']['de']);
+        self::assertStringContainsString('CC BY 3.0 DE', $texts['impressum']['en']);
+        self::assertStringContainsString('href="https://github.com/geile-sachen/geile-plakate-berlin"', $texts['impressum']['en']);
+        self::assertSame('<h1>Datenschutz</h1><p><strong>Wer verantwortlich ist</strong><br>Max, siehe Impressum.</p><p>Keine Cookies.</p>', $texts['datenschutz']['de']);
     }
 }
