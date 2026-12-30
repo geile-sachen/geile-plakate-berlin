@@ -18,7 +18,7 @@ The owner SHALL see per poster: the photo, AI suggestions per family, confirmed 
 - **THEN** only the chosen tag is confirmed
 
 ### Requirement: Review one category at a time
-A poster that has not been reviewed SHALL open one category at a time: each tag family, then the texts, then designers, date and place. Moving on SHALL save the step at once: for a family, its ticked tags are confirmed and its other suggestions dropped; for the other steps, what was entered. A step that was changed SHALL also be saved when it is left by going back or jumping. A step SHALL be marked as done only once it is saved; if saving fails, a message SHALL name the step. Going back, jumping to any category and showing all categories together SHALL be possible at any time. A poster that was reviewed before SHALL open with all categories together. Without JavaScript all categories SHALL be shown together.
+A poster that has not been reviewed SHALL open one category at a time: each tag family, then the texts, then designers, date and place. Moving on SHALL save the step at once: for a family, its ticked tags are confirmed and its other suggestions dropped; for the other steps, what was entered. A step that was changed SHALL also be saved when it is left by going back or jumping. Every change SHALL also be saved at once, without moving on: a tapped tag right away, typed text once typing pauses. Such a save SHALL keep the AI suggestions the owner has not touched as suggestions and SHALL NOT mark the step as done. A step SHALL be marked as done only once it is saved; if saving fails, a message SHALL name the step. Going back, jumping to any category and showing all categories together SHALL be possible at any time. A poster that was reviewed before SHALL open with all categories together. Without JavaScript all categories SHALL be shown together.
 
 #### Scenario: Confirm one category
 - **WHEN** the owner confirms a category in which one suggestion was removed and another tag added
@@ -35,6 +35,10 @@ A poster that has not been reviewed SHALL open one category at a time: each tag 
 #### Scenario: Leave after the texts
 - **WHEN** the owner corrects the title, writes a sentence, moves on and leaves the page
 - **THEN** both are there when the poster is opened again
+
+#### Scenario: Leave without moving on
+- **WHEN** the owner taps a tag, types a title and leaves the page without "Next"
+- **THEN** both are there when the poster is opened again, untouched suggestions beside the tag are still open, and the step has no tick
 
 #### Scenario: Connection lost
 - **WHEN** a step cannot be saved

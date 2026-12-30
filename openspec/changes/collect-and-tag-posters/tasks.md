@@ -42,6 +42,7 @@
 - [x] 6.3 Tag filter on the Tagged list; verify filtering by two tags
 - [x] 6.4 Tests first for confirming one category; then the step-by-step review with the poster in view and the full-screen view. Browser behaviour ("Come back later", "Last category", "Check a detail") is checked by hand in Chromium and WebKit
 - [ ] 6.5 Manual check by the owner on the phone: step through one poster, enlarge it with two fingers
+- [x] 6.6 Tests first for "Leave without moving on"; then every change on the review page is saved at once; verify that they pass
 
 ## 7. Location
 
