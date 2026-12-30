@@ -156,7 +156,7 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
   font-size: var(--s-4); line-height: 1; display: grid; place-items: center; color: var(--text); transition: background-color var(--t-farbe); }
 @media (hover: hover) { .modal-zu:hover { background: var(--toenung); } }
 .modal .text { max-width: none; margin: 0; padding: 0; }
-.modal .text-ueber { font-size: var(--s-lese); line-height: var(--zeile-lese); }
+.modal .text-ueber, .modal .text-impressum, .modal .text-datenschutz { font-size: var(--s-lese); line-height: var(--zeile-lese); }
 body.modal-offen { overflow: hidden; }
 @media (max-width: 700px) { .modal { padding: var(--a-4) var(--a-4) var(--a-1); max-height: 86vh; } .modal-huelle { padding: var(--a-3); } }
 
@@ -164,7 +164,7 @@ body.modal-offen { overflow: hidden; }
 .text { max-width: 34em; overflow-wrap: anywhere; }
 .text h1 { font-size: inherit; font-weight: inherit; margin: 0 0 1.2em; }
 .text p { margin: 0 0 1.2em; }
-.text-ueber { max-width: 30em; font-size: var(--s-lese); line-height: var(--zeile-lese); }
+.text-ueber, .text-impressum, .text-datenschutz { max-width: 30em; font-size: var(--s-lese); line-height: var(--zeile-lese); }
 .text-kopf { font-size: var(--s-2); margin-bottom: 1.2em; }
 
 /* Liste */
