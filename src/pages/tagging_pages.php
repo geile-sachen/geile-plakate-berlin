@@ -238,7 +238,7 @@ function page_poster_confirm(int $id): void
         json_reply(['ok' => false], 404);
     }
     if ($family !== null) {
-        confirm_family($id, $family, (array)($_POST['tags'] ?? []), shown_ai_run());
+        confirm_family($id, $family, (array)($_POST['tags'] ?? []), shown_ai_run(), (array)($_POST['keep'] ?? []));
         json_reply(['ok' => true]);
     }
     $problem = save_place_and_date($poster, $_POST);

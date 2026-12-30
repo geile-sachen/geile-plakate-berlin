@@ -12,4 +12,4 @@
 ## 3. Manual checks
 
 - [x] 3.1 Claude: every changed page on phone and computer size, light and dark, in Chromium and WebKit
-- [ ] 3.2 Owner: use the new menu and the Collection on the phone, and say what should change
+- [x] 3.2 Owner: use the new menu and the Collection on the phone, and say what should change (owner checked it on 2026-12-30)
