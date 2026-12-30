@@ -34,7 +34,18 @@ Each designer or studio SHALL be one record with a name and optional links. Chan
 
 #### Scenario: Name already taken
 - **WHEN** the owner renames a designer to the name of another record
-- **THEN** it is refused with a message and both records stay as they were
+- **THEN** it is refused with a message that points to merging, and both records stay as they were
+
+### Requirement: Merge two records of the same name
+The page of a designer or client SHALL offer to merge it into another record of the same kind, for two spellings of one name. Every poster of the merged record SHALL be credited to the remaining one instead, in the same place and only once. The links SHALL be combined, and the merged record SHALL disappear.
+
+#### Scenario: Two spellings
+- **WHEN** the owner merges "SO 36" into "SO36"
+- **THEN** every poster of "SO 36" shows "SO36" in the same place, a poster that had both shows it once, the links of both are kept, and "SO 36" is gone
+
+#### Scenario: Merge with itself
+- **WHEN** the owner merges a record into itself or into one that does not exist
+- **THEN** it is refused with a message and nothing changes
 
 #### Scenario: Unsafe link
 - **WHEN** the owner enters a link that is not an http or https address

@@ -9,6 +9,22 @@ function page_designers(): void { page_credits('designers'); }
 function page_designer(int $id): void { page_credit('designers', $id); }
 function page_clients(): void { page_credits('clients'); }
 function page_client(int $id): void { page_credit('clients', $id); }
+function page_designer_merge(int $id): void { page_credit_merge('designers', $id); }
+function page_client_merge(int $id): void { page_credit_merge('clients', $id); }
+
+/** Puts a duplicate into the chosen record and opens that one. */
+function page_credit_merge(string $kind, int $id): void
+{
+    require_login();
+    if (!is_post()) {
+        error_page(405, 'Method not allowed');
+    }
+    require_csrf();
+    $into = (int)($_POST['into'] ?? 0);
+    $error = merge_credit($kind, $id, $into);
+    flash($error ?? t('merged'));
+    redirect('/' . $kind . '/' . ($error === null ? $into : $id));
+}
 
 function page_credits(string $kind): void
 {
@@ -45,11 +61,26 @@ function page_credit(string $kind, int $id): void
         }
         http_response_code(422);
     }
-    page(t($kind), '<p class="back-link"><a href="/' . $kind . '">← ' . e(t($kind)) . '</a></p><h1>' . e(find_credit($kind, $id)['name']) . '</h1>'
+    page(t($kind), flash() . '<p class="back-link"><a href="/' . $kind . '">← ' . e(t($kind)) . '</a></p><h1>' . e(find_credit($kind, $id)['name']) . '</h1>'
         . ($error !== null ? '<p class="error" role="alert">' . e($error) . '</p>' : '')
         . '<form method="post" action="/' . $kind . '/' . $id . '" class="stack">' . csrf_field()
         . '<label>' . e(t('designer_name')) . '<input name="name" maxlength="190" value="' . e($record['name']) . '" required></label>'
-        . link_fields(explode("\n", $record['url'])) . '<button>' . e(t('save')) . '</button></form>' . credit_poster_list($kind, $id));
+        . link_fields(explode("\n", $record['url'])) . '<button>' . e(t('save')) . '</button></form>' . merge_form($kind, $id) . credit_poster_list($kind, $id));
+}
+
+/** For two spellings of the same name: choose the record that stays. */
+function merge_form(string $kind, int $id): string
+{
+    $others = array_filter(list_credits($kind), static fn(array $d): bool => (int)$d['id'] !== $id);
+    if (!$others) {
+        return '';
+    }
+    $o = '<details class="merge"><summary>' . e(t('merge')) . '</summary><form method="post" action="/' . $kind . '/' . $id . '/merge" class="stack">'
+        . csrf_field() . '<p class="meta">' . e(t('merge_intro')) . '</p><label>' . e(t('merge_into')) . '<select name="into" required><option value=""></option>';
+    foreach ($others as $d) {
+        $o .= '<option value="' . (int)$d['id'] . '">' . e($d['name']) . '</option>';
+    }
+    return $o . '</select></label><button>' . e(t('merge')) . '</button></form></details>';
 }
 
 /** The posters of a designer or organiser, to check them: the picture opens full screen, the name opens the poster. */

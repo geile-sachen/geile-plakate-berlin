@@ -102,6 +102,33 @@ final class PosterCreditsAndDateTest extends WebTestCase
         self::assertStringContainsString('name="links[2]" inputmode="url" maxlength="500" value=""', $form, 'one empty field for another link');
     }
 
+    #[TestDox('Merge a duplicate on its page: its posters move to the chosen record')]
+    public function testMergeOnTheDesignerPage(): void
+    {
+        $csrf = $this->signedInOwner();
+        $poster = self::givenPoster();
+        save_poster_designers($poster, ['Zora Beispil']);
+        save_poster_designers(self::givenPoster(), ['Zora Beispiel']);
+        $from = (int)find_credit_by_name('designers', 'Zora Beispil')['id'];
+        $into = (int)find_credit_by_name('designers', 'Zora Beispiel')['id'];
+
+        $taken = $this->post("/designers/$from", ['csrf' => $csrf, 'name' => 'Zora Beispiel']);
+        self::assertSame(422, $taken->status);
+        self::assertStringContainsString('Zusammenlegen', $taken->body, 'says how to merge');
+        $page = $this->get("/designers/$from")->body;
+        self::assertStringContainsString('action="/designers/' . $from . '/merge"', $page);
+        self::assertStringContainsString('<option value="' . $into . '">Zora Beispiel</option>', $page);
+
+        $merged = $this->post("/designers/$from/merge", ['csrf' => $csrf, 'into' => (string)$into]);
+
+        self::assertSame("/designers/$into", $merged->header('Location'));
+        self::assertSame(['Zora Beispiel'], array_column(poster_designers($poster), 'name'));
+        self::assertNull(find_credit('designers', $from));
+        $this->signOut();
+        self::assertSame(403, $this->post("/designers/$into/merge", ['into' => '1'])->status, 'not signed in');
+        self::assertNotNull(find_credit('designers', $into));
+    }
+
     #[TestDox('Visitor opens the designer pages: sent to sign-in')]
     public function testVisitor(): void
     {
