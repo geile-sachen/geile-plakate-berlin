@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Design drafts on the server: the switch between the drafts in the view menu,
+   set like the light/dark row above it. */
+.entwurf a { padding: var(--a-1) var(--a-2); border-radius: var(--r-1); color: var(--neben); white-space: nowrap; text-decoration: none; }
+.entwurf a[aria-current] { color: var(--text); text-decoration: underline; text-underline-offset: var(--unterstrich); }
+@media (hover: hover) { .entwurf a:hover { color: var(--text); } }

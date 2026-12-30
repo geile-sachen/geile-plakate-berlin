@@ -1,0 +1,102 @@
+/* Prototyp v1.21 – Layout 1 (Ecken) auf dem gemeinsamen System (../gemeinsam/system.css).
+   Hier stehen nur Größen und Positionen. Farben, Zustände und Bausteine kommen aus dem System. */
+
+:root {
+  --seite: var(--grund);            /* v1: Seite = Grund, Bild lädt = Fläche */
+  --leer: var(--flaeche);
+  --rand: var(--a-4);               /* Inhalt vom Fensterrand */
+  --rand-knopf: var(--a-3);         /* Knöpfe vom Fensterrand */
+  --knopf-h: 32px; --knopf-s: var(--s-2); --knopf-x: var(--a-3);
+  --titel: min(51px, calc((100vw - 120px) / 6.3));   /* JS passt ihn am Handy in eine Zeile ein */
+  --kopf-oben: calc(var(--rand) * 2 + var(--titel));
+  --kopf: 64px;                     /* Platz unten für die Knopfreihe */
+  --ecke: #FFFFFF;                  /* Titel mit Differenz-Mischung: ergibt auf dem Grund genau Schrift */
+}
+@media (prefers-color-scheme: dark) { :root:not([data-modus="hell"]) { --ecke: #FDFAF2; } }
+:root[data-modus="dunkel"] { --ecke: #FDFAF2; }
+
+/* ---------- Rahmen: liegt fest über dem Inhalt, die untere Reihe schiebt der Fuß hoch (JS) ---------- */
+.seite { position: relative; }
+.rahmen { position: fixed; inset: 0 0 auto 0; height: 100svh; pointer-events: none; }
+.rahmen > * { pointer-events: auto; }
+.rahmen-text { display: contents; }
+.rahmen-bedienung { z-index: 30; }
+.ecke { position: fixed; z-index: 20; }
+.oben-links   { top: var(--rand-knopf); left: var(--rand-knopf); }
+.oben-rechts  { top: var(--rand-knopf); right: var(--rand-knopf); }
+.unten-links  { bottom: var(--rand-knopf); left: var(--rand-knopf); }
+.unten-rechts, .unten-rechts-handy { bottom: var(--rand-knopf); right: var(--rand-knopf); }
+.einsenden { position: absolute; bottom: var(--rand-knopf); left: 50%; transform: translateX(-50%); }
+
+/* Titel oben mittig, invertiert das Bild darunter */
+.titel { top: calc(var(--rand) - 2px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-size: var(--titel); line-height: 1; color: var(--ecke); mix-blend-mode: difference; }
+body.karte-laeuft .titel span { visibility: hidden; }
+
+/* Anzeige-Menü unter dem Knopf (am Handy über dem Knopf unten rechts) */
+.anzeige-menue { position: absolute; top: calc(var(--rand-knopf) + var(--knopf-h) + var(--a-2)); right: var(--rand-knopf); }
+.anzeige-icon { display: none; width: 24px; height: 24px; fill: currentColor; }
+.unten-rechts-handy, .sprache-handy { display: none !important; }
+.sprache-handy button { padding: var(--a-1) var(--a-2); color: var(--neben); }
+.sprache-handy button.an { color: var(--text); font-weight: 700; }
+
+/* ---------- Inhalt ---------- */
+main { min-height: 100svh; padding: var(--kopf-oben) var(--rand) var(--kopf); }
+
+/* Feed: ein großes Plakat pro Bildschirm */
+.feed { display: grid; }
+.feed-eintrag { margin: 0 0 var(--kopf); display: flex; flex-direction: column; align-items: center; }
+.feed-eintrag a { display: contents; }
+.feed-eintrag img { width: auto; height: auto; max-width: 100%; max-height: calc(100svh - var(--kopf-oben) - var(--kopf) - 2em); aspect-ratio: 3 / 4; }
+.feed-zeile { margin-top: var(--a-2); }
+
+/* Grid: drei Spalten, am Handy zwei */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--rand); }
+.grid img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+.grid .feed-zeile { margin: var(--a-2) 0 var(--a-3); }
+@media (max-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); gap: var(--a-3); } }
+
+/* Liste */
+.liste { padding-top: 1.2em; }
+
+/* Plakatseite */
+.plakat { display: grid; justify-items: center; }
+.plakat-bild { display: grid; justify-items: start; max-width: 100%; }
+.plakat-bild .diashow { justify-self: center; }
+.plakat img { width: auto; height: auto; max-height: calc(100svh - 2 * var(--kopf) - 7em); max-width: 100%; object-fit: contain; }
+.zurueck { display: inline-block; margin-bottom: var(--a-3); justify-self: start; }
+.fakten { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--a-4); margin-top: var(--a-3); }
+.fakten dd { margin: 0; }
+.weiter { margin-top: var(--a-5); display: flex; gap: var(--a-5); }
+
+/* Textseiten (als ganze Seite, falls ohne Fenster geöffnet) */
+.text { margin: 0 auto; padding-top: 1.2em; }
+.text-kopf { display: flex; justify-content: flex-end; }
+
+/* Fuß: Haarlinie in Grau, kommt am Ende und schiebt die untere Reihe hoch */
+.fuss { margin: 0 var(--rand); padding: var(--rand) 0; border-top: 1px solid var(--grau); display: flex; justify-content: space-between; gap: var(--a-5); }
+.fuss-links, .fuss-rechts { display: flex; gap: var(--a-5); flex-wrap: wrap; }
+@media (max-width: 440px) { .fuss-links, .fuss-rechts { flex-direction: column; gap: var(--a-1); } .fuss-rechts { align-items: flex-end; } }
+
+/* ---------- Titelkarte: Wörter fliegen beim Scrollen in den Titel ---------- */
+.karte { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; pointer-events: none; --deck: 1; }
+.karte::before { content: ""; position: absolute; inset: 0; background: var(--grund); opacity: var(--deck); }
+.karte-blatt { width: min(80vw, calc((100svh - var(--kopf) - var(--kopf-oben)) / 1.414 * .82)); aspect-ratio: 1 / 1.414; container-type: inline-size;
+  position: relative; display: flex; flex-direction: column; justify-content: center; padding: 6% 6% 6% 4%; }
+.karte-blatt::before { content: ""; position: absolute; inset: 0; background: var(--flaeche); opacity: var(--deck); }
+.karte-blatt::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: url("../gemeinsam/papier-schaeden.jpg") center / 100% 100%; mix-blend-mode: multiply; opacity: var(--deck); }
+@media (prefers-color-scheme: dark) { :root:not([data-modus="hell"]) .karte-blatt::after { filter: invert(1); mix-blend-mode: screen; opacity: calc(var(--deck) * .7); } }
+:root[data-modus="dunkel"] .karte-blatt::after { filter: invert(1); mix-blend-mode: screen; opacity: calc(var(--deck) * .7); }
+.karte-wort { position: relative; font-family: var(--display); text-transform: lowercase; font-size: var(--karte-schrift, 34cqi); line-height: .95;
+  transform-origin: 0 0; align-self: flex-start; padding: 0 .12em; margin: 0 -.12em; }
+.karte-abstand { height: 140vh; }
+
+/* ---------- Handy: oben nur der Titel; Ansicht, Sprache, Hell/Dunkel im Knopf unten rechts ---------- */
+@media (max-width: 700px) {
+  .oben-links, .oben-rechts, .unten-rechts { display: none !important; }
+  .unten-rechts-handy { display: inline-flex !important; --knopf-x: var(--a-2); }
+  .unten-rechts-handy .anzeige-icon { display: block; }
+  .sprache-handy { display: flex !important; }
+  .anzeige-menue { top: auto; bottom: calc(var(--rand-knopf) + var(--knopf-h) + var(--a-2)); }
+}
