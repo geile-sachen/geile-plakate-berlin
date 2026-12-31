@@ -86,8 +86,8 @@ main { min-height: 100svh; padding: var(--kopf-oben) var(--rand) var(--kopf); }
 .karte-blatt::before { content: ""; position: absolute; inset: 0; background: var(--flaeche); opacity: var(--deck); }
 .karte-blatt::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: url("../gemeinsam/papier-schaeden.jpg") center / 100% 100%; mix-blend-mode: multiply; opacity: var(--deck); }
-@media (prefers-color-scheme: dark) { :root:not([data-modus="hell"]) .karte-blatt::after { filter: invert(1); mix-blend-mode: screen; opacity: calc(var(--deck) * .7); } }
-:root[data-modus="dunkel"] .karte-blatt::after { filter: invert(1); mix-blend-mode: screen; opacity: calc(var(--deck) * .7); }
+@media (prefers-color-scheme: dark) { :root:not([data-modus="hell"]) .karte-blatt::after { filter: invert(1) opacity(.7); mix-blend-mode: screen; opacity: var(--deck); } }
+:root[data-modus="dunkel"] .karte-blatt::after { filter: invert(1) opacity(.7); mix-blend-mode: screen; opacity: var(--deck); }
 .karte-wort { position: relative; font-family: var(--display); text-transform: lowercase; font-size: var(--karte-schrift, 34cqi); line-height: .95;
   transform-origin: 0 0; align-self: flex-start; padding: 0 .12em; margin: 0 -.12em; }
 .karte-abstand { height: 140vh; }
