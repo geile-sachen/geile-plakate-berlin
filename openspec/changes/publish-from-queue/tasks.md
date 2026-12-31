@@ -5,7 +5,7 @@ Each group is one small pull request.
 
 ## 1. Queue and dates
 
-- [x] 1.1 Migration `010_queue.sql` with `queue_choices`; `MigrationTest` checks that it can run again after stopping halfway
+- [x] 1.1 Migration `012_queue.sql` with `queue_choices` (first numbered 010, renamed because 010 was taken); `MigrationTest` checks that it can run again after stopping halfway
 - [x] 1.2 Tests first for "Poster finished", "Series not finished", "Series finished", "Published by hand", "Taken down", "Newest photo first", "Dates", "Move to the top", "Put on a date", "Two on one date", "Take out and put back" and "Other dates"; then `queue_schedule()`, `upcoming_slots()` and the choices
 - [x] 1.3 Web tests first for the page "Geplant": entries with dates, the buttons, "Herausgenommen", and the line about the switch; then the page and the menu entry
 - [x] 1.3a Web tests first for "Other dates" on the Kanäle page; then the page with the switch for automatic publishing and the dates (the rest of the page follows in group 5)
