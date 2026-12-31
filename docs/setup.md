@@ -174,6 +174,12 @@ The public website lives at `/de/` and `/en/`. The look is preliminary until the
   every 15 minutes, so a poster appears up to 15 minutes after its date. A missed date is caught up the same
   day. You get an email when two entries are left, when a date passes with an empty queue, and when an entry
   could not be published (the next one goes out instead).
+- Under each entry, **Beitragstext** shows the Pixelfed caption the app will use, with the number the entry
+  will get. It is built from the checked fields and `data/hashtags.json`; no AI writes it.
+- **Settings > Kanäle > Pixelfed** can only be switched on once an account is connected and the GitHub
+  variable `SITE_URL` holds the https address of the website. Then each date also posts to Pixelfed; a post
+  that fails is tried again until midnight, and you get an email after an hour. **Take down** then asks to
+  delete the Pixelfed post as well, because its likes and replies are lost.
 
 ## 8. Backup and restore
 

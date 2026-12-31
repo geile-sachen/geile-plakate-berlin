@@ -29,6 +29,7 @@ require __DIR__ . '/publishing.php';
 require __DIR__ . '/series.php';
 require __DIR__ . '/queue.php';
 require __DIR__ . '/captions.php';
+require __DIR__ . '/channels.php';
 require __DIR__ . '/public.php';
 require __DIR__ . '/backup.php';
 require __DIR__ . '/pages/auth_pages.php';

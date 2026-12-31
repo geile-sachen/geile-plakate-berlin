@@ -29,10 +29,10 @@ Each group is one small pull request.
 
 ## 5. Channels
 
-- [ ] 5.1 Web tests first for "Not connected" and "Website address missing"; then the Pixelfed row and the address on the Kanäle page
-- [ ] 5.2 Tests first, against a fake Pixelfed server, for "Pixelfed on", "Network does not answer" and "Pixelfed off", and that a repeated run posts once; then the adapter and `channel_posts`
-- [ ] 5.3 Tests first for "Take down a posted poster" and "Network unreachable while taking down"; then the confirmation and deleting
-- [ ] 5.4 ADR-0010 updated
+- [x] 5.1 Web tests first for "Not connected" and "Website address missing"; then the Pixelfed row and the address on the Kanäle page
+- [x] 5.2 Tests first, against a fake Pixelfed server, for "Pixelfed on", "Network does not answer" and "Pixelfed off", and that a repeated run posts once; then the adapter and `channel_posts`
+- [x] 5.3 Tests first for "Take down a posted poster" and "Network unreachable while taking down"; then the confirmation and deleting
+- [x] 5.4 ADR-0010 updated
 
 ## Later, own change
 

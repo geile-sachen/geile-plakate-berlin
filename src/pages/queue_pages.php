@@ -138,6 +138,9 @@ function page_channel_settings(): void
         } else {
             save_queue_slots(array_map(static fn($day) => ['day' => $day, 'time' => $time], $days));
             save_setting('queue_enabled', isset($_POST['queue_enabled']) ? '1' : '0');
+            foreach (CHANNELS as $channel) {
+                save_setting($channel . '_enabled', isset($_POST[$channel . '_enabled']) && channel_connected($channel) ? '1' : '0');
+            }
             flash(t('saved'));
             redirect('/settings/channels');
         }
@@ -154,9 +157,33 @@ function page_channel_settings(): void
         $o .= '<label class="chip"><input type="checkbox" name="days[]" value="' . $day . '"' . (in_array($day, $chosen, true) ? ' checked' : '') . '><span>'
             . e($names[lang() === 'en' ? 1 : 0]) . '</span></label>';
     }
-    $o .= '</div></fieldset><label>' . e(t('channels_time')) . '<input type="time" name="time" value="' . e($slots[0]['time']) . '" required></label>'
-        . '<button>' . e(t('save')) . '</button></form>';
+    $o .= '</div></fieldset><label>' . e(t('channels_time')) . '<input type="time" name="time" value="' . e($slots[0]['time']) . '" required></label>';
+    $site = (string)config('site_url', '');
+    $siteOk = preg_match('~^https://~i', $site) === 1;
+    $o .= '<h2 class="group">' . e(t('channels_networks')) . '</h2><p class="meta">' . e(t('channels_site', ['address' => $siteOk ? $site : '–'])) . '</p>'
+        . ($siteOk ? '' : '<p class="hint">' . e(t('channels_site_missing')) . '</p>');
+    $connected = channel_connected('pixelfed');
+    $o .= '<label class="check"><input type="checkbox" name="pixelfed_enabled" value="1"' . (setting('pixelfed_enabled') === '1' && $connected ? ' checked' : '')
+        . ($connected && $siteOk ? '' : ' disabled') . '> Pixelfed</label><p class="meta">'
+        . e($connected ? t('channels_pixelfed_connected', ['account' => setting('pixelfed_account'), 'server' => (string)parse_url(setting('pixelfed_server'), PHP_URL_HOST)])
+            : t('channels_not_connected')) . '</p>'
+        . channel_failures() . '<button>' . e(t('save')) . '</button></form>';
     page(t('channels'), $o, area: '/settings');
+}
+
+/** Posts that did not go out or could not be deleted yet, for the Kanäle page. */
+function channel_failures(): string
+{
+    $rows = db()->query("SELECT c.*, e.public_no FROM channel_posts c LEFT JOIN entries e ON e.id = c.entry_id
+        WHERE c.last_error <> '' AND c.state IN ('waiting', 'failed', 'delete') ORDER BY c.id DESC LIMIT 10")->fetchAll();
+    if (!$rows) {
+        return '';
+    }
+    $o = '<p class="hint">' . e(t('channels_failures')) . '</p><ul>';
+    foreach ($rows as $row) {
+        $o .= '<li>' . e(t('public_number', ['n' => $row['public_no'] ?? '?']) . ': ' . t('channel_state_' . $row['state']) . ' (' . $row['last_error'] . ')') . '</li>';
+    }
+    return $o . '</ul>';
 }
 
 /** State of the Kanäle settings for the settings list. */

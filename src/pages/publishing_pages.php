@@ -93,7 +93,15 @@ function page_poster_take_down(int $id): void
     }
     require_csrf();
     $poster = find_poster($id) ?? error_page(404, 'Not found');
+    $entry = $poster['entry_id'] !== null ? (int)$poster['entry_id'] : 0;
+    // Likes and replies are lost with the post, so the owner confirms it (spec: publishing-channels).
+    if ($entry && live_channel_posts($entry) && !isset($_POST['confirm_posts'])) {
+        error_page(422, t('take_down_confirm_posts_missing'));
+    }
     take_down_poster($id);
+    if ($entry) {
+        take_down_channel_posts($entry);
+    }
     flash(t($poster['series_id'] !== null ? 'take_down_series_done' : 'take_down_done'));
     redirect('/poster/' . $id . ($poster['series_id'] !== null ? '/series' : ''));
 }
@@ -110,10 +118,20 @@ function series_publishing_box(int $id, array $motifs): string
         $o .= '<p><a class="button" href="/poster/' . $id . '/publish">' . e(t('publish_series')) . ' …</a></p>';
     }
     if ($public > 0) {
-        $o .= '<form method="post" action="/poster/' . $id . '/take-down">' . csrf_field()
+        $o .= '<form method="post" action="/poster/' . $id . '/take-down">' . csrf_field() . take_down_posts_field(current(array_filter($motifs, static fn($m) => $m['entry_id'] !== null)) ?: $motifs[0])
             . '<button class="secondary small">' . e(t('take_down_series')) . '</button></form>';
     }
     return $o;
+}
+
+/** The check box that confirms deleting the posts on the networks, when there are any. */
+function take_down_posts_field(array $poster): string
+{
+    $entry = $poster['entry_id'] ?? null;
+    if ($entry === null || !live_channel_posts((int)$entry)) {
+        return '';
+    }
+    return '<label class="check"><input type="checkbox" name="confirm_posts" value="1" required> ' . e(t('take_down_confirm_posts')) . '</label>';
 }
 
 /** "4 motifs, 3 done", or how many of them are public. */

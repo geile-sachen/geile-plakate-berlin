@@ -104,7 +104,7 @@ final class PlannedPageTest extends WebTestCase
         $page = $this->get('/planned')->body;
 
         self::assertStringContainsString('Beitragstext', $page);
-        self::assertStringContainsString('Designer unknown, tips welcome: /en/42', $page);
+        self::assertStringContainsString('Designer unknown, tips welcome: https://example.org/en/42', $page);
         self::assertStringContainsString('#GigPoster', $page);
     }
 

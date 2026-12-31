@@ -21,6 +21,11 @@ hosting. No Pixelfed server dedicated to graphic design was found.
 - Other networks, in this order: Are.na; Bluesky, first through the Bridgy Fed bridge and only
   directly if the bridge falls short; Mastodon; Instagram later.
 
+- As built (added 2026-12-31, change `publish-from-queue`): the caption follows the fixed pattern of
+  `social_caption()`, hashtags come from `data/hashtags.json`. Pixelfed has its own switch in Settings >
+  Kanäle and stays off until an account is connected and the website has its https address. Taking a
+  poster down deletes its post, after the owner confirms. Connecting the account comes with the account.
+
 ## Consequences
 
 - Each network is a small adapter behind a common interface, so adding one does not touch the core.

@@ -83,6 +83,12 @@ Table `channel_posts (entry_id, channel, state, remote_id, url, tries, last_erro
 posted_at, deleted_at)` records every post, one row per entry and channel. The row is written before
 the network is called and carries an Idempotency-Key, so a repeated run does not post twice.
 
+The token and server address of the account are settings (`pixelfed_server`, `pixelfed_token`,
+`pixelfed_account`), written by the connection step later. `channel_posts` has no foreign key to
+`entries`: when two published series are joined, the old entry is removed, and its post must still be
+found. A post that waits is tried by every cron run of its day, then given up; the owner gets one email
+after an hour of failures. The tests talk to a stand-in server (`tests/Support/fake-pixelfed.php`).
+
 Taking down asks for confirmation when the entry has a post, then marks its rows `delete`. The cron
 job and the take-down itself try to delete them; a failure stays marked and is tried again.
 

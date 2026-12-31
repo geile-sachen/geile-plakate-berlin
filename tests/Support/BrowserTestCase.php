@@ -105,9 +105,11 @@ abstract class BrowserTestCase extends WebTestCase
      */
     protected function drag(string $from, string $to, string $pointer = 'mouse'): void
     {
-        [$start, $end] = [$this->element($from), $this->element($to)];
-        $rect = static fn(string $element): array => self::call('GET', "$element/rect");
-        [$a, $b] = [$rect($start), $rect($end)];
+        // Pointer positions count from the top of the window, so the start goes to the top first.
+        $box = fn(string $selector): array => $this->script('const r = document.querySelector(' . json_encode($selector)
+            . ').getBoundingClientRect(); return {x: r.x, y: r.y, width: r.width, height: r.height};');
+        $this->script('document.querySelector(' . json_encode($from) . ').closest("li, section, div").scrollIntoView({block: "start"});');
+        [$a, $b] = [$box($from), $box($to)];
         $x = (int)($a['x'] + $a['width'] / 2);
         $y = (int)($a['y'] + $a['height'] / 2);
         // A little past the middle, in the direction of the move.

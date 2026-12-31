@@ -142,7 +142,7 @@ function more_actions(array $p): string
     return '<details><summary>' . e(t('more_actions')) . '</summary><p class="actions">'
         . ($p['series_id'] === null || $p['status'] !== 'tagged' ? series_button($p) : '')
         . $link('replace', 'replace_image') . $link('original', 'download_original') . '</p>'
-        . ($p['is_public'] && $p['series_id'] === null ? '<form method="post" action="/poster/' . $id . '/take-down">' . csrf_field()
+        . ($p['is_public'] && $p['series_id'] === null ? '<form method="post" action="/poster/' . $id . '/take-down">' . csrf_field() . take_down_posts_field($p)
             . '<button class="secondary">' . e(t('take_down')) . '</button></form>' : '')
         . '<form method="post" action="/poster/' . $id . '/delete" class="danger">' . csrf_field()
         . '<label class="check"><input type="checkbox" name="confirm" value="1" required> ' . e(t('delete_confirm')) . '</label>'

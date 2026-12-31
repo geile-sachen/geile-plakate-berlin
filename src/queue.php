@@ -285,6 +285,9 @@ function run_queue(DateTimeImmutable $now): ?int
         } elseif (count(queue_schedule($due->modify('+1 second'))) === QUEUE_LOW) {
             queue_mail('low', $due, ['date' => $date, 'n' => QUEUE_LOW]);
         }
+        if ($published !== null) {
+            hand_to_channels((int)find_poster($published)['entry_id'], $now);
+        }
         return $published;
     } finally {
         db()->query("SELECT RELEASE_LOCK('geileplakate_queue')");
