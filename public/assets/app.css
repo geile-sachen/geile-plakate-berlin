@@ -300,3 +300,4 @@ h2.group { margin: var(--s6) 0 var(--s2); font-size: var(--text-small); font-wei
 .planned .handle:hover { color: var(--ink); }
 .planned > li.dragging { position: relative; z-index: 1; background: var(--soft); }
 .planned > li.busy { opacity: .5; }
+.planned pre.caption { margin: var(--s2) 0 0; padding: var(--s3); border-radius: var(--corner); background: var(--soft); font: inherit; font-size: var(--text-small); white-space: pre-wrap; overflow-wrap: anywhere; }

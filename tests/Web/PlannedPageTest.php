@@ -93,6 +93,21 @@ final class PlannedPageTest extends WebTestCase
         self::assertSame(["p$a"], array_column(queue_schedule(new DateTimeImmutable()), 'key'));
     }
 
+    #[TestDox('Caption: each entry shows the text of its post, with the number it will get')]
+    public function testShowsTheCaption(): void
+    {
+        $this->signedInOwner();
+        $poster = self::givenReviewedPoster(['title' => 'Nachtfalter']);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
+        save_setting('last_public_no', '41');
+
+        $page = $this->get('/planned')->body;
+
+        self::assertStringContainsString('Beitragstext', $page);
+        self::assertStringContainsString('Designer unknown, tips welcome: /en/42', $page);
+        self::assertStringContainsString('#GigPoster', $page);
+    }
+
     #[TestDox('Nothing planned: the page says so')]
     public function testEmpty(): void
     {

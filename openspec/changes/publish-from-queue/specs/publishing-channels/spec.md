@@ -7,7 +7,7 @@ Lets the owner choose which networks a post goes to, and removes a post when the
 ## ADDED Requirements
 
 ### Requirement: Channels in the settings
-The settings SHALL have a page "Kanäle" with the address of the website used in links, the switch for
+The settings SHALL have a page "Kanäle" showing the address of the website used in links, with the switch for
 automatic publishing, the publishing dates and one row per network with its switch and state. A network
 SHALL only be switched on once it is connected.
 
@@ -15,9 +15,9 @@ SHALL only be switched on once it is connected.
 - **WHEN** no Pixelfed account is connected
 - **THEN** the Pixelfed row says "Nicht verbunden" and its switch cannot be turned on
 
-#### Scenario: Website address
-- **WHEN** the owner enters an address that is not https
-- **THEN** it is refused with a message
+#### Scenario: Website address missing
+- **WHEN** the deploy configuration has no https address of the website
+- **THEN** the Kanäle page says so and no network can be switched on
 
 ### Requirement: Post to the switched-on networks
 When automatic publishing publishes an entry and a network is switched on, the app SHALL post the

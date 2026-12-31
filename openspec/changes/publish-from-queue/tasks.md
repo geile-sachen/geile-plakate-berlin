@@ -19,8 +19,8 @@ Each group is one small pull request.
 
 ## 3. Caption
 
-- [ ] 3.1 Tests first for every scenario of "Caption from checked fields", "Caption of a series", "Hashtags from the fixed table" and "Limits of the network"; then `social_caption()` and `post_hashtags()`
-- [ ] 3.2 Web test first that "Geplant" shows the caption of each entry; then the fold
+- [x] 3.1 Tests first for every scenario of "Caption from checked fields", "Caption of a series", "Hashtags from the fixed table" and "Limits of the network"; then `social_caption()` and `post_hashtags()`
+- [x] 3.2 Web test first that "Geplant" shows the caption of each entry; then the fold
 - [ ] 3.3 Manual check by the owner: the captions of ten real posters read well
 
 ## 4. Emails
@@ -29,7 +29,7 @@ Each group is one small pull request.
 
 ## 5. Channels
 
-- [ ] 5.1 Web tests first for "Not connected" and "Website address"; then the Pixelfed row and the website address on the Kanäle page
+- [ ] 5.1 Web tests first for "Not connected" and "Website address missing"; then the Pixelfed row and the address on the Kanäle page
 - [ ] 5.2 Tests first, against a fake Pixelfed server, for "Pixelfed on", "Network does not answer" and "Pixelfed off", and that a repeated run posts once; then the adapter and `channel_posts`
 - [ ] 5.3 Tests first for "Take down a posted poster" and "Network unreachable while taking down"; then the confirmation and deleting
 - [ ] 5.4 ADR-0010 updated

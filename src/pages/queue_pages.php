@@ -22,7 +22,10 @@ function page_planned(): void
         $o .= '<p>' . e(t('planned_empty')) . '</p>';
     }
     $o .= '<ol class="planned" data-drag>';
+    // The numbers they will get if nothing is published by hand in between.
+    $number = (int)setting('last_public_no', '0');
     foreach ($schedule as $item) {
+        $caption = social_caption($item['ids'], caption_link(++$number));
         $o .= '<li data-item="' . e($item['key']) . '" data-slot="' . e($item['slot']->format('c')) . '">' . planned_entry($item)
             . '<div><p><strong>' . e(queue_date($item['slot'], lang())) . '</strong>'
             . ($item['pinned'] ? ' <small>' . e(t('planned_pinned')) . '</small>' : '') . '</p>'
@@ -34,7 +37,8 @@ function page_planned(): void
         foreach ($choices as $slot) {
             $o .= '<option value="' . e($slot->format('c')) . '"' . ($slot == $item['slot'] ? ' selected' : '') . '>' . e(queue_date($slot, lang())) . '</option>';
         }
-        $o .= '</select><button class="secondary small">' . e(t('planned_move')) . '</button></form></details></div>'
+        $o .= '</select><button class="secondary small">' . e(t('planned_move')) . '</button></form></details>'
+            . '<details><summary>' . e(t('planned_caption')) . '</summary><pre class="caption">' . e($caption) . '</pre></details></div>'
             . '<button type="button" class="handle" aria-label="' . e(t('planned_drag')) . '" title="' . e(t('planned_drag')) . '" hidden></button></li>';
     }
     $o .= '</ol><script src="' . e(asset('planned.js')) . '" defer></script>';

@@ -71,9 +71,10 @@ English, so the website and the post never disagree. Hashtags come from `post_ha
 `data/hashtags.json` and the confirmed active tags of the motifs. The caption is cut to fit by
 leaving out the owner's sentence first; alt texts are cut at 1000 characters.
 
-The link needs the address of the website. The cron job has no request to take it from, so it is a
-setting (`site_address`, on the Kanäle page). Without it the caption shows the path only and posting
-to a network is refused.
+The link needs the address of the website. The cron job has no request to take it from, so it comes
+from the deploy configuration (`site_url`, the GitHub variable `SITE_URL`, the same one the tip email
+uses). Without it the caption shows the path only and posting to a network is refused. "Geplant" shows
+each caption with the number the entry will get if nothing is published by hand in between.
 
 ## Channels
 
