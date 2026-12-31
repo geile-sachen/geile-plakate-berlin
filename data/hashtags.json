@@ -7,7 +7,7 @@
  "rules": [
   "Fixed hashtags first, then the Ortsteil, then at most one hashtag per tag group in the order above.",
   "Stop at max_total; drop duplicates (Typography can come from imagery and typesetting).",
-  "Write hashtags in CamelCase, keep umlauts. Never a date, colour, condition, mounting or sender hashtag."
+  "Write hashtags in CamelCase, keep umlauts. Never a date, color, condition, mounting or sender hashtag."
  ],
  "terms": {
   "occasion.music": {"hashtag": "GigPoster", "pixelfed_posts": 57},
