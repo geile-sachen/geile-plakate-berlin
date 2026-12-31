@@ -236,28 +236,54 @@
     flugMass = null; stand = null;
     flug();
   }
-  // Start and end of each word are measured once (both are fixed on screen); while scrolling
-  // only the transform changes, so no layout runs per frame (it made the card lag)
+  // Start and end of each word are measured once (both are fixed on screen). Where the browser
+  // can tie an animation to the scroll position, it moves the words and fades the card itself
+  // (keyframes built once); otherwise only the transform changes per frame, without layout.
   var flugMass = null, stand = null;
+  var blattStil = [].slice.call(document.styleSheets).find(function (x) { return x.href && /\/entwurf\/1\/style\.css/.test(x.href); });
+  var zeitleiste = !!blattStil && CSS.supports('animation-timeline: scroll()');
+  var SCHRITTE = 24;
+  function weich(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; } // weich rein und raus
+  function deckAt(e) { return 1 - Math.max(0, (e - .4) / .6); }
+  function wortAt(m, e) { return 'translate(' + m.dx * e + 'px,' + m.dy * e + 'px) scale(' + (1 + (m.s - 1) * e) + ')'; }
+  function regel(name, text) {
+    var alt = [].slice.call(blattStil.cssRules).findIndex(function (r) { return r.name === name || r.selectorText === name; });
+    if (alt >= 0) blattStil.deleteRule(alt);
+    blattStil.insertRule(text, blattStil.cssRules.length);
+  }
   function vermessen() {
-    woerter.forEach(function (w) { w.style.transform = ''; });
+    woerter.forEach(function (w) { w.style.transform = ''; w.style.animation = ''; });
     flugMass = woerter.map(function (w) {
       var ziel = document.getElementById(w.dataset.ziel), a = w.getBoundingClientRect(), z = ziel.getBoundingClientRect();
       var s = parseFloat(getComputedStyle(ziel).fontSize) / parseFloat(getComputedStyle(w).fontSize);
       return { dx: z.left - a.left, dy: z.top - a.top + (z.height - a.height * s) / 2, s: s };
     });
+    if (!zeitleiste) return;
+    var weg = innerHeight * 0.6, bereich = 'animation-timeline: scroll(root); animation-range: 0px ' + weg + 'px;';
+    woerter.forEach(function (w, i) {
+      var bilder = [];
+      for (var k = 0; k <= SCHRITTE; k++) bilder.push((k * 100 / SCHRITTE).toFixed(3) + '% { transform: ' + wortAt(flugMass[i], weich(k / SCHRITTE)) + '; }');
+      regel('karte-wort-' + i, '@keyframes karte-wort-' + i + ' { ' + bilder.join(' ') + ' }');
+      w.style.animation = 'karte-wort-' + i + ' linear both';
+      w.style.animationTimeline = 'scroll(root)';
+      w.style.animationRange = '0px ' + weg + 'px';
+    });
+    var deck = [];
+    for (var k = 0; k <= SCHRITTE; k++) deck.push((k * 100 / SCHRITTE).toFixed(3) + '% { opacity: ' + deckAt(weich(k / SCHRITTE)).toFixed(4) + '; }');
+    regel('karte-deck', '@keyframes karte-deck { ' + deck.join(' ') + ' }');
+    regel('.karte.zeitleiste::before, .karte.zeitleiste .karte-blatt::before, .karte.zeitleiste .karte-blatt::after',
+      '.karte.zeitleiste::before, .karte.zeitleiste .karte-blatt::before, .karte.zeitleiste .karte-blatt::after { animation: karte-deck linear both; ' + bereich + ' }');
+    karte.classList.add('zeitleiste');
   }
   function flug() {
     if (!laeuft) return;
     if (!flugMass) vermessen();
-    var weg = innerHeight * 0.6;
-    var p = Math.min(1, Math.max(0, scrollY / weg));
-    var e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // weich rein und raus
-    woerter.forEach(function (w, i) {
-      var m = flugMass[i];
-      w.style.transform = 'translate(' + m.dx * e + 'px,' + m.dy * e + 'px) scale(' + (1 + (m.s - 1) * e) + ')';
-    });
-    karte.style.setProperty('--deck', 1 - Math.max(0, (e - .4) / .6));
+    var p = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.6)));
+    if (!zeitleiste) {
+      var e = weich(p);
+      woerter.forEach(function (w, i) { w.style.transform = wortAt(flugMass[i], e); });
+      karte.style.setProperty('--deck', deckAt(e));
+    }
     var fertig = p >= 1;
     if (fertig !== stand) {
       stand = fertig;
@@ -269,7 +295,7 @@
   // Titel oben höchstens 51 px, am Handy so klein, dass er neben dem Anzeige-Icon in eine Zeile passt
   function masse() {
     var innen = blatt.clientWidth * 0.8, breit = 0;
-    woerter.forEach(function (w) { w.style.transform = ''; w.style.fontSize = '100px'; breit = Math.max(breit, w.scrollWidth); w.style.fontSize = ''; });
+    woerter.forEach(function (w) { w.style.transform = ''; w.style.animation = ''; w.style.fontSize = '100px'; breit = Math.max(breit, w.scrollWidth); w.style.fontSize = ''; });
     if (breit) document.documentElement.style.setProperty('--karte-schrift', (100 * innen / breit) + 'px');
     var t = $('.titel'), alt = t.style.fontSize; t.style.fontSize = '100px';
     var tb = t.scrollWidth; t.style.fontSize = alt;
