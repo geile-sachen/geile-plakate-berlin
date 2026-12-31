@@ -28,7 +28,7 @@ final class SettingsPageTest extends WebTestCase
         preg_match_all('~<h2[^>]*>([^<]+)</h2>~', $main, $groups);
         self::assertSame(['Plakate erfassen', 'Veröffentlichen', 'Du', 'Technik'], $groups[1]);
         preg_match_all('~<li><a href="([^"]+)"~', $main, $rows);
-        self::assertSame(['/settings/ai', '/shortcut', '/settings/site', '/account', '/backup', '/settings/log', '/design'], $rows[1]);
+        self::assertSame(['/settings/ai', '/shortcut', '/settings/site', '/settings/channels', '/account', '/backup', '/settings/log', '/design'], $rows[1]);
         self::assertStringContainsString('href="/lang?to=en&amp;back=%2Fsettings"', $main);
         self::assertLessThan(strpos($main, '/settings/log'), strpos($main, '/lang?to=en'), 'language comes before the technical group');
         self::assertStringNotContainsString('<form', $main);

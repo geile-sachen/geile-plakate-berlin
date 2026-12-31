@@ -30,6 +30,11 @@ be told when the backlog runs empty.
   about 20 posters at once).
 - Email notifications go out when two posters are left, when the queue is empty (the slot is then
   skipped), and when posting fails (retried at the next run).
+- As built (added 2026-12-31, change `publish-from-queue`): the queue is every finished entry without a number,
+  so it always matches the Collection's "Done". The owner's choices (a fixed date, taken out) are stored apart.
+  Automatic publishing is a switch, off until the beta. A date is marked as handled before anything is
+  published, so a run that stops halfway cannot publish twice. A date the timer missed is caught up the
+  same day, later it is skipped. If an entry cannot be published, the next one goes out and the owner is told.
 - Two days after each post the app fetches likes, boosts and replies, to compare slots.
 
 ## Options considered

@@ -28,6 +28,7 @@ file_put_contents($dir . '/config.php', "<?php\nreturn " . var_export([
 define('TEST_DIR', $dir);
 define('APP_VAR_DIR', $dir);
 define('APP_CONFIG_FILE', $dir . '/config.php');
+define('APP_MAIL_LOG', $dir . '/mail.log');
 
 register_shutdown_function(static function () use ($dir): void {
     $files = new RecursiveIteratorIterator(
