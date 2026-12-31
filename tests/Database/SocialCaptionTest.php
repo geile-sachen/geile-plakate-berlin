@@ -43,7 +43,7 @@ final class SocialCaptionTest extends DatabaseTestCase
         self::givenTag($poster, 'occasion.music', confirmed: true);
 
         self::assertSame("Nachtfalter Festival\n\nThe moth is built from the letters of its own name.\n\n"
-            . "Design: Studio Beispiel\nFor: Kulturhaus Beispiel\nSeen: Hasenheide, Neukölln, Berlin, November 2026\n\n"
+            . "Design: Studio Beispiel\nFor: Kulturhaus Beispiel\nSeen: Hasenheide, Neukölln, November 2026\n\n"
             . self::LINK . "\n\n#Poster #PosterDesign #GraphicDesign #Berlin #Neukölln #GigPoster", social_caption([$poster], self::LINK));
     }
 
@@ -54,7 +54,7 @@ final class SocialCaptionTest extends DatabaseTestCase
 
         $caption = social_caption([$poster], self::LINK);
 
-        self::assertStringContainsString("Seen: Hasenheide, Neukölln, Berlin, November 2026\n\nDesigner unknown, tips welcome: " . self::LINK . "\n\n", $caption);
+        self::assertStringContainsString("Seen: Hasenheide, Neukölln, November 2026\n\nKnow the designer? Let us know: " . self::LINK . "\n\n", $caption);
         self::assertStringNotContainsString('Design:', $caption);
     }
 
@@ -84,7 +84,7 @@ final class SocialCaptionTest extends DatabaseTestCase
     {
         $poster = self::givenReviewedPoster(['spotted_source' => 'upload', 'spotted_on' => '2026-11-14', 'place_id' => self::hasenheide()]);
 
-        self::assertStringContainsString("Seen: Hasenheide, Neukölln, Berlin\n", social_caption([$poster], self::LINK));
+        self::assertStringContainsString("Seen: Hasenheide, Neukölln\n", social_caption([$poster], self::LINK));
     }
 
     #[TestDox('No place: the "Seen:" line has only the date, and without either there is none')]
@@ -115,7 +115,7 @@ final class SocialCaptionTest extends DatabaseTestCase
         $caption = social_caption(motif_ids(find_poster($motifs[0])), self::LINK);
 
         self::assertStringStartsWith("Nachtfalter (series of 4)\n\nInsect alphabet.\n\nDesign: Studio A, Studio B\n", $caption);
-        self::assertStringContainsString("Seen: Neukölln and Wedding, Berlin, October to November 2026\n", $caption);
+        self::assertStringContainsString("Seen: Neukölln and Wedding, October to November 2026\n", $caption);
         self::assertStringContainsString('#Berlin #Neukölln #BerlinWedding', $caption);
     }
 
@@ -126,10 +126,10 @@ final class SocialCaptionTest extends DatabaseTestCase
             self::givenReviewedPoster(['spotted_on' => '2026-11-14', 'place_id' => self::hasenheide()])];
         link_posters($a, $b);
 
-        self::assertStringContainsString("Seen: Hasenheide, Neukölln, Berlin, November 2026\n", social_caption([$a, $b], self::LINK));
+        self::assertStringContainsString("Seen: Hasenheide, Neukölln, November 2026\n", social_caption([$a, $b], self::LINK));
     }
 
-    #[TestDox('Series: months in two years, and more than three Ortsteile is Berlin')]
+    #[TestDox('Series: months in two years, and more than three Ortsteile name no place')]
     public function testSeriesAcrossYears(): void
     {
         $codes = ['08100101', '01400937', '01100101'];
@@ -137,11 +137,11 @@ final class SocialCaptionTest extends DatabaseTestCase
         foreach (['2025-12-30', '2026-01-02', '2026-01-03', '2026-01-04'] as $i => $day) {
             $ids[] = self::givenReviewedPoster(['spotted_on' => $day, 'place_id' => $i < 3 ? self::place($codes[$i]) : null]);
         }
-        self::assertStringContainsString("Seen: Neukölln, Wedding and Tiergarten, Berlin, December 2025 to January 2026\n", social_caption($ids, self::LINK));
+        self::assertStringContainsString("Seen: Neukölln, Wedding and Tiergarten, December 2025 to January 2026\n", social_caption($ids, self::LINK));
 
         $other = db()->query("SELECT id FROM places WHERE ortsteil NOT IN ('Neukölln', 'Wedding', 'Tiergarten') LIMIT 1")->fetchColumn();
         db()->prepare('UPDATE posters SET place_id = ? WHERE id = ?')->execute([$other, $ids[3]]);
-        self::assertStringContainsString("Seen: Berlin, December 2025 to January 2026\n", social_caption($ids, self::LINK));
+        self::assertStringContainsString("Seen: December 2025 to January 2026\n", social_caption($ids, self::LINK));
     }
 
     #[TestDox('Poster with tags: music, blackletter and drawing in Neukölln give eight hashtags')]

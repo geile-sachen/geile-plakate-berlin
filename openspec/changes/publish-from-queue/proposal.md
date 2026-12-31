@@ -20,7 +20,7 @@ owner approved building this part now, behind switches, before a Pixelfed accoun
 - **Switch for automatic publishing.** Off until the owner turns it on for the beta. While it is off,
   "Geplant" shows what would happen, and nothing is published.
 - **Pixelfed caption.** The app writes the English caption from the checked fields of the website:
-  title, the owner's sentence, designer or "Designer unknown, tips welcome:", organiser, place and
+  title, the owner's sentence, designer or "Know the designer? Let us know:", organiser, place and
   date, the link to the poster's page and hashtags from the fixed table (`data/hashtags.json`).
   "Geplant" shows it for every entry. No AI writes it.
 - **Emails.** The owner gets an email when only two entries are left, when a date passes with an

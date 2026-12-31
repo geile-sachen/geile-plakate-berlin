@@ -105,7 +105,7 @@ number and address filled in, so it needs no form, no spam protection and no sto
 contact address is a setting and never part of the code. Alternative: a small form (name or link of the
 designer, optional contact) that puts a note on the poster in the private app; possible later if many tips
 arrive. It needs spam protection and a paragraph in the privacy text. Captions on social networks end with
-"Designer unknown, tips welcome:" and the address of the poster's page, so this link must exist before the first
+"Know the designer? Let us know:" and the address of the poster's page, so this link must exist before the first
 such caption is posted.
 
 ### Series

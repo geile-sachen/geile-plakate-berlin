@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 const CAPTION_MAX = 2000;
 const IMAGE_DESCRIPTION_MAX = 1000;
-/** At most this many Ortsteile are named for a series; with more it says only Berlin. */
+/** At most this many Ortsteile are named for a series; with more the line names no place. */
 const CAPTION_ORTSTEILE = 3;
 
 /**
@@ -44,7 +44,7 @@ function social_caption(array $posterIds, string $link): string
         $clients ? 'For: ' . implode(', ', $clients) : '',
         ($seen = caption_seen($posters, $facts)) !== '' ? 'Seen: ' . $seen : '',
     ]);
-    $link = ($designers ? '' : 'Designer unknown, tips welcome: ') . $link;
+    $link = ($designers ? '' : 'Know the designer? Let us know: ') . $link;
     $tags = implode(' ', array_map(static fn($tag) => '#' . $tag, post_hashtags($posterIds)));
 
     $build = static fn(string $sentence): string => implode("\n\n", array_filter([$title, $sentence, implode("\n", $credits), $link, $tags]));
@@ -60,7 +60,7 @@ function caption_link(int $number): string
     return (preg_match('~^https://[a-z0-9.-]+(:\d+)?$~iD', $site) ? $site : '') . '/en/' . $number;
 }
 
-/** "Hasenheide, Neukölln, Berlin, November 2026": place and month (never the day), each left out when unknown. */
+/** "Hasenheide, Neukölln, November 2026": place and month (never the day), each left out when unknown. */
 function caption_seen(array $posters, array $facts): string
 {
     $places = array_values(array_filter(array_column($facts, 'place')));
@@ -69,10 +69,10 @@ function caption_seen(array $posters, array $facts): string
         $kieze = array_unique(array_column($places, 'code'));
         if (count($kieze) === 1) {
             $one = $places[0];
-            $place = implode(', ', array_unique([$one['name'], $one['ortsteil']])) . ', Berlin';
+            $place = implode(', ', array_unique([$one['name'], $one['ortsteil']]));
         } else {
             $ortsteile = caption_by_count(array_column($places, 'ortsteil'));
-            $place = count($ortsteile) <= CAPTION_ORTSTEILE ? caption_and($ortsteile) . ', Berlin' : 'Berlin';
+            $place = count($ortsteile) <= CAPTION_ORTSTEILE ? caption_and($ortsteile) : '';
         }
     }
     $days = [];
