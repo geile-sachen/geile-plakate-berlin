@@ -37,7 +37,7 @@ Each published poster SHALL have a page with its image, title, designers, Kiez a
 - **THEN** no date is shown
 
 ### Requirement: Tips about an unknown designer
-The page of a poster without a credited designer SHALL say that the designer is unknown and SHALL offer a link to name them. The link SHALL open an email to the contact address from the settings, with the number and address of the poster filled in. A tip SHALL NOT change the poster; the owner checks it and enters the credit. Without a contact address, the link SHALL be left out.
+The page of a poster without a credited designer SHALL say that the designer is unknown and SHALL offer a link to name them. The link SHALL open an email to the contact address from the settings, with the number and address of the poster filled in. The address SHALL come from the site address in the configuration, never from the request; without a configured site address the email names the path of the poster only. A tip SHALL NOT change the poster; the owner checks it and enters the credit. Without a contact address, the link SHALL be left out.
 
 #### Scenario: Designer unknown
 - **WHEN** a visitor opens the page of poster 12, which has no designer
@@ -54,6 +54,10 @@ The page of a poster without a credited designer SHALL say that the designer is 
 #### Scenario: No contact address
 - **WHEN** the owner has not entered a contact address
 - **THEN** the page says that the designer is unknown and shows no link
+
+#### Scenario: Request for another host name
+- **WHEN** a request for the page of poster 12 names a host other than the site's own
+- **THEN** the email in the link still names the site's own address of poster 12
 
 ### Requirement: Lists by tag and place
 Every visible tag, Kiez and Ortsteil on a poster page SHALL link to a list of all published posters that share it, shown like the stream with the number of posters.
@@ -116,11 +120,23 @@ Every public page SHALL exist at a German and an English address with a link to 
 - **THEN** they are sent to German or English according to their browser, with English for other languages
 
 ### Requirement: Private data stays private
-Public pages, images and their addresses SHALL NOT reveal exact positions, original files, image metadata, unpublished posters, unconfirmed suggestions or which AI model was used.
+Public pages, images and their addresses SHALL NOT reveal exact positions, original files, image metadata, unpublished posters, unconfirmed suggestions, the AI's texts and observations or which AI model was used. Only the title, image description and sentence in the version the owner approved are shown. An answer that differs for the signed-in owner SHALL only be kept by the owner's own browser, and no public answer SHALL set or renew a cookie.
 
 #### Scenario: Image download
-- **WHEN** a visitor saves a poster image
+- **WHEN** a visitor saves a poster image, and the copy it was made from carried GPS, a comment and XMP data
 - **THEN** the file contains no GPS or other metadata
+
+#### Scenario: Nothing private on any public page
+- **WHEN** a poster with GPS, poster text, venue, dates, AI observations, an AI image description, an unconfirmed tag and a tag of a hidden group is published, and a visitor opens every public address (stream, poster page, not-found page, drafts and their data)
+- **THEN** none of these, no storage key of the original, large copy or thumbnail, and not the AI model's name appear
+
+#### Scenario: Private copies
+- **WHEN** a visitor asks for the original, the large copy or the thumbnail of a published poster, under any address
+- **THEN** the answer is "not found" or the sign-in page
+
+#### Scenario: Owner looks at the site
+- **WHEN** the signed-in owner, whose session was last renewed an hour ago, opens public pages and images, including the image of a poster taken down
+- **THEN** no answer sets a cookie, and every image answer may be kept by the owner's browser only
 
 #### Scenario: Unpublished poster
 - **WHEN** a visitor requests the image or page of an unpublished poster
@@ -134,11 +150,19 @@ Public pages SHALL work without JavaScript, on phones and computers, and by keyb
 - **THEN** the browser loads a smaller image than on a large screen and the page does not jump while loading
 
 ### Requirement: No tracking
-Public pages SHALL load nothing from other servers, SHALL set no cookies for visitors and SHALL use no analytics.
+Public pages SHALL load nothing from other servers, SHALL set no cookies for visitors, SHALL store nothing in the browser and SHALL use no analytics. Every public page SHALL send the security headers of ADR-0012.
 
 #### Scenario: First visit
 - **WHEN** a new visitor opens any public page
 - **THEN** no cookie is set and every request goes to the site itself
+
+#### Scenario: Security headers
+- **WHEN** a visitor opens any public page
+- **THEN** the answer allows content from the site itself only, forbids being shown in a frame and forbids guessing file types
+
+#### Scenario: Nothing stored in the browser
+- **WHEN** the scripts of the public pages run
+- **THEN** they use no cookies, local storage, session storage or other browser storage
 
 ### Requirement: Link previews
 Poster pages SHALL provide title, image and description for previews in messengers and social networks.

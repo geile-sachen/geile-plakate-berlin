@@ -160,6 +160,10 @@ The public website lives at `/de/` and `/en/`. The look is preliminary until the
 - The same page holds the four legal texts in German and English and the **address for tips**. They are
   stored only in the database, never in the public code. With an address, posters without a designer get a
   link that opens an email naming the poster and its address. Without one, there is no link.
+- The address in that email comes from the repository **variable** `SITE_URL` (Settings > Secrets and
+  variables > Actions > Variables), for example `https://example.org`, without a slash at the end. It is
+  written into the config at deploy, so a request can never put another address there. Without it, the
+  email names only the path (`/de/12`).
 - Images for visitors come from `/media/…`: only the website copies of public posters. Originals and GPS never
   leave the private area. Browsers may keep an image for a day after a take-down.
 

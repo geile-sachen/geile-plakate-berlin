@@ -40,7 +40,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [x] 5.2a Web tests first for "Designer unknown", "Designer known", "Series with one unknown designer" and "No contact address"; then the contact address in the settings and the link; verify that they pass
 - [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Retired tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
 - [ ] 5.4 Web tests first for "Switch language", all scenarios of "Addresses that stay", "Shared link", "Change the address", "Owner changes the imprint", "Read about the site" and "Text missing"; then the About page and the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
-- [ ] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name, plus "Image download"; verify that it fails when a leak is put in on purpose and passes without it
+- [x] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name: web tests first for "Image download", "Nothing private on any public page", "Private copies", "Owner looks at the site", "Security headers", "Nothing stored in the browser" and "Request for another host name"; then public answers that never renew the session, images for the owner kept private, the tip address from the configured site address; verify that it fails when a leak is put in on purpose and passes without it
 - [ ] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
 
 ## 6. Series

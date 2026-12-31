@@ -29,14 +29,23 @@ abstract class WebTestCase extends DatabaseTestCase
     private static function startServer(): string
     {
         $root = dirname(__DIR__, 2);
-        [$address, $process] = self::startOnFreePort(static fn($host, $port) => [PHP_BINARY, '-d', 'sendmail_path=true',
-            '-d', 'upload_max_filesize=20M', '-d', 'post_max_size=40M', '-S', "$host:$port", '-t', $root . '/public', __DIR__ . '/router.php'],
-            TEST_DIR . '/server.log');
+        [$address, $process] = self::startOnFreePort(static function (string $host, string $port) use ($root): array {
+            self::withSiteAddress("http://$host:$port");
+            return [PHP_BINARY, '-d', 'sendmail_path=true', '-d', 'upload_max_filesize=20M', '-d', 'post_max_size=40M',
+                '-S', "$host:$port", '-t', $root . '/public', __DIR__ . '/router.php'];
+        }, TEST_DIR . '/server.log');
         register_shutdown_function(static function () use ($process): void {
             proc_terminate($process);
             proc_close($process);
         });
         return "http://$address";
+    }
+
+    /** Puts the test server's address into the config as the site's own address, as the deploy does. */
+    private static function withSiteAddress(string $address): void
+    {
+        $config = require APP_CONFIG_FILE;
+        file_put_contents(APP_CONFIG_FILE, "<?php\nreturn " . var_export(['site_url' => $address] + $config, true) . ";\n");
     }
 
     /**
