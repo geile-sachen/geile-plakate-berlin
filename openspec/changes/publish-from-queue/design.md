@@ -109,6 +109,6 @@ until then the Pixelfed switch stays off and cannot be turned on.
 
 ## Migration
 
-`010_queue.sql` adds `queue_choices`; `channel_posts` follows in its own migration with the channels.
+`012_queue.sql` adds `queue_choices` and `011_channel_posts.sql` adds `channel_posts`. The queue file was first numbered 010, which PR 84 had already taken for the US spelling; it was renamed before it ever ran on the server.
 Settings need no migration: `setting()` falls back to the defaults in the code. Each migration only
 adds, and can run again after stopping halfway.

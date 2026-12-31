@@ -78,8 +78,11 @@ final class PixelfedChannelTest extends WebTestCase
         self::connect();
         save_setting('pixelfed_enabled', '1');
 
-        self::assertTrue(channel_enabled('pixelfed'));
-        self::assertStringContainsString('https://example.org', $this->get('/settings/channels')->body);
+        self::assertTrue(channel_enabled('pixelfed', 'https://example.org'));
+        // The test server runs on http, which does not count as the website's address.
+        $page = $this->get('/settings/channels')->body;
+        self::assertStringContainsString('Die Adresse der Website fehlt', $page);
+        self::assertMatchesRegularExpression('~name="pixelfed_enabled"[^>]*disabled~', $page);
         self::assertFalse(channel_enabled('pixelfed', ''));
         self::assertFalse(channel_enabled('pixelfed', 'http://example.org'));
     }
