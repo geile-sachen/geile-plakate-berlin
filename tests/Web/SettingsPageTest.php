@@ -84,6 +84,20 @@ final class SettingsPageTest extends WebTestCase
         self::assertSame(['Zuletzt ' . date('d.m.', $lastWeek), false], self::state($this->get('/settings')->body, '/backup'));
     }
 
+    #[TestDox('Switch the AI on again: posters in the Inbox get suggestions, finished posters are left alone')]
+    public function testSwitchOnAgain(): void
+    {
+        $csrf = $this->signedInOwner();
+        save_setting('ai_enabled', '0');
+        $inbox = self::givenPoster(['ai_status' => 'off']);
+        $finished = self::givenReviewedPoster(['ai_status' => 'off']);
+
+        $this->post('/settings/ai', ['csrf' => $csrf, 'ai_model' => ai_model(), 'ai_enabled' => '1', 'ai_monthly_limit' => '5']);
+
+        self::assertSame('waiting', find_poster($inbox)['ai_status']);
+        self::assertSame('off', find_poster($finished)['ai_status']);
+    }
+
     #[TestDox('Change the model: used from then on, a pause ends, the page says so, the menu marks Settings')]
     public function testChangeTheModel(): void
     {

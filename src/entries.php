@@ -163,7 +163,11 @@ function public_target(int $number, ?int $motif): array
         return $visible ? ['redirect', '/' . $number, 302] : ['gone'];
     }
     $path = poster_path((int)$poster['id']);
-    return $path === "/$number/$motif" ? ['show', (int)$poster['id'], (int)$entry['id']] : ['redirect', $path, 301];
+    if ($path === "/$number/$motif") {
+        return ['show', (int)$poster['id'], (int)$entry['id']];
+    }
+    // While a motif is taken down the address may come back, so browsers must not remember the way.
+    return ['redirect', $path, count(entry_posters((int)$entry['id'])) > count($visible) ? 302 : 301];
 }
 
 /** Where a given-up address leads now, or null when it was never given up. */

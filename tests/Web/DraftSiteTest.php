@@ -96,6 +96,20 @@ final class DraftSiteTest extends WebTestCase
         self::assertStringNotContainsString('<b>', $script->body);
     }
 
+    #[TestDox('Draft data holds every published poster, also past the first 200')]
+    public function testMoreThan200(): void
+    {
+        self::site('beta');
+        for ($number = 1; $number <= 201; $number++) {
+            self::givenPoster(['public_no' => $number, 'is_public' => 1, 'status' => 'tagged']);
+        }
+
+        $entries = draft_entries();
+
+        self::assertCount(201, $entries);
+        self::assertSame([201, 1], [$entries[0]['nr'], $entries[200]['nr']]);
+    }
+
     #[TestDox('About text from the settings: first paragraph is the heading, [text](address) becomes a link, web and email addresses too')]
     public function testAboutFromTheSettings(): void
     {
