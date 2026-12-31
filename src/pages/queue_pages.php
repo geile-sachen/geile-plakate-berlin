@@ -167,8 +167,79 @@ function page_channel_settings(): void
         . ($connected && $siteOk ? '' : ' disabled') . '> Pixelfed</label><p class="meta">'
         . e($connected ? t('channels_pixelfed_connected', ['account' => setting('pixelfed_account'), 'server' => (string)parse_url(setting('pixelfed_server'), PHP_URL_HOST)])
             : t('channels_not_connected')) . '</p>'
-        . channel_failures() . '<button>' . e(t('save')) . '</button></form>';
+        . channel_failures() . '<button>' . e(t('save')) . '</button></form>' . pixelfed_connection_forms($connected);
     page(t('channels'), $o, area: '/settings');
+}
+
+/** Below the settings: connect the account, or disconnect it. */
+function pixelfed_connection_forms(bool $connected): string
+{
+    if ($connected) {
+        return '<details><summary>' . e(t('channels_disconnect')) . '</summary><p class="meta">' . e(t('channels_disconnect_hint')) . '</p>'
+            . '<form method="post" action="/settings/channels/pixelfed/disconnect">' . csrf_field()
+            . '<button class="secondary">' . e(t('channels_disconnect')) . '</button></form></details>';
+    }
+    return '<form method="post" action="/settings/channels/pixelfed/start" class="stack">' . csrf_field()
+        . '<label>' . e(t('channels_server')) . '<input type="text" name="server" value="pixelfed.social" autocapitalize="none" autocorrect="off" required></label>'
+        . '<p class="meta">' . e(t('channels_connect_hint')) . '</p><button class="secondary">' . e(t('channels_connect')) . '</button></form>';
+}
+
+/**
+ * "Verbinden": registers the app and shows the link to the consent page. A link, because the
+ * Content-Security-Policy does not let a form lead to another site, not even by redirect.
+ */
+function page_pixelfed_start(): void
+{
+    require_login();
+    if (!is_post()) {
+        redirect('/settings/channels');
+    }
+    require_csrf();
+    $server = pixelfed_server_address(is_string($_POST['server'] ?? null) ? $_POST['server'] : '');
+    $callback = public_address('/settings/channels/pixelfed');
+    try {
+        if ($server === null) {
+            throw new ChannelError('Bad server address');
+        }
+        if (!str_starts_with($callback, 'http')) {
+            throw new ChannelError('Website address missing');
+        }
+        $url = pixelfed_start_connection($server, $callback, public_address(''));
+    } catch (ChannelError $e) {
+        app_log('Channel pixelfed: connecting failed: ' . $e->getMessage());
+        flash(t('channels_connect_failed'));
+        redirect('/settings/channels');
+    }
+    $host = (string)parse_url($server, PHP_URL_HOST);
+    page(t('channels'), '<p class="back-link"><a href="/settings/channels">← ' . e(t('channels')) . '</a></p><h1>' . e(t('channels_connect')) . '</h1>'
+        . '<p>' . e(t('channels_connect_next', ['server' => $host])) . '</p><p><a class="button" href="' . e($url) . '">'
+        . e(t('channels_connect_go', ['server' => $host])) . '</a></p>', area: '/settings');
+}
+
+/** Where the server sends the owner back to. */
+function page_pixelfed_callback(): void
+{
+    require_login();
+    $param = static fn(string $name): string => is_string($_GET[$name] ?? null) ? $_GET[$name] : '';
+    try {
+        pixelfed_finish_connection($param('state'), $param('code'));
+        flash(t('channels_connected'));
+    } catch (ChannelError $e) {
+        app_log('Channel pixelfed: connecting failed: ' . $e->getMessage());
+        flash(t('channels_connect_failed'));
+    }
+    redirect('/settings/channels');
+}
+
+function page_pixelfed_disconnect(): void
+{
+    require_login();
+    if (is_post()) {
+        require_csrf();
+        pixelfed_disconnect();
+        flash(t('saved'));
+    }
+    redirect('/settings/channels');
 }
 
 /** Posts that did not go out or could not be deleted yet, for the Kanäle page. */

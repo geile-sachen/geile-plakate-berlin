@@ -39,3 +39,8 @@ Each group is one small pull request.
 - Connect the Pixelfed account (OAuth), first post together with the owner, check that it is public.
 - Likes, boosts and replies two days after each post.
 - Mentions of designers with a Fediverse profile; editing the post when a credit is added later.
+
+## 6. Connect the account
+
+- [x] 6.1 "Pixelfed verbinden" and "Konto trennen" on the Kanäle page, renewal by the cron job; tests against the stand-in server
+- [ ] 6.2 Connect the real account (owner), then send the first post together

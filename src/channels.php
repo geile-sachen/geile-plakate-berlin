@@ -169,19 +169,130 @@ function pixelfed_delete(string $remoteId): void
     }
 }
 
+// Connecting the Pixelfed account (spec: publishing-channels, "Connect the account"):
+// the app registers itself at the server, the owner allows it there, and the
+// server sends them back with a code that is exchanged for the access token.
+// The app never sees the password.
+
+/** Scopes the app asks for: post and delete, read the account's name (and later its likes). */
+const PIXELFED_SCOPES = 'read write';
+/** The access is renewed when it has less than this left (a Pixelfed token lasts about a year). */
+const PIXELFED_REFRESH_AHEAD = 30 * 86400;
+
+/** "https://host" from what the owner typed, or null. Plain http only for a test server on this machine. */
+function pixelfed_server_address(string $input): ?string
+{
+    $server = strtolower(rtrim(trim($input), '/'));
+    if (preg_match('~^[a-z0-9-]+(\.[a-z0-9-]+)+$~D', $server)) {
+        $server = 'https://' . $server;
+    }
+    return preg_match('~^(https://[a-z0-9-]+(\.[a-z0-9-]+)+|http://127\.0\.0\.1)(:\d+)?$~D', $server) ? $server : null;
+}
+
+/**
+ * Registers the app at the server and returns the address of its consent page.
+ * @throws ChannelError
+ */
+function pixelfed_start_connection(string $server, string $callback, string $website): string
+{
+    $app = pixelfed_request('POST', '/api/v1/apps', ['client_name' => 'geileplakate', 'redirect_uris' => $callback,
+        'scopes' => PIXELFED_SCOPES, 'website' => $website], server: $server, token: '');
+    $pending = ['server' => $server, 'client_id' => (string)($app['client_id'] ?? ''), 'client_secret' => (string)($app['client_secret'] ?? ''),
+        'callback' => $callback, 'state' => bin2hex(random_bytes(16))];
+    if ($pending['client_id'] === '' || $pending['client_secret'] === '') {
+        throw new ChannelError('No app credentials');
+    }
+    save_setting('pixelfed_pending', json_encode($pending));
+    return $server . '/oauth/authorize?' . http_build_query(['response_type' => 'code', 'client_id' => $pending['client_id'],
+        'redirect_uri' => $callback, 'scope' => PIXELFED_SCOPES, 'state' => $pending['state']]);
+}
+
+/**
+ * The owner came back from the consent page with a code.
+ * @throws ChannelError when the answer does not belong to the request or the server refuses
+ */
+function pixelfed_finish_connection(string $state, string $code): void
+{
+    $pending = json_decode(setting('pixelfed_pending'), true);
+    if (!is_array($pending) || $state === '' || !hash_equals($pending['state'], $state)) {
+        throw new ChannelError('Unknown request');
+    }
+    save_setting('pixelfed_pending', '');
+    if ($code === '') {
+        throw new ChannelError('Not allowed');
+    }
+    $token = pixelfed_token_request($pending['server'], ['grant_type' => 'authorization_code', 'code' => $code,
+        'client_id' => $pending['client_id'], 'client_secret' => $pending['client_secret'], 'redirect_uri' => $pending['callback'],
+        'scope' => PIXELFED_SCOPES]);
+    $account = pixelfed_request('GET', '/api/v1/accounts/verify_credentials', server: $pending['server'], token: $token['access_token']);
+    save_setting('pixelfed_server', $pending['server']);
+    save_setting('pixelfed_client_id', $pending['client_id']);
+    save_setting('pixelfed_client_secret', $pending['client_secret']);
+    save_setting('pixelfed_account', (string)($account['username'] ?? ''));
+    pixelfed_save_token($token, new DateTimeImmutable());
+}
+
+/** @return array{access_token: string} @throws ChannelError */
+function pixelfed_token_request(string $server, array $fields): array
+{
+    $token = pixelfed_request('POST', '/oauth/token', $fields, server: $server, token: '');
+    if ((string)($token['access_token'] ?? '') === '') {
+        throw new ChannelError('No access token');
+    }
+    return $token;
+}
+
+function pixelfed_save_token(array $token, DateTimeImmutable $now): void
+{
+    save_setting('pixelfed_token', (string)$token['access_token']);
+    save_setting('pixelfed_refresh_token', (string)($token['refresh_token'] ?? ''));
+    $lifetime = (int)($token['expires_in'] ?? 0);
+    save_setting('pixelfed_token_expires', $lifetime > 0 ? (string)($now->getTimestamp() + $lifetime) : '');
+}
+
+/** The step of the cron job: renews the access before it runs out. */
+function pixelfed_refresh_if_due(DateTimeImmutable $now): void
+{
+    $expires = (int)setting('pixelfed_token_expires');
+    if (!channel_connected('pixelfed') || setting('pixelfed_refresh_token') === '' || $expires === 0
+        || $expires - $now->getTimestamp() > PIXELFED_REFRESH_AHEAD) {
+        return;
+    }
+    try {
+        pixelfed_save_token(pixelfed_token_request(setting('pixelfed_server'), ['grant_type' => 'refresh_token',
+            'refresh_token' => setting('pixelfed_refresh_token'), 'client_id' => setting('pixelfed_client_id'),
+            'client_secret' => setting('pixelfed_client_secret'), 'scope' => PIXELFED_SCOPES]), $now);
+    } catch (ChannelError $e) {
+        app_log('Channel pixelfed: access not renewed: ' . $e->getMessage());
+    }
+}
+
+/** Forgets the access and switches the network off. */
+function pixelfed_disconnect(): void
+{
+    foreach (['server', 'token', 'refresh_token', 'token_expires', 'client_id', 'client_secret', 'account', 'pending'] as $name) {
+        save_setting('pixelfed_' . $name, '');
+    }
+    save_setting('pixelfed_enabled', '0');
+}
+
 /**
  * One request to the connected Pixelfed server; the answer as an array.
  * @throws ChannelError with the HTTP status as code
  */
-function pixelfed_request(string $method, string $path, array $fields = [], array $headers = []): array
+function pixelfed_request(string $method, string $path, array $fields = [], array $headers = [], ?string $server = null, ?string $token = null): array
 {
-    $ch = curl_init(rtrim(setting('pixelfed_server'), '/') . $path);
+    $token ??= setting('pixelfed_token');
+    if ($token !== '') {
+        $headers[] = 'Authorization: Bearer ' . $token;
+    }
+    $ch = curl_init(rtrim($server ?? setting('pixelfed_server'), '/') . $path);
     curl_setopt_array($ch, [
         CURLOPT_CUSTOMREQUEST => $method,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 10,
         CURLOPT_TIMEOUT => 60,
-        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . setting('pixelfed_token'), 'Accept: application/json', ...$headers],
+        CURLOPT_HTTPHEADER => ['Accept: application/json', ...$headers],
         CURLOPT_USERAGENT => 'geileplakate',
     ]);
     if ($fields) {

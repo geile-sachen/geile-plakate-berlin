@@ -83,8 +83,11 @@ Table `channel_posts (entry_id, channel, state, remote_id, url, tries, last_erro
 posted_at, deleted_at)` records every post, one row per entry and channel. The row is written before
 the network is called and carries an Idempotency-Key, so a repeated run does not post twice.
 
-The token and server address of the account are settings (`pixelfed_server`, `pixelfed_token`,
-`pixelfed_account`), written by the connection step later. `channel_posts` has no foreign key to
+The account is connected with the OAuth code flow: the app registers itself (`POST /api/v1/apps`), shows a
+link to `/oauth/authorize` (a link, because the Content-Security-Policy lets no form lead elsewhere), and
+exchanges the returned code for the token (`POST /oauth/token`, checked against a random `state`). Server,
+client credentials, token, refresh token and expiry are settings (`pixelfed_*`); the cron job renews the
+token thirty days before it runs out. `channel_posts` has no foreign key to
 `entries`: when two published series are joined, the old entry is removed, and its post must still be
 found. A post that waits is tried by every cron run of its day, then given up; the owner gets one email
 after an hour of failures. The tests talk to a stand-in server (`tests/Support/fake-pixelfed.php`).
@@ -94,8 +97,7 @@ job and the take-down itself try to delete them; a failure stays marked and is t
 
 Pixelfed is reached through the Mastodon-compatible API: `POST /api/v2/media` per image with its
 description, `POST /api/v1/statuses` with `media_ids` and an `Idempotency-Key`, `DELETE
-/api/v1/statuses/:id`. The connection (OAuth app and token) is a later step and needs the account;
-until then the Pixelfed switch stays off and cannot be turned on.
+/api/v1/statuses/:id`. Without a connected account the Pixelfed switch cannot be turned on.
 
 ## Pages
 

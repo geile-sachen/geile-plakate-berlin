@@ -24,6 +24,7 @@ if (db_configured()) {
     update_missing_places();
     backup_remind();
     // Before the AI, which may use up the rest of the run (spec: publishing-queue).
+    pixelfed_refresh_if_due(new DateTimeImmutable());
     run_queue(new DateTimeImmutable());
     process_channel_posts(new DateTimeImmutable());
     @set_time_limit(170);
