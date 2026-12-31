@@ -1,0 +1,3 @@
+papier-schaeden.jpg: AI-generated paper texture from ctrlc.ai, dedicated to
+the public domain under CC0 1.0 (https://ctrlc.ai/license). Cropped and evened
+out for the title card.

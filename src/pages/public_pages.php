@@ -143,7 +143,7 @@ function public_stream_path(string $lang, string $view, ?int $before = null): st
  * (or the address in each language, for pages whose address differs);
  * $view is the stream view the page belongs to (null: none).
  */
-function public_page(string $lang, string $title, string $body, string|array $alternate, int $status = 200, ?string $view = null): never
+function public_page(string $lang, string $title, string $body, string|array $alternate, int $status = 200, ?string $view = null, bool $card = false): never
 {
     http_response_code($status);
     $state = site_state();
@@ -176,6 +176,11 @@ function public_page(string $lang, string $title, string $body, string|array $al
         . ($state !== 'live' ? '<meta name="robots" content="noindex">' : '')
         . '<title>' . e($title) . '</title><link rel="stylesheet" href="' . e(asset('site.css')) . '"></head><body>'
         . '<a class="sprung" href="#inhalt">' . e(t('site_skip')) . '</a>'
+        // Title card (task 5.4b): site.js shows it on arrival from elsewhere, and its words fly into the name while the page scrolls.
+        . ($card ? '<div class="karte" id="karte" aria-hidden="true" hidden><div class="karte-blatt" id="karte-blatt">'
+            . '<span class="karte-wort" data-ziel="w1">Geile</span><span class="karte-wort" data-ziel="w2">Plakate</span><span class="karte-wort" data-ziel="w3">.Berlin</span></div></div>'
+            // Room above the whole page: the way the words fly.
+            . '<div class="karte-abstand" id="karte-abstand" hidden></div>' : '')
         . '<div class="flaeche-seite"><header class="kopf">'
         . '<a class="name" href="/' . $lang . '/" aria-label="geileplakate.berlin"><span class="w1">Geile</span><span class="w2">Plakate</span><span class="w3">.Berlin</span></a>'
         . $mark . '</header>'
@@ -277,6 +282,7 @@ function page_public_stream(string $lang): never
         $items .= '<a href="' . $href . '"><p class="zeile">' . public_line($facts) . '</p>'
             . '<span class="bild-rahmen">' . public_image((int)$p['id'], $facts['alt_text'], $i < 3, $sizes) . public_series_icon((int)$p['motifs']) . '</span></a>';
     }
+    $card = $view === 'grid' && $before === null && $entries;
     if ($entries) {
         $o .= '<div class="' . ($view === 'list' ? 'liste' : $view) . '">' . $items . '</div>';
     }
@@ -284,7 +290,7 @@ function page_public_stream(string $lang): never
         $last = end($entries);
         $o .= '<p class="mehr"><a class="knopf" href="' . e(public_stream_path($lang, $view, (int)$last['public_no'])) . '">' . e(t('site_older')) . '</a></p>';
     }
-    public_page($lang, 'geileplakate.berlin', $o, '/' . ($view === 'grid' ? '' : '?view=' . $view), view: $view);
+    public_page($lang, 'geileplakate.berlin', $o, '/' . ($view === 'grid' ? '' : '?view=' . $view), view: $view, card: $card);
 }
 
 /** About, Beta, imprint or privacy on a page of its own; site.js opens the same text as a window over the page. */

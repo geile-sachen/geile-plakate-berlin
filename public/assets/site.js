@@ -127,4 +127,105 @@
       a.addEventListener('mousemove', (e) => { preview.style.left = e.clientX + 'px'; preview.style.top = e.clientY + 'px'; });
     });
   }
+  // Title card (idea and layout by etarak-36): on arrival from outside the public pages the name stands
+  // large on a card in DIN A proportions; its words fly into the name at the top left as the page
+  // scrolls. Never with reduced motion; nothing is stored in the browser.
+  function titleCard() {
+    const card = $('#karte');
+    if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const from = document.referrer ? new URL(document.referrer) : null;
+      if (from && from.origin === location.origin && /^\/(de|en)(\/|$)/.test(from.pathname)) return;
+    } catch (e) {
+      // An unreadable referrer counts as arrival from elsewhere.
+    }
+    const sheetCard = $('#karte-blatt');
+    const spacer = $('#karte-abstand');
+    const words = [...card.querySelectorAll('.karte-wort')];
+    const targets = words.map((w) => $(`.name .${w.dataset.ziel}`));
+    // Where the browser can tie an animation to the scroll position, it moves the words and fades the
+    // card itself (keyframes built once); otherwise the script sets the transform per frame.
+    const sheet = [...document.styleSheets].find((x) => x.href && x.href.includes('/assets/site.css'));
+    const timeline = Boolean(sheet) && CSS.supports('animation-timeline: scroll()');
+    const STEPS = 24;
+    const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
+    const veil = (e) => 1 - Math.max(0, (e - 0.4) / 0.6);
+    let paths = [];
+    let way = 1;
+    let done = null;
+    let size = '';
+    let queued = false;
+
+    // The card is fixed and the name scrolls with the page, so the target moves up while the word flies.
+    const transformAt = (m, p) => {
+      const e = ease(p);
+      return `translate(${m.dx * e}px, ${(m.dy - p * way) * e}px) scale(${1 + (m.scale - 1) * e})`;
+    };
+    const rule = (name, text) => {
+      const old = [...sheet.cssRules].findIndex((r) => r.name === name || r.selectorText === name);
+      if (old >= 0) sheet.deleteRule(old);
+      sheet.insertRule(text, sheet.cssRules.length);
+    };
+    const frames = (at) => Array.from({ length: STEPS + 1 }, (_, i) => `${((i * 100) / STEPS).toFixed(3)}% { ${at(i / STEPS)} }`).join(' ');
+
+    const update = () => {
+      queued = false;
+      const p = Math.min(1, Math.max(0, scrollY / way));
+      if (!timeline) {
+        words.forEach((w, i) => { w.style.transform = transformAt(paths[i], p); });
+        card.style.setProperty('--deck', veil(ease(p)));
+      }
+      if ((p >= 1) !== done) {
+        done = p >= 1;
+        document.body.classList.toggle('karte-laeuft', !done);
+        card.style.visibility = done ? 'hidden' : '';
+      }
+    };
+
+    // Start and end of each word are measured once. The way is the height of the spacer above the page
+    // (small viewport height), so a phone's address bar sliding away changes nothing.
+    const measure = () => {
+      size = `${innerWidth} ${spacer.offsetHeight}`;
+      words.forEach((w) => { w.style.animation = ''; w.style.transform = ''; w.style.fontSize = '100px'; });
+      const widest = Math.max(...words.map((w) => w.scrollWidth));
+      words.forEach((w) => { w.style.fontSize = ''; });
+      if (widest) card.style.setProperty('--karte-schrift', `${(100 * sheetCard.clientWidth * 0.8) / widest}px`);
+      way = spacer.offsetHeight;
+      paths = words.map((w, i) => {
+        const a = w.getBoundingClientRect();
+        const z = targets[i].getBoundingClientRect();
+        const scale = parseFloat(getComputedStyle(targets[i]).fontSize) / parseFloat(getComputedStyle(w).fontSize);
+        return { dx: z.left - a.left, dy: z.top + scrollY - a.top + (z.height - a.height * scale) / 2, scale };
+      });
+      if (timeline) {
+        const range = `0px ${way}px`;
+        words.forEach((w, i) => {
+          rule(`karte-wort-${i}`, `@keyframes karte-wort-${i} { ${frames((p) => `transform: ${transformAt(paths[i], p)};`)} }`);
+          w.style.animation = `karte-wort-${i} linear both`;
+          w.style.animationTimeline = 'scroll(root)';
+          w.style.animationRange = range;
+        });
+        rule('karte-deck', `@keyframes karte-deck { ${frames((p) => `opacity: ${veil(ease(p)).toFixed(4)};`)} }`);
+        const layers = '.karte::before, .karte-blatt::before, .karte-blatt::after';
+        rule(layers, `${layers} { animation: karte-deck linear both; animation-timeline: scroll(root); animation-range: ${range}; }`);
+      }
+      done = null;
+      update();
+    };
+
+    spacer.hidden = false;
+    card.hidden = false;
+    measure();
+    document.fonts.ready.then(measure);
+    addEventListener('scroll', () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(update);
+      }
+    }, { passive: true });
+    addEventListener('resize', () => {
+      if (size !== `${innerWidth} ${spacer.offsetHeight}`) measure();
+    });
+  }
+  titleCard();
 })();
