@@ -62,11 +62,11 @@ final class AiSuggestionsTest extends DatabaseTestCase
     {
         $poster = self::givenPoster();
         self::givenImage($poster);
-        self::givenTag($poster, 'colour.two', confirmed: true);
+        self::givenTag($poster, 'color.two', confirmed: true);
 
-        self::assertNull(ai_suggest($poster, self::answer(['colour.one', 'type.grotesk'], 'Nacht')));
+        self::assertNull(ai_suggest($poster, self::answer(['color.one', 'type.grotesk'], 'Nacht')));
 
-        self::assertEqualsCanonicalizing([self::tagId('colour.two'), self::tagId('type.grotesk')], array_keys(poster_tag_state($poster)));
+        self::assertEqualsCanonicalizing([self::tagId('color.two'), self::tagId('type.grotesk')], array_keys(poster_tag_state($poster)));
     }
 
     #[TestDox('Unsaved changes before asking again: added tags and changed texts are still there with the new answer')]

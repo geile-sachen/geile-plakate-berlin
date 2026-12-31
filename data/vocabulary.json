@@ -22,7 +22,7 @@
     "id": "occasion.stage",
     "de": "Bühne & Tanz",
     "en": "Stage & dance",
-    "definition": "Theatre, dance, performance programme."
+    "definition": "Theater, dance, performance program."
    },
    {
     "id": "occasion.film",
@@ -57,8 +57,8 @@
    {
     "id": "occasion.local",
     "de": "Kiez & Gemeinschaft",
-    "en": "Neighbourhood",
-    "definition": "Neighbourhood event, community notice, club sports."
+    "en": "Neighborhood",
+    "definition": "Neighborhood event, community notice, club sports."
    },
    {
     "id": "occasion.commerce",
@@ -223,10 +223,10 @@
     "definition": "Large empty areas, generous margins."
    },
    {
-    "id": "layout.centred",
+    "id": "layout.centered",
     "de": "Zentriert",
-    "en": "Centred",
-    "definition": "Symmetrical, built around the centre axis."
+    "en": "Centered",
+    "definition": "Symmetrical, built around the center axis."
    },
    {
     "id": "layout.staggered",
@@ -250,7 +250,7 @@
     "id": "layout.asymmetric",
     "de": "Asymmetrisch",
     "en": "Asymmetric",
-    "definition": "Deliberately off-centre or tilted balance."
+    "definition": "Deliberately off-center or tilted balance."
    },
    {
     "id": "layout.text_over_image",
@@ -279,48 +279,48 @@
   ]
  },
  {
-  "key": "colour_scheme",
+  "key": "color_scheme",
   "de": "Farbschema",
-  "en": "Colour scheme",
+  "en": "Color scheme",
   "rule": "exactly one",
   "note": "",
   "terms": [
    {
-    "id": "colour.bw",
+    "id": "color.bw",
     "de": "Schwarz-Weiß",
     "en": "Black and white",
-    "definition": "Only black and white, maybe greys."
+    "definition": "Only black and white, maybe grays."
    },
    {
-    "id": "colour.one",
+    "id": "color.one",
     "de": "Einfarbig",
-    "en": "One colour",
-    "definition": "One ink colour other than black, or black on coloured paper."
+    "en": "One color",
+    "definition": "One ink color other than black, or black on colored paper."
    },
    {
-    "id": "colour.two",
+    "id": "color.two",
     "de": "Zweifarbig",
-    "en": "Two colours",
-    "definition": "Two ink colours."
+    "en": "Two colors",
+    "definition": "Two ink colors."
    },
    {
-    "id": "colour.limited",
+    "id": "color.limited",
     "de": "Wenige Farben",
     "en": "Limited palette",
-    "definition": "Three or four flat colours."
+    "definition": "Three or four flat colors."
    },
    {
-    "id": "colour.full",
+    "id": "color.full",
     "de": "Viele Farben",
-    "en": "Many colours",
-    "definition": "Photographic or many colours."
+    "en": "Many colors",
+    "definition": "Photographic or many colors."
    }
   ]
  },
  {
-  "key": "colours",
+  "key": "colors",
   "de": "Farben",
-  "en": "Colours",
+  "en": "Colors",
   "rule": "up to 4, most dominant first; leave out black and white",
   "note": "",
   "terms": [
@@ -367,22 +367,22 @@
     "definition": ""
    },
    {
-    "id": "colour.effect",
+    "id": "color.effect",
     "de": "Effektfarbe (Neon, Metallic)",
     "en": "Effect ink (neon, metallic)",
-    "definition": "Clearly fluorescent or metallic ink or foil, not just a bright colour."
+    "definition": "Clearly fluorescent or metallic ink or foil, not just a bright color."
    },
    {
-    "id": "colour.pastel",
+    "id": "color.pastel",
     "de": "Pastell",
     "en": "Pastel",
-    "definition": "Soft, light colours."
+    "definition": "Soft, light colors."
    }
   ],
   "merged": {
-   "colour.neon": "colour.effect",
-   "colour.metallic": "colour.effect",
-   "colour.gradient": "img.gradient"
+   "color.neon": "color.effect",
+   "color.metallic": "color.effect",
+   "color.gradient": "img.gradient"
   }
  },
  {
@@ -483,7 +483,7 @@
     "id": "mount.frame",
     "de": "Klapprahmen",
     "en": "Snap frame",
-    "definition": "Aluminium frame that snaps open to hold the poster."
+    "definition": "Aluminum frame that snaps open to hold the poster."
    }
   ],
   "retired": [
@@ -513,7 +513,7 @@
     "id": "site.utility_box",
     "de": "Stromkasten",
     "en": "Utility box",
-    "definition": "Electricity or telecom box on the pavement."
+    "definition": "Electricity or telecom box on the sidewalk."
    },
    {
     "id": "site.post",
@@ -525,7 +525,7 @@
     "id": "site.fence",
     "de": "Zaun",
     "en": "Fence",
-    "definition": "Fence or construction hoarding (Bauzaun)."
+    "definition": "Fence, also around a construction site (Bauzaun)."
    },
    {
     "id": "site.window",

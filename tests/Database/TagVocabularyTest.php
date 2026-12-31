@@ -46,7 +46,7 @@ final class TagVocabularyTest extends DatabaseTestCase
     public function testFamilies(): void
     {
         self::assertSame(
-            ['occasion', 'typography', 'typesetting', 'layout', 'colour_scheme', 'colours', 'imagery', 'mounting', 'site', 'condition'],
+            ['occasion', 'typography', 'typesetting', 'layout', 'color_scheme', 'colors', 'imagery', 'mounting', 'site', 'condition'],
             array_column(vocabulary(), 'family_key')
         );
     }
@@ -74,23 +74,23 @@ final class TagVocabularyTest extends DatabaseTestCase
         $now = gmdate('Y-m-d H:i:s');
         $club = self::insert('tags', ['tag_key' => 'occasion.club', 'family_key' => 'occasion', 'name_de' => 'Clubnacht',
             'name_en' => 'Club night', 'definition' => '', 'sort' => 0, 'created_at' => $now, 'updated_at' => $now]);
-        self::insert('families', ['family_key' => 'colour_quality', 'name_de' => 'Farbcharakter', 'name_en' => 'Colour quality',
+        self::insert('families', ['family_key' => 'color_quality', 'name_de' => 'Farbcharakter', 'name_en' => 'Color quality',
             'rule_text' => '0 to 2', 'min_tags' => 0, 'max_tags' => 2, 'note' => '', 'sort' => 99, 'is_public' => 0]);
-        $metallic = self::insert('tags', ['tag_key' => 'colour.metallic', 'family_key' => 'colour_quality', 'name_de' => 'Metallic',
+        $metallic = self::insert('tags', ['tag_key' => 'color.metallic', 'family_key' => 'color_quality', 'name_de' => 'Metallic',
             'name_en' => 'Metallic', 'definition' => '', 'sort' => 0, 'created_at' => $now, 'updated_at' => $now]);
         $poster = self::givenPoster(['status' => 'tagged']);
         self::givenTag($poster, 'occasion.club', confirmed: true);
-        self::givenTag($poster, 'colour.metallic', confirmed: false);
+        self::givenTag($poster, 'color.metallic', confirmed: false);
         save_setting('seed_vocabulary', 'older file');
 
         seed_vocabulary();
 
         self::assertSame([
             self::tagId('occasion.music') => ['source' => 'owner', 'confirmed' => true],
-            self::tagId('colour.effect') => ['source' => 'ai', 'confirmed' => false],
+            self::tagId('color.effect') => ['source' => 'ai', 'confirmed' => false],
         ], poster_tag_state($poster));
         self::assertSame(self::tagId('occasion.music'), (int)find_tag($club)['merged_into']);
-        self::assertSame(self::tagId('colour.effect'), (int)find_tag($metallic)['merged_into']);
+        self::assertSame(self::tagId('color.effect'), (int)find_tag($metallic)['merged_into']);
     }
 
     #[TestDox('A tag moved to another group in the seed file: it follows the file')]
@@ -144,5 +144,64 @@ final class TagVocabularyTest extends DatabaseTestCase
 
         self::assertSame([$tag => ['source' => 'ai', 'confirmed' => false]], poster_tag_state($poster));
         self::assertSame([], open_proposals());
+    }
+
+    #[TestDox('Keys renamed to US spelling: posters keep their tags, tags keep their numbers and nothing is added twice')]
+    public function testKeysRenamedToUsSpelling(): void
+    {
+        $centered = self::tagId('layout.centered');
+        $two = self::tagId('color.two');
+        $pastel = self::tagId('color.pastel');
+        $poster = self::givenPoster(['status' => 'tagged']);
+        self::givenTag($poster, 'layout.centered', confirmed: true);
+        self::givenTag($poster, 'color.two', confirmed: true);
+        self::givenTag($poster, 'color.pastel', confirmed: false);
+        add_proposal('colors: Gold - Goldfarbe', $poster);
+        db()->exec("UPDATE families SET is_public = 1 WHERE family_key = 'colors'");
+        $tags = self::countRows('tags');
+        self::givenDatabaseBeforeUsSpelling();
+
+        update_app(true);
+
+        self::assertSame([
+            $centered => ['source' => 'owner', 'confirmed' => true],
+            $two => ['source' => 'owner', 'confirmed' => true],
+            $pastel => ['source' => 'ai', 'confirmed' => false],
+        ], poster_tag_state($poster));
+        self::assertSame(['layout.centered', 'color.two', 'color.pastel'],
+            [find_tag($centered)['tag_key'], find_tag($two)['tag_key'], find_tag($pastel)['tag_key']]);
+        self::assertSame(['color_scheme', 'colors'], [find_tag($two)['family_key'], find_tag($pastel)['family_key']]);
+        self::assertSame($tags, self::countRows('tags'), 'no tag added twice');
+        self::assertSame(0, (int)db()->query("SELECT COUNT(*) FROM tags WHERE tag_key LIKE 'colour.%' OR tag_key = 'layout.centred'
+            OR retired_at IS NOT NULL")->fetchColumn());
+        self::assertSame(0, (int)db()->query("SELECT COUNT(*) FROM families WHERE family_key IN ('colour_scheme', 'colours')")->fetchColumn());
+        self::assertSame(1, (int)db()->query("SELECT is_public FROM families WHERE family_key = 'colors'")->fetchColumn());
+        self::assertSame('colors', (string)db()->query('SELECT family_key FROM tag_proposals')->fetchColumn());
+    }
+
+    #[TestDox("Owner's own wording during the rename: the German name stays, the English one reads Centered")]
+    public function testOwnWordingDuringRename(): void
+    {
+        $centered = self::tagId('layout.centered');
+        update_tag($centered, 'Mittig (eigen)', 'Centered', 'Eigene Definition', false);
+        self::givenDatabaseBeforeUsSpelling();
+
+        update_app(true);
+
+        $tag = find_tag($centered);
+        self::assertSame(['layout.centered', 'Mittig (eigen)', 'Centered', 'Eigene Definition'],
+            [$tag['tag_key'], $tag['name_de'], $tag['name_en'], $tag['definition']]);
+    }
+
+    /** Turns the fresh install back into a database from before migration 010, with an older vocabulary file loaded. */
+    private static function givenDatabaseBeforeUsSpelling(): void
+    {
+        db()->exec("UPDATE families SET family_key = 'colour_scheme', name_en = 'Colour scheme' WHERE family_key = 'color_scheme'");
+        db()->exec("UPDATE families SET family_key = 'colours', name_en = 'Colours' WHERE family_key = 'colors'");
+        db()->exec("UPDATE tag_proposals SET family_key = 'colours' WHERE family_key = 'colors'");
+        db()->exec("UPDATE tags SET tag_key = CONCAT('colour.', SUBSTRING(tag_key, 7)) WHERE tag_key LIKE 'color.%'");
+        db()->exec("UPDATE tags SET tag_key = 'layout.centred', name_en = 'Centred' WHERE tag_key = 'layout.centered'");
+        db()->exec("DELETE FROM migrations WHERE version = '010'");
+        save_setting('seed_vocabulary', 'older file');
     }
 }
