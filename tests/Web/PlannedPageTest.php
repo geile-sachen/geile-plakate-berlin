@@ -105,7 +105,7 @@ final class PlannedPageTest extends WebTestCase
 
         self::assertStringContainsString('Beitragstext', $page);
         // The test server's own address is http, so the link stays a path here; SocialCaptionTest covers the full link.
-        self::assertStringContainsString('Designer unknown, tips welcome: /en/42', $page);
+        self::assertStringContainsString('Know the designer? Let us know: /en/42', $page);
         self::assertStringContainsString('#GigPoster', $page);
     }
 
