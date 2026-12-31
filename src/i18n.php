@@ -479,6 +479,7 @@ function t(string $key, array $vars = []): string
         'planned_change' => ['Verschieben', 'Move'],
         'planned_date' => ['Termin', 'Date'],
         'planned_move' => ['Auf diesen Termin', 'To this date'],
+        'planned_drag' => ['Ziehen zum Verschieben', 'Drag to move'],
         'planned_top' => ['Nach oben', 'To the top'],
         'planned_take_out' => ['Herausnehmen', 'Take out'],
         'planned_taken_out' => ['Herausgenommen', 'Taken out'],

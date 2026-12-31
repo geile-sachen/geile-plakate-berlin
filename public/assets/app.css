@@ -294,3 +294,9 @@ h2.group { margin: var(--s6) 0 var(--s2); font-size: var(--text-small); font-wei
 .planned .actions { margin-top: var(--s2); }
 .planned form.inline { flex-wrap: wrap; margin: var(--s2) 0; }
 .planned .actions form { margin: 0; }
+/* The handle: three lines, drawn with the text colour; the page must not scroll while it is held. */
+.planned .handle { flex: none; align-self: center; width: var(--control-small); min-height: var(--control-small); padding: 0; border-radius: var(--corner); background: none; color: var(--muted); touch-action: none; cursor: grab; }
+.planned .handle::before { content: ""; display: block; width: 18px; height: 12px; margin: auto; border-block: 2px solid currentColor; background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; }
+.planned .handle:hover { color: var(--ink); }
+.planned > li.dragging { position: relative; z-index: 1; background: var(--soft); }
+.planned > li.busy { opacity: .5; }

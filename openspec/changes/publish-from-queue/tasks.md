@@ -14,7 +14,7 @@ Each group is one small pull request.
 
 ## 2. Drag to reorder
 
-- [ ] 2.1 Browser test first for "Drag down"; then `planned.js`
+- [x] 2.1 Browser tests first for "Drag down" and a finger drag; then `planned.js`
 - [ ] 2.2 Manual check by the owner: "Finger on a phone" on the iPhone
 
 ## 3. Caption

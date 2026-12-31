@@ -99,6 +99,28 @@ abstract class BrowserTestCase extends WebTestCase
         self::call('POST', "$element/value", ['text' => $text]);
     }
 
+    /**
+     * Presses on one element, moves to the middle of another in small steps and lets go,
+     * with a mouse or a finger ("touch").
+     */
+    protected function drag(string $from, string $to, string $pointer = 'mouse'): void
+    {
+        [$start, $end] = [$this->element($from), $this->element($to)];
+        $rect = static fn(string $element): array => self::call('GET', "$element/rect");
+        [$a, $b] = [$rect($start), $rect($end)];
+        $x = (int)($a['x'] + $a['width'] / 2);
+        $y = (int)($a['y'] + $a['height'] / 2);
+        // A little past the middle, in the direction of the move.
+        $toY = (int)($b['y'] + $b['height'] / 2) + ($b['y'] > $a['y'] ? 5 : -5);
+        $moves = [['type' => 'pointerMove', 'duration' => 0, 'x' => $x, 'y' => $y], ['type' => 'pointerDown', 'button' => 0]];
+        for ($i = 1; $i <= 10; $i++) {
+            $moves[] = ['type' => 'pointerMove', 'duration' => 30, 'x' => $x, 'y' => (int)($y + ($toY - $y) * $i / 10)];
+        }
+        $moves[] = ['type' => 'pointerUp', 'button' => 0];
+        self::call('POST', $this->session . '/actions', ['actions' => [
+            ['type' => 'pointer', 'id' => 'drag', 'parameters' => ['pointerType' => $pointer], 'actions' => $moves]]]);
+    }
+
     private function element(string $selector): string
     {
         $found = self::call('POST', $this->session . '/element', ['using' => 'css selector', 'value' => $selector]);

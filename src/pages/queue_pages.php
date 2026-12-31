@@ -21,7 +21,7 @@ function page_planned(): void
     if (!$schedule) {
         $o .= '<p>' . e(t('planned_empty')) . '</p>';
     }
-    $o .= '<ol class="planned">';
+    $o .= '<ol class="planned" data-drag>';
     foreach ($schedule as $item) {
         $o .= '<li data-item="' . e($item['key']) . '" data-slot="' . e($item['slot']->format('c')) . '">' . planned_entry($item)
             . '<div><p><strong>' . e(queue_date($item['slot'], lang())) . '</strong>'
@@ -34,9 +34,10 @@ function page_planned(): void
         foreach ($choices as $slot) {
             $o .= '<option value="' . e($slot->format('c')) . '"' . ($slot == $item['slot'] ? ' selected' : '') . '>' . e(queue_date($slot, lang())) . '</option>';
         }
-        $o .= '</select><button class="secondary small">' . e(t('planned_move')) . '</button></form></details></div></li>';
+        $o .= '</select><button class="secondary small">' . e(t('planned_move')) . '</button></form></details></div>'
+            . '<button type="button" class="handle" aria-label="' . e(t('planned_drag')) . '" title="' . e(t('planned_drag')) . '" hidden></button></li>';
     }
-    $o .= '</ol>';
+    $o .= '</ol><script src="' . e(asset('planned.js')) . '" defer></script>';
     $out = queue_taken_out();
     if ($out) {
         $o .= '<h2>' . e(t('planned_taken_out')) . '</h2><ol class="planned">';
