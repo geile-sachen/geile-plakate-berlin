@@ -1,0 +1,51 @@
+{
+ "about": "Fixed translation from tags and Ortsteile to hashtags for Pixelfed posts. The app builds the hashtags from this file, no AI per post. Counts are posts known to pixelfed.social per hashtag page, checked on the date below; check again before Pixelfed publishing starts.",
+ "checked": "2026-12-31",
+ "max_total": 8,
+ "fixed": ["Poster", "PosterDesign", "GraphicDesign", "Berlin"],
+ "order": ["place", "occasion", "typography", "imagery", "typesetting", "layout", "site"],
+ "rules": [
+  "Fixed hashtags first, then the Ortsteil, then at most one hashtag per tag group in the order above.",
+  "Stop at max_total; drop duplicates (Typography can come from imagery and typesetting).",
+  "Write hashtags in CamelCase, keep umlauts. Never a date, colour, condition, mounting or sender hashtag."
+ ],
+ "terms": {
+  "occasion.music": {"hashtag": "GigPoster", "pixelfed_posts": 57},
+  "occasion.film": {"hashtag": "FilmPoster", "pixelfed_posts": 92},
+  "occasion.politics": {"hashtag": "PoliticalPoster", "pixelfed_posts": 606},
+  "occasion.art": {"hashtag": "Exhibition", "pixelfed_posts": 3870},
+  "type.lettering": {"hashtag": "Lettering", "pixelfed_posts": 1771},
+  "type.blackletter": {"hashtag": "Blackletter", "pixelfed_posts": 103},
+  "img.none": {"hashtag": "Typography", "pixelfed_posts": 4949},
+  "img.drawing": {"hashtag": "Illustration", "pixelfed_posts": 78576},
+  "img.collage": {"hashtag": "Collage", "pixelfed_posts": 12611},
+  "img.geometric": {"hashtag": "Geometric", "pixelfed_posts": 1490},
+  "texture.halftone": {"hashtag": "Halftone", "pixelfed_posts": 114},
+  "type.as_image": {"hashtag": "Typography", "pixelfed_posts": 4949},
+  "layout.whitespace": {"hashtag": "Minimalism", "pixelfed_posts": 13665},
+  "site.ad_column": {"hashtag": "Litfaßsäule", "pixelfed_posts": 15}
+ },
+ "places": {
+  "Kreuzberg": {"hashtag": "Kreuzberg", "pixelfed_posts": 1580},
+  "Neukölln": {"hashtag": "Neukölln", "pixelfed_posts": 1041},
+  "Friedrichshain": {"hashtag": "Friedrichshain", "pixelfed_posts": 797},
+  "Tempelhof": {"hashtag": "Tempelhof", "pixelfed_posts": 547},
+  "Lichtenberg": {"hashtag": "Lichtenberg", "pixelfed_posts": 475},
+  "Charlottenburg": {"hashtag": "Charlottenburg", "pixelfed_posts": 373},
+  "Schöneberg": {"hashtag": "Schöneberg", "pixelfed_posts": 341},
+  "Pankow": {"hashtag": "Pankow", "pixelfed_posts": 319},
+  "Spandau": {"hashtag": "Spandau", "pixelfed_posts": 264},
+  "Moabit": {"hashtag": "Moabit", "pixelfed_posts": 224},
+  "Wedding": {"hashtag": "BerlinWedding", "pixelfed_posts": 213},
+  "Köpenick": {"hashtag": "Köpenick", "pixelfed_posts": 190},
+  "Alt-Treptow": {"hashtag": "Treptow", "pixelfed_posts": 188},
+  "Prenzlauer Berg": {"hashtag": "PrenzlauerBerg", "pixelfed_posts": 171},
+  "Steglitz": {"hashtag": "Steglitz", "pixelfed_posts": 163},
+  "Mitte": {"hashtag": "BerlinMitte", "pixelfed_posts": 161},
+  "Gesundbrunnen": {"hashtag": "Gesundbrunnen", "pixelfed_posts": 121},
+  "Wilmersdorf": {"hashtag": "Wilmersdorf", "pixelfed_posts": 109},
+  "Oberschöneweide": {"hashtag": "Schöneweide", "pixelfed_posts": 84},
+  "Niederschöneweide": {"hashtag": "Schöneweide", "pixelfed_posts": 84},
+  "Weißensee": {"hashtag": "Weißensee", "pixelfed_posts": 76}
+ }
+}
