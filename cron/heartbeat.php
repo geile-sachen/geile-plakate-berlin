@@ -23,6 +23,9 @@ if (db_configured()) {
     update_app(true);
     update_missing_places();
     backup_remind();
+    // Before the AI, which may use up the rest of the run (spec: publishing-queue).
+    run_queue(new DateTimeImmutable());
+    process_channel_posts(new DateTimeImmutable());
     @set_time_limit(170);
     ai_process_queue((float)$_SERVER['REQUEST_TIME_FLOAT']);
 }

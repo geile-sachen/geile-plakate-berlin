@@ -73,7 +73,7 @@ function menu(string $here, string $area = ''): string
         return '<a href="' . $path . '"' . $current . ($plus ? ' class="plus" title="' . e(t($text)) . '" aria-label="' . e(t($text)) . '">+' : '>' . e(t($text))) . '</a>';
     };
     return '<header class="bar"><a href="/inbox" class="brand">geileplakate</a><nav>'
-        . $link('/inbox', 'inbox') . $link('/collection', 'collection') . '</nav>' . $link('/upload', 'upload', true)
+        . $link('/inbox', 'inbox') . $link('/planned', 'planned') . $link('/collection', 'collection') . '</nav>' . $link('/upload', 'upload', true)
         . '<button type="button" class="more" popovertarget="more">' . e(t('more')) . '</button>'
         . '<div id="more" class="menu" popover>' . $link('/vocabulary', 'taxonomy') . $link('/settings', 'settings')
         . '<a href="' . e(reload_address($here)) . '">' . e(t('reload')) . '</a>'

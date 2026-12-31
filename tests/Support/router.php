@@ -14,6 +14,7 @@ if (PHP_SAPI !== 'cli-server' || $dir === '') {
 define('APP_VAR_DIR', $dir);
 define('APP_CONFIG_FILE', $dir . '/config.php');
 define('APP_VERSION_FILE', $dir . '/VERSION');
+define('APP_MAIL_LOG', $dir . '/mail.log');
 
 $public = dirname(__DIR__, 2) . '/public';
 $path = (string)parse_url((string)$_SERVER['REQUEST_URI'], PHP_URL_PATH);

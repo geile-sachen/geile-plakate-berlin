@@ -167,6 +167,24 @@ The public website lives at `/de/` and `/en/`. The look is preliminary until the
 - Images for visitors come from `/media/…`: only the website copies of public posters. Originals and GPS never
   leave the private area. Browsers may keep an image for a day after a take-down.
 
+### Planned (the queue)
+
+- **Geplant** in the menu lists every finished poster and series that is not online yet, with its date.
+  Newest photo first. **Verschieben** opens **Nach oben**, **Herausnehmen** and a choice of dates; an entry
+  put on a date keeps it while newer posters arrange around it. Entries taken out wait under **Herausgenommen**.
+- **Settings > Kanäle** holds the switch **Automatisch veröffentlichen** and the dates (days and one time,
+  Berlin time; Tuesday and Thursday at 18:30 at the start). While the switch is off, nothing is published.
+- With the switch on, the cron job publishes the entry of each date, the same way as **Publish** does. It runs
+  every 15 minutes, so a poster appears up to 15 minutes after its date. A missed date is caught up the same
+  day. You get an email when two entries are left, when a date passes with an empty queue, and when an entry
+  could not be published (the next one goes out instead).
+- Under each entry, **Beitragstext** shows the Pixelfed caption the app will use, with the number the entry
+  will get. It is built from the checked fields and `data/hashtags.json`; no AI writes it.
+- **Settings > Kanäle > Pixelfed** can only be switched on once an account is connected and the GitHub
+  variable `SITE_URL` holds the https address of the website. Then each date also posts to Pixelfed; a post
+  that fails is tried again until midnight, and you get an email after an hour. **Take down** then asks to
+  delete the Pixelfed post as well, because its likes and replies are lost.
+
 ## 8. Backup and restore
 
 **Settings > Backup** offers the database as one file and the photos as one ZIP file per month of

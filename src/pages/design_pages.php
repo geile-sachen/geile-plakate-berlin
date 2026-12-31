@@ -58,6 +58,8 @@ function page_design(): void
     $lists .= '<h2 class="group">' . e(t('settings_you')) . '</h2><ul class="rows"><li><a><b>' . e(t('backup')) . '</b><span>'
         . e(t('state_last', ['date' => '28.12.'])) . '</span></a></li><li><a><b>' . e(t('ai_suggestions')) . '</b><span class="hint">'
         . e(t('ai_state_stopped')) . '</span></a></li></ul>';
+    $lists .= '<ol class="planned"><li><span class="picture yellow"></span><div><p><strong>' . e(t('design_planned_date')) . '</strong> <small>'
+        . e(t('planned_pinned')) . '</small></p><p><a href="/planned">Nacht 1</a></p></div></li></ol>';
 
     page(t('design'), '<p class="back-link"><a href="/settings">← ' . e(t('settings')) . '</a></p><h1>' . e(t('design')) . '</h1><p>' . e(t('design_intro')) . '</p>'
         . $block('header', 'design_header', '', 'design_header_hint')

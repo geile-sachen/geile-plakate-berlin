@@ -16,6 +16,7 @@ file_put_contents($dir . '/config.php', "<?php\nreturn " . var_export([
     'check_token' => str_repeat('c', 32),
     'setup_token' => str_repeat('s', 32),
     'storage_dir' => $dir . '/storage',
+    'site_url' => 'https://example.org', // links in social posts (spec: publishing-channels)
     'openrouter_key' => '', // empty: tests never call the AI service
     'db' => [
         'host' => $env('TEST_DB_HOST', '127.0.0.1'),
@@ -28,6 +29,7 @@ file_put_contents($dir . '/config.php', "<?php\nreturn " . var_export([
 define('TEST_DIR', $dir);
 define('APP_VAR_DIR', $dir);
 define('APP_CONFIG_FILE', $dir . '/config.php');
+define('APP_MAIL_LOG', $dir . '/mail.log');
 
 register_shutdown_function(static function () use ($dir): void {
     $files = new RecursiveIteratorIterator(

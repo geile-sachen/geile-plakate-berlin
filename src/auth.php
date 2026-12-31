@@ -181,6 +181,10 @@ function notify_lockout(): void
 
 function send_mail(string $to, string $subject, string $body): bool
 {
+    // The tests read the mails from a file instead.
+    if (defined('APP_MAIL_LOG')) {
+        return (bool)file_put_contents((string)constant('APP_MAIL_LOG'), "To: $to\nSubject: $subject\n\n$body\n\x1e\n", FILE_APPEND | LOCK_EX);
+    }
     $ok = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, [
         'Content-Type' => 'text/plain; charset=UTF-8',
         'X-Mailer' => 'geileplakate',

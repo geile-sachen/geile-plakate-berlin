@@ -24,7 +24,7 @@ function page_settings(): void
 
     $o = flash() . '<h1>' . e(t('settings')) . '</h1>'
         . $group('settings_collecting', $row('/settings/ai', 'ai_suggestions', ai_state()) . $row('/shortcut', 'shortcut', shortcut_state((int)$user['id'])))
-        . $group('settings_publishing', $row('/settings/site', 'website', [t('site_state_short_' . site_state()), false]))
+        . $group('settings_publishing', $row('/settings/site', 'website', [t('site_state_short_' . site_state()), false]) . $row('/settings/channels', 'channels', channels_state()))
         . $group('settings_you', $row('/account', 'account', [t('account_state'), false]) . $row('/backup', 'backup', backup_state()) . $languages)
         . $group('settings_technical', $row('/settings/log', 'error_log', [t('error_log_state'), false]) . $row('/design', 'design', [t('design_state'), false]));
     page(t('settings'), $o);
