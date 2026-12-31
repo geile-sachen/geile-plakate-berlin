@@ -60,7 +60,7 @@ function caption_link(int $number): string
     return (preg_match('~^https://[a-z0-9.-]+(:\d+)?$~iD', $site) ? $site : '') . '/en/' . $number;
 }
 
-/** "Hasenheide, Neukölln, Berlin, November 14, 2026": place and date, each left out when unknown. */
+/** "Hasenheide, Neukölln, Berlin, November 2026": place and month (never the day), each left out when unknown. */
 function caption_seen(array $posters, array $facts): string
 {
     $places = array_values(array_filter(array_column($facts, 'place')));
@@ -87,7 +87,6 @@ function caption_seen(array $posters, array $facts): string
         [$first, $last] = [$days[0], end($days)];
         $month = static fn(string $day, bool $year = true): string => date('F' . ($year ? ' Y' : ''), (int)strtotime($day));
         $date = match (true) {
-            $first === $last => format_date($first, 'en'),
             substr($first, 0, 7) === substr($last, 0, 7) => $month($first),
             substr($first, 0, 4) === substr($last, 0, 4) => $month($first, false) . ' to ' . $month($last),
             default => $month($first) . ' to ' . $month($last),
