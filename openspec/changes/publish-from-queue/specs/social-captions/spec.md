@@ -10,7 +10,7 @@ Builds the English text of a social post from the checked fields of the poster, 
 The caption SHALL be English and SHALL be made of these lines, in this order, each left out when its
 field is empty: title; the owner's English sentence; "Design:" with the designers, or "Designer unknown,
 tips welcome:" when none is known; "For:" with the organisers; "Seen:" with Kiez, Ortsteil, Berlin and
-the date photographed; the English address of the poster's page; the hashtags. It SHALL never contain
+the month photographed (never the day); the English address of the poster's page; the hashtags. It SHALL never contain
 an empty label, a German sentence, the exact place or an unconfirmed date.
 
 #### Scenario: Single poster
