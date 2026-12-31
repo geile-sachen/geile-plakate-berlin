@@ -239,7 +239,7 @@
   // Start and end of each word are measured once (both are fixed on screen). Where the browser
   // can tie an animation to the scroll position, it moves the words and fades the card itself
   // (keyframes built once); otherwise only the transform changes per frame, without layout.
-  var flugMass = null, stand = null;
+  var flugMass = null, stand = null, flugWeg = 1;
   var blattStil = [].slice.call(document.styleSheets).find(function (x) { return x.href && /\/entwurf\/1\/style\.css/.test(x.href); });
   var zeitleiste = !!blattStil && CSS.supports('animation-timeline: scroll()');
   var SCHRITTE = 24;
@@ -258,8 +258,9 @@
       var s = parseFloat(getComputedStyle(ziel).fontSize) / parseFloat(getComputedStyle(w).fontSize);
       return { dx: z.left - a.left, dy: z.top - a.top + (z.height - a.height * s) / 2, s: s };
     });
+    flugWeg = innerHeight * 0.6;
     if (!zeitleiste) return;
-    var weg = innerHeight * 0.6, bereich = 'animation-timeline: scroll(root); animation-range: 0px ' + weg + 'px;';
+    var weg = flugWeg, bereich = 'animation-timeline: scroll(root); animation-range: 0px ' + weg + 'px;';
     woerter.forEach(function (w, i) {
       var bilder = [];
       for (var k = 0; k <= SCHRITTE; k++) bilder.push((k * 100 / SCHRITTE).toFixed(3) + '% { transform: ' + wortAt(flugMass[i], weich(k / SCHRITTE)) + '; }');
@@ -278,7 +279,7 @@
   function flug() {
     if (!laeuft) return;
     if (!flugMass) vermessen();
-    var p = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.6)));
+    var p = Math.min(1, Math.max(0, scrollY / flugWeg)); // the same distance the timeline uses
     if (!zeitleiste) {
       var e = weich(p);
       woerter.forEach(function (w, i) { w.style.transform = wortAt(flugMass[i], e); });
@@ -305,9 +306,14 @@
     flug();
   }
   document.fonts.ready.then(masse);
-  // Phones change the height while scrolling (address bar); only a new width needs new sizes
-  var breiteZuletzt = innerWidth;
-  addEventListener('resize', function () { if (innerWidth !== breiteZuletzt) { breiteZuletzt = innerWidth; masse(); } });
+  // A new height (address bar) only needs the flight path measured again, once per change
+  var breiteZuletzt = innerWidth, hoeheGeplant = false;
+  addEventListener('resize', function () {
+    if (innerWidth !== breiteZuletzt) { breiteZuletzt = innerWidth; masse(); return; }
+    if (hoeheGeplant) return;
+    hoeheGeplant = true;
+    requestAnimationFrame(function () { hoeheGeplant = false; flugMass = null; flug(); });
+  });
   // Am Seitenende schiebt der Fuß (Impressum, Datenschutz) die festen Ecktexte nach oben
   // Nur die untere Zeile wird hochgeschoben, der Titel oben bleibt stehen
   var rahmen = [].slice.call(document.querySelectorAll('.unten-links, .unten-rechts, .unten-rechts-handy, .einsenden')), fuss = $('.fuss'), pille = $('.einsenden');

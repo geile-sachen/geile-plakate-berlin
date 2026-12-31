@@ -79,8 +79,10 @@ main { min-height: 100svh; padding: var(--kopf-oben) var(--rand) var(--kopf); }
 @media (max-width: 440px) { .fuss-links, .fuss-rechts { flex-direction: column; gap: var(--a-1); } .fuss-rechts { align-items: flex-end; } }
 
 /* ---------- Titelkarte: Wörter fliegen beim Scrollen in den Titel ---------- */
-.karte { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; pointer-events: none; --deck: 1; }
-.karte::before { content: ""; position: absolute; inset: 0; background: var(--grund); opacity: var(--deck); }
+/* fixed height (small viewport): when the phone's address bar slides away, the card must not move,
+   or the words would land beside the title they fly into */
+.karte { position: fixed; inset: 0 0 auto; height: 100svh; z-index: 15; display: grid; place-items: center; pointer-events: none; --deck: 1; }
+.karte::before { content: ""; position: absolute; inset: 0 0 auto; height: 100lvh; background: var(--grund); opacity: var(--deck); }
 .karte-blatt { width: min(80vw, calc((100svh - var(--kopf) - var(--kopf-oben)) / 1.414 * .82)); aspect-ratio: 1 / 1.414; container-type: inline-size;
   position: relative; display: flex; flex-direction: column; justify-content: center; padding: 6% 6% 6% 4%; }
 .karte-blatt::before { content: ""; position: absolute; inset: 0; background: var(--flaeche); opacity: var(--deck); }
