@@ -7,22 +7,48 @@ Shows published posters to visitors, for scrolling and discovering, in German an
 ## ADDED Requirements
 
 ### Requirement: Stream of posters
-The start page SHALL show published posters one below the other, one large image at a time, most recently published first, each with title and place and a link to its page.
+The start page SHALL show the published posters as a grid, most recently published first. Each entry SHALL show its title and client ("Auftraggeber unbekannt" / "Client unknown" when none is known) above its image and link to its page. A series SHALL be one entry, marked by an icon on its image that names the number of motifs for screen readers.
 
 #### Scenario: New poster
 - **WHEN** a poster is published
 - **THEN** it is the first one in the stream
 
 #### Scenario: More than one page
-- **WHEN** there are more posters than fit on one page of ten
-- **THEN** a link leads to the older posters, and the footer stays reachable
+- **WHEN** there are more posters than fit on one page of the view (24 in the grid, 10 in the feed, 100 in the list)
+- **THEN** a link leads to the older posters in the same view, and the footer stays reachable
 
 #### Scenario: Nothing published
 - **WHEN** no poster is public
 - **THEN** the page says so instead of appearing broken
 
+### Requirement: Three ways to view the stream
+A menu on every public page SHALL offer three views of the published posters: the grid (two columns on phones, three on larger screens), the feed of large images one below the other, and a list of padded numbers and titles such as "003 – Titel". Each view SHALL have its own address, work without JavaScript and mark itself as the current one in the menu. Every image and line SHALL lead to the poster's page.
+
+#### Scenario: Switch to the list
+- **WHEN** a visitor picks "Liste" in the menu
+- **THEN** they see one line per stream entry with its padded number and title, linked to its page
+
+#### Scenario: Grid on a phone
+- **WHEN** a visitor opens the grid on a phone
+- **THEN** the posters stand in two columns and the browser loads the small image size
+
+#### Scenario: Unknown view
+- **WHEN** a visitor opens the start page with a view the site does not know
+- **THEN** they see the grid
+
+### Requirement: Frame of every public page
+Every public page SHALL show the name at the top, a row of buttons with About, the view menu and both languages that stays at the top while the page scrolls, and the imprint and privacy links at the very end. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device, and nothing SHALL be stored in the browser.
+
+#### Scenario: Without JavaScript
+- **WHEN** a visitor's browser runs no JavaScript
+- **THEN** the menu, the views, the poster pages, the slideshow and the text pages still work
+
 ### Requirement: Poster page
-Each published poster SHALL have a page with its image, title, designers, Kiez and Ortsteil, date photographed and visible tags, plus links to the next newer and older poster.
+Each published poster SHALL have a page with its image, title, client, designers, Kiez and Ortsteil, date photographed and visible tags, a link back to the overview, plus links to the next newer and older poster.
+
+#### Scenario: Series
+- **WHEN** a visitor opens a motif of a series
+- **THEN** a slideshow shows which motif of how many it is, with links to the previous and next motif at their own addresses (`/de/12/2`)
 
 #### Scenario: Facts missing
 - **WHEN** place, photo date or tags are unknown
@@ -179,8 +205,19 @@ The site SHALL have an About page in both languages that says what the site is, 
 - **THEN** they see the English text at `/en/about`
 
 #### Scenario: Text missing
-- **WHEN** the About text is empty in one language
-- **THEN** no page in that language links to it, and its address answers "not found"
+- **WHEN** the About text in the settings is empty in one language
+- **THEN** the page shows the approved standard text in that language
+
+### Requirement: Text pages as a window
+About, Beta, imprint and privacy SHALL each have their own address in both languages (`/de/ueber` and `/en/about`, `/de/beta` and `/en/beta`, `/de/impressum` and `/en/imprint`, `/de/datenschutz` and `/en/privacy`). With JavaScript, a link to one of them SHALL open its text as a window over the page, and closing the window SHALL leave the page where it was.
+
+#### Scenario: Open About
+- **WHEN** a visitor on the grid picks About
+- **THEN** the text opens as a window, the address shows `/de/ueber`, and Escape or × closes it
+
+#### Scenario: Open the address directly
+- **WHEN** a visitor opens `/de/impressum` directly
+- **THEN** they see the imprint as a page with a link back to the posters
 
 ### Requirement: Imprint and privacy page
 The site SHALL have an imprint and a privacy page in both languages, linked from every public page. The owner SHALL edit the texts in the private area. The owner's details SHALL NOT be stored in the public code.

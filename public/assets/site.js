@@ -1,130 +1,130 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Title card of the stream (layout idea by etarak-36, 2026-12-28): the three
-// words start large on a card in DIN A proportions and travel to their places
-// in the frame as the page scrolls. Only on arrival from outside the public
-// pages (another site, a typed address, or the private app on the same domain),
-// never with reduced motion; nothing is stored in the browser.
+// Comfort for the public pages (spec: public-website). Every page works without
+// this script; it stores nothing in the browser.
 (() => {
-  const splash = document.querySelector('.splash');
-  if (!splash || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
+  const $ = (s, root = document) => root.querySelector(s);
+
+  // Links to other sites open in a new tab (etarak-36, 2026-12-30).
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && /^https?:$/.test(a.protocol) && a.origin !== location.origin) {
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+  }, true);
+
+  // View menu: closes on a click elsewhere and with Escape.
+  const menu = $('.anzeige');
+  if (menu) {
+    document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
   }
-  try {
-    const from = document.referrer ? new URL(document.referrer) : null;
-    if (from && from.origin === location.origin && /^\/(de|en)(\/|$)/.test(from.pathname)) {
-      return;
-    }
-  } catch (e) {
-    // An unreadable referrer counts as arrival from elsewhere.
+
+  // About, Beta, imprint and privacy open as a window over the page; the page behind stays where it was.
+  // The window shows the text of the page at that address, so both always say the same.
+  const textPage = /^\/(de|en)\/(ueber|about|beta|impressum|imprint|datenschutz|privacy)$/;
+  const lang = document.documentElement.lang;
+  let shell = null;
+  let opener = null;
+  let pageAddress = location.pathname + location.search;
+
+  function close(back) {
+    if (!shell || shell.hidden) return;
+    shell.hidden = true;
+    document.body.classList.remove('modal-offen');
+    if (back) history.pushState(null, '', pageAddress);
+    if (opener) opener.focus({ preventScroll: true });
   }
-  splash.hidden = false;
-  document.documentElement.classList.add('splashing');
-  const words = [...document.querySelectorAll('.frame .name span')];
-  const marks = [...splash.querySelectorAll('.card span')];
-  const rest = [...document.querySelectorAll('.frame nav, .frame .beta')];
-  // Where the browser can tie an animation to the scroll position, it moves the words itself,
-  // in step with the scrolling; the script only works out the path once.
-  const sheet = [...document.styleSheets].find((s) => s.href && s.href.includes('/assets/site.css'));
-  const timeline = Boolean(sheet) && CSS.supports('animation-timeline: scroll()');
-  const STEPS = 24;
-  let paths = [];
-  let distance = 0;
-  let width = 0;
-  let arrived = null;
-  let queued = false;
 
-  // The words are set at their large size during the journey and scaled down, so they never
-  // show as a blown-up picture of small letters; no layout work while scrolling.
-  const transformAt = (path, p) => {
-    const k = 1 - p * p * (3 - 2 * p);
-    const left = path.from.left * k + path.to.left * (1 - k);
-    const top = (path.from.top - p * distance) * k + path.to.top * (1 - k);
-    const scale = (1 + (path.ratio - 1) * k) / path.ratio;
-    return `translate(${left - path.base.left}px, ${top - path.base.top}px) scale(${scale})`;
-  };
-  const clear = () => {
-    [...words, ...rest].forEach((el) => {
-      el.style.animation = '';
-      el.style.transform = '';
-      el.style.fontSize = '';
-      el.style.opacity = '';
-    });
-  };
-  const animate = (el, name) => {
-    el.style.animation = `${name} linear both`;
-    el.style.animationTimeline = 'scroll(root)';
-    el.style.animationRange = `0px ${distance}px`;
-  };
-  const keyframes = (name, frames) => {
-    const old = [...sheet.cssRules].findIndex((r) => r.name === name);
-    if (old >= 0) {
-      sheet.deleteRule(old);
+  function show(html, label) {
+    if (!shell) {
+      shell = document.createElement('div');
+      shell.className = 'modal-huelle';
+      shell.hidden = true;
+      shell.innerHTML = '<div class="modal" role="dialog" aria-modal="true" tabindex="-1"><button class="modal-zu" type="button">×</button><div class="modal-inhalt"></div></div>';
+      document.body.appendChild(shell);
+      shell.addEventListener('click', (e) => { if (e.target === shell) close(true); });
+      $('.modal-zu', shell).addEventListener('click', () => close(true));
+      $('.modal-zu', shell).setAttribute('aria-label', lang === 'de' ? 'Schließen' : 'Close');
     }
-    sheet.insertRule(`@keyframes ${name} { ${frames} }`, sheet.cssRules.length);
-  };
+    $('.modal-inhalt', shell).replaceChildren(html);
+    $('.modal', shell).setAttribute('aria-label', label);
+    shell.hidden = false;
+    document.body.classList.add('modal-offen');
+    $('.modal', shell).scrollTop = 0;
+    $('.modal', shell).focus({ preventScroll: true });
+  }
 
-  const update = () => {
-    queued = false;
-    const p = Math.min(1, Math.max(0, scrollY / distance));
-    if (p >= 1) {
-      // Arrived: back to the plain frame, which places the words and moves them when the footer pushes it up.
-      if (!arrived) {
-        clear();
-        arrived = true;
-      }
+  async function open(a) {
+    const answer = await fetch(a.href, { credentials: 'same-origin' });
+    if (!answer.ok) throw new Error(String(answer.status));
+    const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    const text = $('#inhalt .text', page);
+    if (!text) throw new Error('no text');
+    text.querySelector('.text-kopf')?.remove();
+    opener = a;
+    show(document.importNode(text, true), (page.title || '').split(' · ')[0]);
+    history.pushState({ text: true }, '', a.pathname);
+  }
+
+  // Not on a text page itself: there the text is the page.
+  if (!textPage.test(location.pathname)) {
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (a.origin !== location.origin || !textPage.test(a.pathname) || a.pathname.slice(1, 3) !== lang) return;
+      e.preventDefault();
+      // A link inside the window keeps the page behind it.
+      if (!shell || shell.hidden) pageAddress = location.pathname + location.search;
+      open(a).catch(() => { location.href = a.href; });
+    });
+    addEventListener('popstate', () => {
+      if (location.pathname + location.search === pageAddress) close(false);
+      else if (textPage.test(location.pathname)) location.reload();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (menu && menu.open) { menu.open = false; $('summary', menu).focus(); return; }
+      close(true);
       return;
     }
-    if (arrived) {
-      measure();
-      return;
-    }
-    if (!timeline) {
-      words.forEach((word, i) => { word.style.transform = transformAt(paths[i], p); });
-      rest.forEach((el) => { el.style.opacity = String(p); });
-    }
-  };
-  const measure = () => {
-    clear();
-    arrived = false;
-    width = innerWidth;
-    distance = innerHeight * 0.6;
-    paths = words.map((word, i) => {
-      const to = word.getBoundingClientRect();
-      const r = marks[i].getBoundingClientRect();
-      const from = { left: r.left, top: r.top + scrollY };
-      return { to, from, ratio: r.height / to.height, size: parseFloat(getComputedStyle(word).fontSize) };
-    });
-    words.forEach((word, i) => { word.style.fontSize = `${paths[i].size * paths[i].ratio}px`; });
-    words.forEach((word, i) => { paths[i].base = word.getBoundingClientRect(); });
-    if (timeline) {
-      words.forEach((word, i) => {
-        const frames = [];
-        for (let s = 0; s <= STEPS; s++) {
-          frames.push(`${(s * 100 / STEPS).toFixed(3)}% { transform: ${transformAt(paths[i], s / STEPS)}; }`);
-        }
-        keyframes(`splash-word-${i}`, frames.join(' '));
-        animate(word, `splash-word-${i}`);
-      });
-      keyframes('splash-rest', 'from { opacity: 0; } to { opacity: 1; }');
-      rest.forEach((el) => animate(el, 'splash-rest'));
-    }
-    update();
-  };
-
-  addEventListener('scroll', () => {
-    if (!queued) {
-      queued = true;
-      requestAnimationFrame(update);
-    }
-  }, { passive: true });
-  // Phones change the window height while the address bar slides away; only a new width calls for a new path.
-  addEventListener('resize', () => {
-    if (innerWidth !== width) {
-      measure();
-    }
+    // Poster page: arrow keys turn the slideshow, then go on to the next poster.
+    if (e.altKey || e.metaKey || e.ctrlKey || (shell && !shell.hidden)) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    const rel = e.key === 'ArrowRight' ? 'next' : 'prev';
+    const to = $(`.diashow a[rel="${rel}"]`) || $(`.weiter a[rel="${rel}"]`);
+    if (to) location.href = to.href;
   });
-  document.fonts.ready.then(measure);
-  splash.querySelector('.down').addEventListener('click', () => scrollTo({ top: innerHeight, behavior: 'smooth' }));
-  measure();
+
+  // Slideshow: a swipe on the image turns to the next or previous motif.
+  const stage = $('.dia-buehne');
+  if (stage && $('.diashow')) {
+    let x0 = null;
+    stage.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      x0 = null;
+      const to = Math.abs(dx) > 40 && $(`.diashow a[rel="${dx < 0 ? 'next' : 'prev'}"]`);
+      if (to) location.href = to.href;
+    });
+  }
+
+  // List: a small preview follows the mouse (computers only).
+  const list = $('.liste');
+  if (list && matchMedia('(hover: hover)').matches) {
+    const preview = document.createElement('img');
+    preview.className = 'vorschau';
+    preview.alt = '';
+    preview.hidden = true;
+    document.body.appendChild(preview);
+    list.querySelectorAll('a[data-bild]').forEach((a) => {
+      a.addEventListener('mouseenter', () => { preview.src = a.dataset.bild; preview.hidden = false; });
+      a.addEventListener('mouseleave', () => { preview.hidden = true; });
+      a.addEventListener('mousemove', (e) => { preview.style.left = e.clientX + 'px'; preview.style.top = e.clientY + 'px'; });
+    });
+  }
 })();

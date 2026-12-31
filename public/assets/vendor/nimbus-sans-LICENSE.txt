@@ -11,3 +11,7 @@ of the conditions or license applying to the document itself.
 Source: Nimbus Sans Regular and Bold from https://github.com/ArtifexSoftware/urw-base35-fonts
 (commit 3c0ba3b), subset to Latin and converted to WOFF2. Full licence text: COPYING
 in that repository, the same GNU AGPL 3.0 as this project (LICENSE).
+
+geileplakate-sans.woff2: GeilePlakate Sans 1.004, made for this project from
+Nimbus Sans Bold (narrowed, thickened, corners rounded, edges slightly
+roughened), subset to Latin. Same licence as Nimbus Sans above.

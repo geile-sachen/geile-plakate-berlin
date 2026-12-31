@@ -63,7 +63,7 @@ final class PublicSiteTest extends WebTestCase
 
         self::assertSame(200, $page->status);
         self::assertStringContainsString('Nachtflohmarkt', $page->body);
-        self::assertStringContainsString('class="beta"', $page->body);
+        self::assertStringContainsString('class="knopf dunkel beta" href="/en/beta"', $page->body);
         self::assertStringContainsString('noindex', $page->header('X-Robots-Tag'));
     }
 
@@ -76,7 +76,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/en/1');
 
         self::assertStringContainsString('Nachtflohmarkt', $page->body);
-        self::assertStringNotContainsString('class="beta"', $page->body);
+        self::assertStringNotContainsString('dunkel beta', $page->body);
         self::assertSame('', $page->header('X-Robots-Tag'));
         self::assertStringNotContainsString('noindex', $page->body);
     }
@@ -186,7 +186,7 @@ final class PublicSiteTest extends WebTestCase
         self::assertMatchesRegularExpression('~<img [^>]*srcset="/media/[^"]+ \d+w, /media/[^"]+ \d+w"[^>]*width="\d+" height="\d+"~', $page);
     }
 
-    #[TestDox('More than one page: a link leads to the older posters, and the footer stays reachable')]
+    #[TestDox('More than one page: a link leads to the older posters in the same view, and the footer stays reachable')]
     public function testMoreThanOnePage(): void
     {
         self::site('beta');
@@ -194,15 +194,67 @@ final class PublicSiteTest extends WebTestCase
             self::published(['title' => "Plakat $i"]);
         }
 
-        $first = $this->get('/de/')->body;
+        $first = $this->get('/de/?view=feed')->body;
         self::assertStringContainsString('Plakat 11', $first);
-        self::assertStringNotContainsString('Plakat 1<', $first);
-        self::assertStringContainsString('href="/de/?before=2"', $first);
+        self::assertStringNotContainsString('Plakat 1 <', $first);
+        self::assertStringContainsString('href="/de/?view=feed&amp;before=2"', $first);
         self::assertStringContainsString('<footer', $first);
 
-        $older = $this->get('/de/?before=2')->body;
-        self::assertStringContainsString('Plakat 1<', $older);
-        self::assertStringNotContainsString('?before=', $older);
+        $older = $this->get('/de/?view=feed&before=2')->body;
+        self::assertStringContainsString('Plakat 1 <', $older);
+        self::assertStringNotContainsString('before=', $older);
+        // The grid shows more posters on one page.
+        self::assertStringNotContainsString('before=', $this->get('/de/')->body);
+    }
+
+    #[TestDox('Three views: grid at the start, feed and list from the view menu, which works without JavaScript')]
+    public function testThreeViews(): void
+    {
+        self::site('beta');
+        self::published(['title' => 'Einzeln']);
+        [$a, $b] = [self::published(['title' => 'Serie']), self::published()];
+        link_posters($a, $b);
+
+        $grid = $this->get('/de/')->body;
+        self::assertStringContainsString('<div class="grid">', $grid);
+        self::assertMatchesRegularExpression('~<details class="anzeige"><summary class="knopf">Anzeige</summary>~', $grid);
+        self::assertStringContainsString('<a href="/de/" aria-current="page">', $grid);
+        self::assertStringContainsString('<a href="/de/?view=feed">', $grid);
+        self::assertStringContainsString('<a href="/de/?view=list">', $grid);
+        // Each entry: title / client above the image; a series carries an icon that says how many motifs it has.
+        self::assertStringContainsString('<p class="zeile">Einzeln <span class="auftrag">/ Auftraggeber unbekannt</span></p>', $grid);
+        self::assertSame(1, substr_count($grid, 'class="serie-icon"'));
+        self::assertStringContainsString('aria-label="Serie, 2 Motive"', $grid);
+
+        self::assertStringContainsString('<div class="feed">', $this->get('/de/?view=feed')->body);
+        $list = $this->get('/en/?view=list')->body;
+        self::assertMatchesRegularExpression('~<div class="liste"><a href="/en/(\d+)" data-bild="/media/[^"]+"><span class="nr">00\1 –</span><span class="name">Serie</span></a>~', $list);
+        self::assertStringContainsString('<a href="/en/?view=list" aria-current="page">', $list);
+        // An unknown view shows the grid.
+        self::assertStringContainsString('<div class="grid">', $this->get('/de/?view=quatsch')->body);
+    }
+
+    #[TestDox('Text pages: About, Beta, imprint and privacy have their own address in each language, with the other language linked')]
+    public function testTextPages(): void
+    {
+        self::site('beta');
+        save_setting('imprint_de', "Impressum\n\nMax Muster\nBeispielweg 1");
+        self::published();
+
+        foreach (['/de/ueber' => '/en/about', '/de/beta' => '/en/beta', '/de/impressum' => '/en/imprint', '/de/datenschutz' => '/en/privacy'] as $de => $en) {
+            foreach ([[$de, $en], [$en, $de]] as [$path, $other]) {
+                $page = $this->get($path);
+                self::assertSame(200, $page->status, $path);
+                self::assertStringContainsString('<div class="text text-', $page->body, $path);
+                self::assertStringContainsString('<a href="' . $other . '" lang="' . substr($other, 1, 2) . '" hreflang=', $page->body, $path);
+                self::assertStringContainsString('<a class="schliessen" href="' . substr($path, 0, 4) . '">', $page->body, $path);
+            }
+        }
+        $imprint = $this->get('/de/impressum')->body;
+        self::assertStringContainsString('<h1>Impressum</h1><p><strong>Max Muster</strong><br>Beispielweg 1</p>', $imprint);
+        self::assertStringContainsString('<strong>Schriften</strong>', $imprint);
+        self::assertSame(404, $this->get('/de/about')->status);
+        self::assertSame(301, $this->get('/de/ueber/')->status);
     }
 
     #[TestDox('Nothing published: the page says so')]
@@ -278,7 +330,7 @@ final class PublicSiteTest extends WebTestCase
 
         $page = $this->get('/de/1')->body;
 
-        self::assertStringContainsString('Gestaltung unbekannt', $page);
+        self::assertStringContainsString('<dt>Gestaltung</dt><dd>unbekannt.', $page);
         self::assertSame(1, preg_match('~class="tip" href="(mailto:[^"]+)"~', $page, $link));
         $mail = html_entity_decode($link[1]);
         self::assertStringStartsWith('mailto:tipps@example.org?', $mail);
@@ -325,7 +377,7 @@ final class PublicSiteTest extends WebTestCase
 
         $page = $this->get('/de/1')->body;
 
-        self::assertStringContainsString('Gestaltung unbekannt', $page);
+        self::assertStringContainsString('<dt>Gestaltung</dt><dd>unbekannt.', $page);
         self::assertStringNotContainsString('class="tip"', $page);
     }
 
@@ -343,40 +395,58 @@ final class PublicSiteTest extends WebTestCase
         self::assertSame(404, $this->get('/en/4')->status);
     }
 
-    #[TestDox('Frame: name in three words at the top, submit link and both languages at the bottom, legal links at the very end')]
+    #[TestDox('Frame: name at the top, then About, the view menu and both languages, the legal links at the very end')]
     public function testFrame(): void
     {
         self::site('beta');
-        save_setting('contact_email', 'tipps@example.org');
         self::published();
 
         $page = $this->get('/de/1')->body;
 
-        self::assertMatchesRegularExpression('~Geile</span>.*Plakate</span>.*Berlin</span>~s', $page);
-        self::assertMatchesRegularExpression('~<a class="submit" href="mailto:tipps@example.org\?subject=[^"]+">Submit</a>~', $page);
+        self::assertMatchesRegularExpression('~<header class="kopf"><a class="name" href="/de/"[^>]*>.*Geile</span>.*Plakate</span>.*\.Berlin</span></a>~s', $page);
+        self::assertStringContainsString('<a class="knopf dunkel" href="/de/ueber">Über</a>', $page);
         self::assertStringContainsString('<a href="/de/1" lang="de" aria-current="true">DE</a>', $page);
         self::assertStringContainsString('<a href="/en/1" lang="en" hreflang="en">EN</a>', $page);
         self::assertLessThan(strpos($page, '/de/impressum'), strpos($page, '</main>'));
-
-        save_setting('contact_email', '');
-        self::assertStringNotContainsString('class="submit"', $this->get('/de/1')->body);
+        self::assertLessThan(strpos($page, '/de/datenschutz'), strpos($page, '/de/impressum'));
+        self::assertMatchesRegularExpression('~<script src="/assets/site\.js\?v=[0-9a-f]+" defer></script>~', $page);
     }
 
-    #[TestDox('Title card: only the first page of the stream opens with it; poster pages and older pages do not')]
-    public function testTitleCard(): void
+    #[TestDox('Poster page: back to the overview, title / client, the facts and links to the newer and older entry')]
+    public function testPosterPageLayout(): void
     {
         self::site('beta');
-        for ($i = 1; $i <= 11; $i++) {
-            self::published();
-        }
+        self::published();
+        self::published(['title' => 'Nachtflohmarkt']);
+        self::published();
 
-        $home = $this->get('/de/')->body;
-        self::assertStringContainsString('class="splash"', $home);
-        self::assertMatchesRegularExpression('~<script src="/assets/site\.js\?v=[0-9a-f]+" defer></script>~', $home);
-        self::assertStringNotContainsString('class="splash"', $this->get('/de/?before=2')->body);
-        self::assertStringNotContainsString('class="splash"', $this->get('/en/3')->body);
-        // The card arrives hidden and stays out of sight whenever site.js leaves it so (reduced motion, a visit from within the site).
-        self::assertMatchesRegularExpression('~\.splash\[hidden\] \{ display: none; \}~', (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/site.css'));
+        $page = $this->get('/de/2')->body;
+
+        self::assertStringContainsString('<a class="zurueck" href="/de/">← Übersicht</a>', $page);
+        self::assertStringContainsString('<h1 class="zeile">Nachtflohmarkt <span class="auftrag">/ Auftraggeber unbekannt</span></h1>', $page);
+        self::assertStringContainsString('<dt>Plakat</dt><dd>002 – Nachtflohmarkt</dd>', $page);
+        self::assertStringContainsString('<dt>Auftraggeber</dt><dd>Auftraggeber unbekannt</dd>', $page);
+        self::assertStringContainsString('<a rel="prev" href="/de/3">← Zurück</a><a rel="next" href="/de/1">Nächstes →</a>', $page);
+        self::assertStringNotContainsString('class="diashow"', $page);
+    }
+
+    #[TestDox('Series: the poster page shows a slideshow with links to the motifs, which keep their addresses')]
+    public function testSlideshow(): void
+    {
+        self::site('beta');
+        [$a, $b] = [self::published(), self::published()];
+        link_posters($a, $b);
+        $path = (string)poster_path($a);
+        $number = (int)substr($path, 1);
+
+        $first = $this->get("/de/$number/1")->body;
+        $second = $this->get("/de/$number/2")->body;
+
+        self::assertStringContainsString('<span class="dia-zahl">1 / 2</span>', $first);
+        self::assertStringContainsString('<a aria-disabled="true" aria-label="Vorheriges Motiv">‹</a>', $first);
+        self::assertStringContainsString('<a rel="next" href="/de/' . $number . '/2" aria-label="Nächstes Motiv">›</a>', $first);
+        self::assertStringContainsString('<span class="dia-zahl">2 / 2</span>', $second);
+        self::assertStringContainsString('<a rel="prev" href="/de/' . $number . '/1" aria-label="Vorheriges Motiv">‹</a>', $second);
     }
 
     /** The title card only knows a visitor came from within the site if public pages pass their address along, and only to the site itself. */
