@@ -276,3 +276,22 @@ img.lade.da { opacity: 1; }
 .notiz { max-width: 34em; margin: var(--a-4) 0 0; }
 .leer { color: var(--neben); }
 h1.zeile { font: inherit; }
+
+/* ==========================================================================
+   Title card: the words fly into the name at the top left while the page scrolls
+   ========================================================================== */
+/* fixed height (small viewport): when the phone's address bar slides away, the card must not move,
+   or the words would land beside the name they fly into */
+.karte { position: fixed; inset: 0 0 auto; height: 100svh; z-index: 60; display: grid; place-items: center; pointer-events: none; --deck: 1; }
+.karte::before { content: ""; position: absolute; inset: 0 0 auto; height: 100lvh; background: var(--grund); opacity: var(--deck); }
+.karte-blatt { width: min(80vw, calc(100svh / 1.414 * .78)); aspect-ratio: 1 / 1.414; container-type: inline-size;
+  position: relative; display: flex; flex-direction: column; justify-content: center; padding: 6% 6% 6% 4%; }
+.karte-blatt::before { content: ""; position: absolute; inset: 0; background: var(--flaeche); opacity: var(--deck); }
+/* AI-generated paper texture from ctrlc.ai, CC0 (vendor/papier-LICENSE.txt) */
+.karte-blatt::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: url("vendor/papier-schaeden.jpg") center / 100% 100%; mix-blend-mode: multiply; opacity: var(--deck); }
+@media (prefers-color-scheme: dark) { .karte-blatt::after { filter: invert(1) opacity(.7); mix-blend-mode: screen; } }
+.karte-wort { position: relative; font-family: var(--display); text-transform: lowercase; font-size: var(--karte-schrift, 34cqi); line-height: .95;
+  transform-origin: 0 0; align-self: flex-start; padding: 0 .12em; margin: 0 -.12em; }
+.karte-abstand { height: 60svh; }   /* exactly the flight path: 60 % of the window height */
+body.karte-laeuft .name span { visibility: hidden; }

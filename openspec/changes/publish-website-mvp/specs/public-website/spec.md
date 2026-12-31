@@ -208,6 +208,17 @@ The site SHALL have an About page in both languages that says what the site is, 
 - **WHEN** the About text in the settings is empty in one language
 - **THEN** the page shows the approved standard text in that language
 
+### Requirement: Title card
+On arrival from outside the public pages, the first page of the grid SHALL open with a card in DIN A proportions that shows the name large. While the page scrolls, its words SHALL fly into the name at the top left, ending exactly on it. The card SHALL be skipped with reduced motion and SHALL NOT appear without JavaScript.
+
+#### Scenario: Arrival from elsewhere
+- **WHEN** a visitor opens the start page from another site or by typing the address
+- **THEN** the card is shown, and scrolling moves its words into the name
+
+#### Scenario: Back from a poster
+- **WHEN** a visitor comes to the start page from another public page of the site
+- **THEN** no card is shown
+
 ### Requirement: Text pages as a window
 About, Beta, imprint and privacy SHALL each have their own address in both languages (`/de/ueber` and `/en/about`, `/de/beta` and `/en/beta`, `/de/impressum` and `/en/imprint`, `/de/datenschutz` and `/en/privacy`). With JavaScript, a link to one of them SHALL open its text as a window over the page, and closing the window SHALL leave the page where it was.
 

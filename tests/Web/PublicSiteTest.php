@@ -449,6 +449,23 @@ final class PublicSiteTest extends WebTestCase
         self::assertStringContainsString('<a rel="prev" href="/de/' . $number . '/1" aria-label="Vorheriges Motiv">‹</a>', $second);
     }
 
+    #[TestDox('Title card: only the first page of the grid carries it, and it stays hidden without the script')]
+    public function testTitleCard(): void
+    {
+        self::site('beta');
+        for ($i = 1; $i <= 25; $i++) {
+            self::published();
+        }
+
+        $home = $this->get('/de/')->body;
+        self::assertStringContainsString('<div class="karte" id="karte" aria-hidden="true" hidden>', $home);
+        // The room for the flight stands above the whole page, so the words end where the name is.
+        self::assertMatchesRegularExpression('~<div class="karte-abstand" id="karte-abstand" hidden></div><div class="flaeche-seite">~', $home);
+        foreach (['/de/?view=feed', '/de/?view=list', '/de/?before=2', '/en/3', '/de/ueber'] as $path) {
+            self::assertStringNotContainsString('id="karte"', $this->get($path)->body, $path);
+        }
+    }
+
     /** The title card only knows a visitor came from within the site if public pages pass their address along, and only to the site itself. */
     public function testPublicPagesTellTheSiteWhereAVisitorCameFrom(): void
     {
