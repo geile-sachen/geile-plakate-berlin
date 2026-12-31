@@ -38,6 +38,7 @@ require __DIR__ . '/pages/shortcut_pages.php';
 require __DIR__ . '/pages/tagging_pages.php';
 require __DIR__ . '/pages/collection_pages.php';
 require __DIR__ . '/pages/site_pages.php';
+require __DIR__ . '/pages/public_texts.php';
 require __DIR__ . '/pages/draft_pages.php';
 require __DIR__ . '/pages/settings_pages.php';
 require __DIR__ . '/pages/designer_pages.php';

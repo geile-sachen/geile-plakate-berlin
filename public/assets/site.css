@@ -1,68 +1,278 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Preliminary look of the public website, after the layout references of etarak-36:
-   a frame of words fixed to the screen that inverts what lies beneath it, posters
-   scrolling through the middle with plenty of room around them, the legal links at
-   the very end. One small size and one weight for all text; only the three words of
-   the name use a display face. */
-/* Anton by The Anton Project Authors, SIL Open Font License 1.1 (vendor/anton-OFL.txt). */
-@font-face { font-family: "Anton"; src: url("vendor/anton-latin.woff2") format("woff2"); font-display: swap; }
-:root { --back: #fff; --text: #111; --grey: #8a8a8a; --edge: 1.25rem; --line: 1.2em; --frame: calc(2 * var(--edge) + 2 * var(--line)); }
-@media (max-width: 40rem) { :root { --edge: 1rem; } }
+/* ==========================================================================
+   geileplakate.berlin, public website. Design system 1.0 (30.12.2026) with layout 2 (draft 2, chosen by etarak-36 on 31.12.2026)
+   Gemeinsam für v1.21 und v2.8. Layouts setzen nur Größen und Positionen.
+   Reihenfolge: Schriften · Grundfarben · Bedeutung · Maße · Basis · Bausteine
+   ========================================================================== */
+
+@font-face { font-family: "Nimbus Sans"; src: url("vendor/nimbus-sans-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nimbus Sans"; src: url("vendor/nimbus-sans-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "GeilePlakate Sans"; src: url("vendor/geileplakate-sans.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+/* ---------- Grundfarben: vier pro Modus ---------- */
+:root {
+  --grund: #EDEDEB; --flaeche: #FFFFFF; --schrift: #121214; --grau: #6A6A67;
+  --knopf: rgba(230, 230, 228, .55);          /* schlimmster Fall über Schwarz 4,7:1 */
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --grund: #111110; --flaeche: #22211F; --schrift: #ECE9E2; --grau: #8C8A85; --knopf: rgba(58, 57, 54, .78); }
+}
+/* dunkles Knopf-Glas: .78 statt .70, damit es auch über Weiß 4,8:1 hält */
+
+/* ---------- Bedeutung: daraus lesen alle Bausteine ---------- */
+:root {
+  --seite: var(--grund);                          /* Layout setzt um: v2 = Fläche */
+  --leer: var(--flaeche);                         /* Bild lädt: eine Stufe neben der Seite */
+  --text: var(--schrift);
+  --neben: var(--grau);                           /* Auftraggeber, Labels, inaktive Optionen, Link-Hover */
+  --toenung: color-mix(in srgb, var(--schrift) 10%, transparent);   /* Hover auf hellen Dingen */
+  --toenung-hell: color-mix(in srgb, var(--flaeche) 18%, transparent); /* Hover auf dunklen Dingen */
+  --menue: color-mix(in srgb, var(--flaeche) 88%, transparent);
+  --fenster: color-mix(in srgb, var(--flaeche) 84%, transparent);
+  --abdunkeln: color-mix(in srgb, var(--schrift) 10%, transparent);
+  --teiler: color-mix(in srgb, var(--schrift) 30%, transparent);
+  --glas: blur(14px) saturate(180%);              /* ein Rezept für Knöpfe, Menü, Fenster */
+}
+
+/* ---------- Maße ---------- */
+:root {
+  /* Schrift: eine Reihe (Faktor ≈ 1,35), in rem, folgt der Schriftgröße des Browsers */
+  --s-1: .875rem;     /* 14 – Klein: Beta in v2, Bildzeilen am Handy */
+  --s-2: 1.0625rem;   /* 17 – Text */
+  --s-3: 1.4375rem;   /* 23 – Knopf groß, Pfeile */
+  --s-4: 1.9375rem;   /* 31 – Schließen × */
+  --s-lese: clamp(1.25rem, 1rem + 1vw, 1.4375rem);   /* 20–23 – Über-Text */
+  --s-liste: clamp(1.75rem, 4.2vw, 4rem);            /* 28–64 */
+  --zeile: 1.2; --zeile-lese: 1.25; --zeile-liste: 1.04; --zeile-name: .9;
+  --display: "GeilePlakate Sans", "Nimbus Sans", sans-serif;
+  --sans: "Nimbus Sans", Helvetica, Arial, sans-serif;
+
+  /* Abstände: eine Reihe */
+  --a-1: 4px; --a-2: 8px; --a-3: 12px; --a-4: 20px; --a-5: 24px; --a-6: 40px;
+
+  /* Ecken, Linien */
+  --r-1: 6px; --r-2: 8px; --r-3: 12px;
+  --unterstrich: 3px;
+  --tippflaeche: 44px;      /* Mindestgröße zum Antippen, auch wenn der Knopf kleiner aussieht */
+
+  /* Knopf: Höhe und Schriftgröße setzt das Layout */
+  --knopf-h: 32px; --knopf-s: var(--s-2); --knopf-x: var(--a-3);
+
+  /* Bewegung */
+  --t-farbe: .12s; --t-bild: .35s;
+}
+
+/* ---------- Basis ---------- */
 * { box-sizing: border-box; }
-html { background: var(--back); }
-body { margin: 0; font: 400 1.0625rem/1.2 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
-h1, h2, p, dl, dd { margin: 0; font: inherit; }
+[hidden] { display: none !important; }
+html { background: var(--seite); }
+body { margin: 0; font: 400 var(--s-2)/var(--zeile) var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
-a:hover, a:focus-visible, [aria-current] { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+img { display: block; }
+u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unterstrich); }
 
-/* The frame: white text, mixed with the pixels beneath by difference, so it shows dark on the
-   page and as the inverted colours of a poster when it passes over one. It is one screen high
-   and sticks to the top while the stage scrolls; when the footer arrives, it pushes the stage
-   and the frame up together. */
-.stage { position: relative; }
-.frame { position: sticky; top: 0; height: 100svh; z-index: 2; color: #fff; mix-blend-mode: difference; pointer-events: none; }
-.frame a { pointer-events: auto; }
-.frame .name span, .frame .submit, .frame .languages, .frame .beta { position: absolute; }
-.frame .name span { font-family: Anton, "Helvetica Neue", Arial, sans-serif; font-size: 1.25em; line-height: 1; letter-spacing: .01em; transform-origin: 0 0; }
-.top-left { top: var(--edge); left: var(--edge); }
-.top-centre { top: var(--edge); left: 0; right: 0; width: max-content; margin: 0 auto; }
-.top-right { top: var(--edge); right: var(--edge); }
-.frame .beta { top: calc(var(--edge) + 1.5em); left: 0; right: 0; width: max-content; margin: 0 auto; }
-.frame .submit { bottom: var(--edge); left: var(--edge); }
-.frame .languages { bottom: var(--edge); right: var(--edge); }
+/* Fokus: doppelter Ring (hell innen, dunkel außen), sichtbar über hellen und dunklen Plakaten */
+:focus-visible { outline: 2px solid var(--schrift); outline-offset: 2px; box-shadow: 0 0 0 2px var(--flaeche); border-radius: var(--r-1); }
+#inhalt:focus { outline: none; }
+.sprung { position: fixed; left: var(--a-3); top: -60px; z-index: 100; background: var(--schrift); color: var(--flaeche); padding: var(--a-2) var(--a-3); border-radius: var(--r-2); }
+.sprung:focus { top: var(--a-3); }
 
-/* The posters start at the top of the stage, beneath the frame (a negative margin on the frame
-   itself would let it stick past the end of the stage). */
-main { margin-top: -100svh; padding: calc(var(--frame) + 3rem) var(--edge) var(--frame); }
-img { display: block; max-width: 100%; height: auto; }
-.hidden, .entry h2, .entry .meta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* ==========================================================================
+   Bausteine
+   ========================================================================== */
 
-/* Title card: a white sheet in DIN A proportions (1 : 1.414) with the three words set large. */
-.splash { min-height: 100svh; margin-top: calc(-1 * var(--frame) - 3rem); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; }
-.splash[hidden] { display: none; }
-.splash .card { --card: min(78vw, calc(70svh / 1.4142)); width: var(--card); aspect-ratio: 1 / 1.4142; background: #f2f2f2; display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--card) * .11); }
-.splash .card span { font-family: Anton, "Helvetica Neue", Arial, sans-serif; font-size: calc(var(--card) * .255); line-height: 1; visibility: hidden; }
-.splash .down { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: #f2f2f2; color: var(--text); font: inherit; cursor: pointer; }
+/* Knopf ------------------------------------------------------------------
+   Ruhe: Knopf-Glas · Hover: + Tönung · Aktiv: invertiert · Fokus: Ring · Aus: 35 % */
+.knopf, .diashow a {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  min-height: var(--knopf-h); padding: 0 var(--knopf-x);
+  font-size: var(--knopf-s); line-height: 1;
+  color: var(--text); background-color: var(--knopf); border-radius: var(--r-2);
+  -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas);
+  transition: background-color var(--t-farbe), color var(--t-farbe);
+}
+/* Schrift sitzt etwas unter der Mitte, wie in v2.7 (dort 11/5px bei 23px): Versatz 0,13em nach unten.
+   Kein text-box-Trimmen: mittig auf die Versalhöhe wirkte zu hoch. */
+.knopf, .knopf > a, .diashow a { padding-top: .26em; }
+.knopf.sprache { padding-top: 0; }
+/* an icon ignores the padding that sets the text on its line */
+.knopf > svg { margin-top: -.26em; }
+/* größere Tippfläche, unsichtbar */
+.knopf::before, .diashow a::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tippflaeche)); height: max(100%, var(--tippflaeche)); translate: -50% -50%; }
+@media (hover: hover) {
+  .knopf:hover, .diashow a:hover:not(:disabled) { background-image: linear-gradient(var(--toenung), var(--toenung)); }
+}
+.knopf.an, .knopf.offen, .knopf[aria-expanded="true"] { background-color: var(--schrift); color: var(--flaeche); background-image: none; }
+@media (hover: hover) {
+  .knopf.an:hover, .knopf.offen:hover { background-image: linear-gradient(var(--toenung-hell), var(--toenung-hell)); }
+}
+.knopf:focus-visible { border-radius: var(--r-2); }
+.knopf:disabled, .diashow a:disabled { opacity: .35; cursor: default; }
 
-/* Stream: one poster per screen, centred, with plenty of room around it. */
-.entry { min-height: calc(100svh - 2 * var(--frame) - 6rem); display: flex; align-items: center; justify-content: center; margin: 0 auto calc(var(--frame) + 6rem); }
-.entry:last-of-type { margin-bottom: 0; }
-.entry img, .poster figure img { max-height: calc(100svh - 2 * var(--frame) - 6rem); width: auto; }
-.more { text-align: center; margin-top: var(--frame); }
+/* Dunkler Knopf (Über, Beta in v2): Ruhe invertiert, Hover hellt leicht auf.
+   Kein eigener Aktiv-Zustand: das offene Fenster zeigt es. */
+.knopf.dunkel { background-color: var(--schrift); color: var(--flaeche); }
+@media (hover: hover) { .knopf.dunkel:hover { background-image: linear-gradient(var(--toenung-hell), var(--toenung-hell)); } }
 
-/* Poster page: the poster, then two columns aligned to its edges. */
-.poster { width: fit-content; max-width: 100%; margin: 0 auto; }
-.poster figure { margin: 0; }
-.facts { width: 0; min-width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.25rem; }
-.facts dt { float: left; clear: left; margin-right: .35em; color: var(--grey); }
-.facts dd { overflow-wrap: anywhere; }
-.facts .note { color: var(--grey); margin-top: var(--line); }
-.poster .tip { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
-nav.motifs, nav.neighbours { display: flex; gap: 1rem; margin-top: var(--line); }
-nav.motifs span { color: var(--grey); }
-nav.neighbours { margin-top: calc(2 * var(--line)); }
-nav.neighbours [rel="next"] { margin-left: auto; }
-@media (max-width: 40rem) { .facts { grid-template-columns: 1fr; } }
+/* Sprache: ein Knopf, zwei Hälften, Teiler; aktive Sprache fett (die eine Ausnahme) */
+.knopf.sprache { padding: 0; overflow: hidden; }
+.knopf.sprache::before { display: none; }   /* die unsichtbare Tippfläche lag sonst über beiden Hälften und schluckte den Klick */
+.knopf.sprache > a { position: relative; }
+.knopf.sprache > a { min-height: var(--knopf-h); padding-left: var(--knopf-x); padding-right: var(--knopf-x); display: inline-flex; align-items: center; transition: background-color var(--t-farbe); }
+.knopf.sprache > a + a { border-left: 1px solid var(--teiler); }
+.knopf.sprache > a[aria-current] { font-weight: 700; }
+@media (hover: hover) { .knopf.sprache:hover { background-image: none; } .knopf.sprache > a:hover { background-color: var(--toenung); } }
 
-/* The legal links hang at the very end of the page. */
-footer.site { display: flex; justify-content: space-between; gap: 1rem; padding: var(--edge); }
+/* Menü -------------------------------------------------------------------
+   Zeile Hover: Tönung · aktive Ansicht/Modus: unterstrichen · Optionen inaktiv: Nebentext */
+.anzeige-menue { display: grid; gap: 2px; min-width: 220px; padding: var(--a-1); border-radius: var(--r-3);
+  background: var(--menue); -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas); color: var(--text);
+  box-shadow: 0 0 0 1px var(--teiler); }
+.anzeige-menue > a { display: flex; align-items: center; gap: var(--a-3); padding: var(--a-2) var(--a-3); border-radius: var(--r-1); text-align: left; }
+.anzeige-menue svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.anzeige-menue > a[aria-current] span { text-decoration: underline; text-underline-offset: var(--unterstrich); }
+@media (hover: hover) { .anzeige-menue > a:hover { background: var(--toenung); } }
+.schriftwahl { display: none !important; }
+
+/* Textlink: Hover = Nebentext. Unterstrichen, wo er im Fließtext steht. */
+.textlink, .zurueck, .schliessen, .weiter a, .liste a, .fuss a:not(.knopf) { transition: color var(--t-farbe); }
+@media (hover: hover) { .textlink:hover, .zurueck:hover, .schliessen:hover, .weiter a:hover, .liste a:hover, .fuss a:not(.knopf):hover { color: var(--neben); } }
+.text a, .fakten a { text-decoration: underline; text-underline-offset: var(--unterstrich); }
+
+/* Nebentext */
+.fakten dt, .serie-hinweis, .zeile .auftrag { color: var(--neben); }
+
+/* Fenster (Über, Beta, Impressum, Datenschutz) --------------------------- */
+.modal-huelle { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: var(--a-4); background: var(--abdunkeln); }
+.modal { position: relative; width: min(680px, 100%); max-height: min(82vh, 780px); overflow: auto; overscroll-behavior: contain;
+  background: var(--fenster); -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas);
+  border-radius: var(--r-3); padding: var(--a-5) var(--a-5) var(--a-2); box-shadow: 0 12px 48px rgba(0, 0, 0, .14); outline: none; }
+.modal-zu { position: sticky; top: calc(-1 * var(--a-3)); float: right; width: 40px; height: 40px; margin: calc(-1 * var(--a-3)) calc(-1 * var(--a-3)) 0 var(--a-3); border-radius: var(--r-2);
+  font-size: var(--s-4); line-height: 1; display: grid; place-items: center; color: var(--text); transition: background-color var(--t-farbe); }
+@media (hover: hover) { .modal-zu:hover { background: var(--toenung); } }
+.modal .text { max-width: none; margin: 0; padding: 0; }
+.modal .text-ueber, .modal .text-impressum, .modal .text-datenschutz, .modal .text-beta { font-size: var(--s-lese); line-height: var(--zeile-lese); }
+body.modal-offen { overflow: hidden; }
+@media (max-width: 700px) { .modal { padding: var(--a-4) var(--a-4) var(--a-1); max-height: 86vh; } .modal-huelle { padding: var(--a-3); } }
+
+/* Textseiten */
+.text { max-width: 34em; overflow-wrap: anywhere; }
+.text h1 { font-size: inherit; font-weight: inherit; margin: 0 0 1.2em; }
+.text-impressum h1, .text-datenschutz h1 { font-weight: 700; }
+.text p { margin: 0 0 1.2em; }
+.text-ueber, .text-impressum, .text-datenschutz, .text-beta { max-width: 30em; font-size: var(--s-lese); line-height: var(--zeile-lese); }
+.text-kopf { font-size: var(--s-2); margin-bottom: 1.2em; }
+
+/* Liste */
+.liste { font-family: var(--display); font-size: var(--s-liste); line-height: var(--zeile-liste); letter-spacing: .02em; }
+.liste a { display: grid; grid-template-columns: max-content 1fr; column-gap: .25em; }
+/* Series: icon in the top right corner of the image */
+.bild-rahmen { position: relative; display: block; max-width: 100%; }
+.serie-icon { position: absolute; top: var(--a-2); right: var(--a-2); width: 28px; height: 28px; color: #fff;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); pointer-events: none; }
+.serie-icon svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.liste .nr { font-variant-numeric: tabular-nums; }
+.vorschau { position: fixed; z-index: 50; width: 220px; pointer-events: none; transform: translate(var(--a-5), -50%); }
+
+/* Bilder: Platz halten, weich einblenden */
+img.lade { opacity: 0; transition: opacity var(--t-bild); background: var(--leer); }
+img.lade.da { opacity: 1; }
+
+/* Diashow (Serien) */
+.dia-buehne { touch-action: pan-y; }
+.diashow { display: flex; align-items: center; gap: var(--a-1); margin-top: var(--a-3); font-variant-numeric: tabular-nums; }
+.diashow a { width: 40px; --knopf-h: 36px; --knopf-x: 0; font-size: var(--s-3); }
+.dia-zahl { min-width: 4em; text-align: center; }
+
+/* Name in Display-Schrift; Safari schneidet sonst überstehende Buchstaben ab */
+.name, .titel { font-family: var(--display); font-weight: 400; text-transform: lowercase; letter-spacing: 0; }
+.name span, .titel span { display: inline-block; padding: 0 .12em; margin: 0 -.12em; }
+
+/* ---------- Einstellungen der Nutzer ---------- */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+/* weniger Transparenz: alles deckend */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --knopf: var(--flaeche); --menue: var(--flaeche); --fenster: var(--flaeche); --glas: none; }
+  .knopf { box-shadow: inset 0 0 0 1px var(--teiler); }
+}
+/* hoher Kontrast (Windows): Rahmen statt Flächen */
+@media (forced-colors: active) {
+  .knopf, .diashow a, .anzeige-menue, .modal { border: 1px solid ButtonText; }
+  .knopf.an, .knopf.offen { outline: 2px solid Highlight; }
+}
+
+/* ==========================================================================
+   Layout 2: sizes and positions only
+   ========================================================================== */
+
+:root {
+  --seite: var(--flaeche);          /* v2: Seite = Fläche, Bild lädt = Grund */
+  --leer: var(--grund);
+  --innen: var(--a-5);              /* Seitenrand */
+  --luecke: var(--a-5);             /* zwischen Plakaten */
+  --name: clamp(48px, 7.875vw, 126px);
+  --knopf-h: 40px; --knopf-s: var(--s-3); --knopf-x: var(--a-3);
+}
+@media (max-width: 700px) {
+  :root { --innen: var(--a-3); --luecke: var(--a-3); --name: calc((100vw - 2 * var(--a-3)) / 6.5 * .75);
+          --knopf-h: 32px; --knopf-s: var(--s-2); --knopf-x: var(--a-2); }
+}
+
+.flaeche-seite { min-height: 100svh; padding: 0 var(--innen) var(--innen); background: var(--seite); }
+
+/* Kopf: Name oben links, Beta daneben */
+.kopf { display: flex; align-items: flex-start; gap: var(--a-3); padding: clamp(16px, 3vh, 32px) 0 var(--a-3); }
+.name { font-size: var(--name); line-height: var(--zeile-name); white-space: nowrap; }
+.beta { --knopf-h: 22px; --knopf-s: var(--s-1); --knopf-x: var(--a-2); border-radius: var(--r-1); margin-top: .6em; }
+@media (max-width: 700px) { .kopf { flex-wrap: wrap; row-gap: var(--a-2); } .beta { margin-top: 0; } }
+
+/* Knopfzeile: bleibt oben stehen */
+.leiste { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--a-2);
+  margin: 0 calc(-1 * var(--innen)); padding: var(--a-3) var(--innen); pointer-events: none; }
+.leiste > * { pointer-events: auto; }
+.leiste-links { display: flex; gap: var(--a-2); align-items: center; flex-wrap: wrap; }
+@media (max-width: 700px) { .leiste, .leiste-links { gap: var(--a-1); } .leiste-links { flex-wrap: nowrap; } }
+
+.anzeige { position: relative; }
+.anzeige-menue { position: absolute; top: calc(100% + var(--a-2)); left: 0; z-index: 40; }
+
+/* Inhalt: 20 % der Fensterhöhe Luft unter der Knopfzeile */
+#inhalt { padding-top: 20vh; }
+.zeile { margin: 0 0 var(--a-2); padding-left: 2px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--a-6) var(--luecke); }
+.grid > a { display: flex; flex-direction: column; justify-content: flex-end; }
+.grid img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+@media (max-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); gap: var(--a-5) var(--luecke); } .zeile { font-size: var(--s-1); } }
+.feed { display: grid; gap: var(--a-6); justify-items: start; }
+.feed img { width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 140px); }
+.liste { display: grid; }
+
+/* Plakatseite */
+.plakat { display: grid; justify-items: start; }
+.plakat img { width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 160px); }
+.zurueck { display: inline-block; margin-bottom: var(--a-3); }
+.fakten { display: grid; grid-template-columns: max-content 1fr; gap: var(--a-1) var(--a-5); margin: var(--a-4) 0 0; }
+.fakten dd { margin: 0; }
+.weiter { margin-top: var(--a-5); display: flex; gap: var(--a-5); }
+.schliessen { text-decoration: underline; text-underline-offset: var(--unterstrich); }
+
+/* Fuß: Impressum und Datenschutz am Ende rechts */
+.fuss { display: flex; justify-content: flex-end; gap: var(--a-2); flex-wrap: wrap; background: var(--seite);
+  padding: var(--a-6) var(--innen) 30px; }
+.fuss-gruppe { display: flex; gap: var(--a-2); flex-wrap: wrap; }
+
+/* ==========================================================================
+   Server pages: the menu is a disclosure, so it works without JavaScript
+   ========================================================================== */
+.anzeige > summary { list-style: none; cursor: pointer; }
+.anzeige > summary::-webkit-details-marker { display: none; }
+.anzeige[open] > summary { background-color: var(--schrift); color: var(--flaeche); background-image: none; }
+.knopf.sprache > a { position: relative; }
+.diashow a { width: 40px; --knopf-h: 36px; --knopf-x: 0; font-size: var(--s-3); }
+.diashow a[aria-disabled] { opacity: .35; pointer-events: none; }
+.versteckt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mehr { margin: var(--a-6) 0 0; }
+.notiz { max-width: 34em; margin: var(--a-4) 0 0; }
+.leer { color: var(--neben); }
+h1.zeile { font: inherit; }
