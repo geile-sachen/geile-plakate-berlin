@@ -22,7 +22,14 @@ if (trim((string)@file_get_contents($dir . '/pixelfed-mode.txt')) === 'down') {
     echo '{"error":"down"}';
     return;
 }
-if ($path === '/api/v2/media' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($path === '/api/v1/apps' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    echo json_encode(['client_id' => 'client-1', 'client_secret' => 'secret-1']);
+} elseif ($path === '/oauth/token' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $n = count(array_filter($requests, static fn($r) => $r['path'] === '/oauth/token'));
+    echo json_encode(['access_token' => "token-$n", 'refresh_token' => "refresh-$n", 'expires_in' => 365 * 86400]);
+} elseif ($path === '/api/v1/accounts/verify_credentials') {
+    echo json_encode(['username' => 'geileplakate']);
+} elseif ($path === '/api/v2/media' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     echo json_encode(['id' => 'm' . count($requests)]);
 } elseif ($path === '/api/v1/statuses' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = 's' . substr(md5($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? ''), 0, 8);

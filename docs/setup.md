@@ -180,6 +180,9 @@ The public website lives at `/de/` and `/en/`. The look is preliminary until the
   could not be published (the next one goes out instead).
 - Under each entry, **Beitragstext** shows the Pixelfed caption the app will use, with the number the entry
   will get. It is built from the checked fields and `data/hashtags.json`; no AI writes it.
+- **Settings > Kanäle > Pixelfed verbinden** connects the account: enter the server, follow the link, allow the access
+  there. Do it in the browser where you are signed in to the app, not in the home screen app of a phone, so that the
+  way back finds your session.
 - **Settings > Kanäle > Pixelfed** can only be switched on once an account is connected and the GitHub
   variable `SITE_URL` holds the https address of the website. Then each date also posts to Pixelfed; a post
   that fails is tried again until midnight, and you get an email after an hour. **Take down** then asks to

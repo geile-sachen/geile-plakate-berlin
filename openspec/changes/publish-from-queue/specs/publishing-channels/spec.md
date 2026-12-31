@@ -19,6 +19,24 @@ SHALL only be switched on once it is connected.
 - **WHEN** the deploy configuration has no https address of the website
 - **THEN** the Kanäle page says so and no network can be switched on
 
+### Requirement: Connect the account
+The Kanäle page SHALL connect a Pixelfed account without the app seeing its password: the owner names the
+server (https), allows the access on the server's own page and comes back to the app. The app SHALL keep
+the access, renew it before it runs out, and forget it when the owner disconnects. Connecting SHALL not
+switch posting on.
+
+#### Scenario: Allowed
+- **WHEN** the owner presses "Pixelfed verbinden", follows the link and allows the access
+- **THEN** the page names the connected account and the switch is still off
+
+#### Scenario: Refused or not answering
+- **WHEN** the owner refuses, the server does not answer, or the answer does not belong to the request
+- **THEN** nothing is connected and the page says that connecting did not work
+
+#### Scenario: Disconnect
+- **WHEN** the owner disconnects the account
+- **THEN** the access is deleted and Pixelfed is switched off
+
 ### Requirement: Post to the switched-on networks
 When automatic publishing publishes an entry and a network is switched on, the app SHALL post the
 entry there with its caption and one image per motif (at most 20), each with its description, and
