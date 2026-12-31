@@ -54,6 +54,7 @@ jobs:
           DB_PASS: ${{ secrets.DB_PASSWORD || secrets.DB_PASS }}
           SETUP_TOKEN: ${{ secrets.SETUP_TOKEN }}
           STORAGE_DIR: ${{ secrets.STORAGE_DIR }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           mkdir -p build
           cp -R public cron src migrations data build/
@@ -67,6 +68,7 @@ jobs:
               "check_token" => getenv("CHECK_TOKEN") ?: "",
               "setup_token" => getenv("SETUP_TOKEN") ?: "",
               "storage_dir" => getenv("STORAGE_DIR") ?: "",
+              "site_url" => getenv("SITE_URL") ?: "",
               "openrouter_key" => getenv("OPENROUTER_API_KEY") ?: "",
               "db" => [
                 "host" => getenv("DB_HOST") ?: "localhost",

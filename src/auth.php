@@ -29,8 +29,12 @@ function set_cookie(string $name, string $value, int $expires): void
     ]);
 }
 
-/** The signed-in user with session data, or null. */
-function current_user(): ?array
+/**
+ * The signed-in user with session data, or null. Pages for visitors pass
+ * $renew = false: their answers may be kept by caches, so they must never
+ * carry a renewed session cookie (spec: public-website).
+ */
+function current_user(bool $renew = true): ?array
 {
     static $cache = false;
     if ($cache !== false) {
@@ -53,7 +57,7 @@ function current_user(): ?array
         db()->prepare('DELETE FROM sessions WHERE token_hash = ?')->execute([$row['token_hash']]);
         return null;
     }
-    if ($lastSeen < time() - 300) {
+    if ($renew && $lastSeen < time() - 300) {
         db()->prepare('UPDATE sessions SET last_seen_at = UTC_TIMESTAMP() WHERE token_hash = ?')->execute([$row['token_hash']]);
         set_cookie(session_cookie_name(), $token, time() + SESSION_DAYS * 86400);
     }

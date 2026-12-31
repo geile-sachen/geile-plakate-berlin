@@ -19,8 +19,34 @@ function site_state(): string
 /** True when this visitor may see the public pages: always once the site is open, before that only the owner. */
 function site_open_to_visitor(): bool
 {
-    // Only look for a session when its cookie came along, so visitors never get one.
-    return site_state() !== 'hidden' || (isset($_COOKIE[session_cookie_name()]) && current_user() !== null);
+    return site_state() !== 'hidden' || owner_visits_site();
+}
+
+/**
+ * True when the signed-in owner is looking at a public page. Only looks for a
+ * session when its cookie came along, so visitors never get one, and never
+ * renews it, so no public answer sets a cookie.
+ */
+function owner_visits_site(): bool
+{
+    return isset($_COOKIE[session_cookie_name()]) && current_user(false) !== null;
+}
+
+/**
+ * Absolute address of a public path. The site's own address comes from the
+ * configuration (site_url, set at deploy), never from the request; without it
+ * the path stays relative.
+ */
+function public_address(string $path): string
+{
+    return site_address((string)config('site_url', ''), $path);
+}
+
+/** $path behind the site address $site, or $path alone when $site is not a plain web address. */
+function site_address(string $site, string $path): string
+{
+    $site = rtrim($site, '/');
+    return preg_match('~^https?://[a-z0-9.-]+(:\d+)?$~iD', $site) ? $site . $path : $path;
 }
 
 /** Columns of a poster that public pages may use. */

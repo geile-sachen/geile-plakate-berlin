@@ -21,7 +21,7 @@ function public_route(string $path): bool
         return true;
     }
     if (preg_match('~^/media/([0-9a-f]{2}/[0-9a-f]{32}\.jpg)$~', $path, $m)) {
-        $owner = isset($_COOKIE[session_cookie_name()]) && current_user() !== null;
+        $owner = owner_visits_site();
         $file = db_configured() && (site_state() !== 'hidden' || $owner) ? public_image_file($m[1], $owner) : null;
         $file === null ? public_not_found('en') : send_public_image($file, $owner);
     }
@@ -92,8 +92,9 @@ function send_public_image(array $file, bool $owner): never
     }
     header('Content-Type: image/jpeg');
     header('Content-Length: ' . filesize($path));
-    // Long enough to be fast, short enough for a take-down.
-    header('Cache-Control: ' . ($owner && site_state() === 'hidden' ? 'private' : 'public') . ', max-age=86400');
+    // Long enough to be fast, short enough for a take-down. What the owner sees may not be public yet,
+    // so only the owner's own browser may keep it.
+    header('Cache-Control: ' . ($owner ? 'private' : 'public') . ', max-age=86400');
     header("Content-Security-Policy: default-src 'none'; sandbox");
     readfile($path);
     exit;
@@ -259,8 +260,7 @@ function tip_link(string $lang, string $path, string $label): string
     if (!filter_var($contact, FILTER_VALIDATE_EMAIL)) {
         return '';
     }
-    $host = (string)($_SERVER['HTTP_HOST'] ?? '');
-    $address = preg_match('~^[a-z0-9.-]+(:\d+)?$~i', $host) ? (is_https() ? 'https' : 'http') . '://' . $host . '/' . $lang . $path : '/' . $lang . $path;
+    $address = public_address('/' . $lang . $path);
     $mail = 'mailto:' . $contact . '?subject=' . rawurlencode(t('tip_subject', ['poster' => $label]))
         . '&body=' . rawurlencode(t('tip_body', ['poster' => $label, 'address' => $address]));
     return ' <a class="tip" href="' . e($mail) . '">' . e(t('site_design_tip')) . '</a>';
