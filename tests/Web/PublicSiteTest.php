@@ -217,7 +217,7 @@ final class PublicSiteTest extends WebTestCase
 
         $grid = $this->get('/de/')->body;
         self::assertStringContainsString('<div class="grid">', $grid);
-        self::assertMatchesRegularExpression('~<details class="anzeige"><summary class="knopf">Anzeige</summary>~', $grid);
+        self::assertMatchesRegularExpression('~<details class="anzeige"><summary class="knopf" aria-label="Anzeige" title="Anzeige"><svg ~', $grid);
         self::assertStringContainsString('<a href="/de/" aria-current="page">', $grid);
         self::assertStringContainsString('<a href="/de/?view=feed">', $grid);
         self::assertStringContainsString('<a href="/de/?view=list">', $grid);
@@ -429,12 +429,31 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertMatchesRegularExpression('~<header class="kopf"><a class="name" href="/de/"[^>]*>.*Geile</span>.*Plakate</span>.*\.Berlin</span></a>~s', $page);
-        self::assertStringContainsString('<a class="knopf" href="/de/ueber">Über</a>', $page);
+        self::assertStringContainsString('<a class="knopf dunkel" href="/de/">Plakate</a><a class="knopf" href="/de/ueber">Über</a><details class="anzeige">', $page);
+        self::assertMatchesRegularExpression('~<summary class="knopf" aria-label="Anzeige" title="Anzeige"><svg ~', $page);
         self::assertStringContainsString('<a href="/de/1" lang="de" aria-current="true">DE</a>', $page);
         self::assertStringContainsString('<a href="/en/1" lang="en" hreflang="en">EN</a>', $page);
         self::assertLessThan(strpos($page, '/de/impressum'), strpos($page, '</main>'));
         self::assertLessThan(strpos($page, '/de/datenschutz'), strpos($page, '/de/impressum'));
         self::assertMatchesRegularExpression('~<script src="/assets/site\.js\?v=[0-9a-f]+" defer></script>~', $page);
+    }
+
+    #[TestDox('Where the visitor is: Posters is dark on the start page, About on its own page, which has no view menu')]
+    public function testWhereTheVisitorIs(): void
+    {
+        self::site('beta');
+        self::published();
+
+        $start = $this->get('/en/?view=list')->body;
+        self::assertStringContainsString('<a class="knopf dunkel" href="/en/" aria-current="page">Posters</a>', $start);
+        self::assertStringContainsString('<a class="knopf" href="/en/about">About</a>', $start);
+
+        $about = $this->get('/en/about')->body;
+        self::assertStringContainsString('<a class="knopf" href="/en/">Posters</a><a class="knopf dunkel" href="/en/about" aria-current="page">About</a>', $about);
+        self::assertStringNotContainsString('class="anzeige"', $about);
+
+        $imprint = $this->get('/en/imprint')->body;
+        self::assertStringNotContainsString('class="knopf dunkel" href', $imprint);
     }
 
     #[TestDox('Poster page: back to the overview, title / client, the facts and links to the newer and older entry')]

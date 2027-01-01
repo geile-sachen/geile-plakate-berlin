@@ -244,7 +244,9 @@ img.lade.da { opacity: 1; }
 .leiste-links { display: flex; gap: var(--a-2); align-items: center; flex-wrap: wrap; }
 @media (max-width: 700px) { .leiste, .leiste-links { gap: var(--a-1); } .leiste-links { flex-wrap: nowrap; } }
 
-.anzeige { position: relative; }
+.anzeige { position: relative; display: flex; }
+.anzeige > summary { padding-top: 0; }
+.anzeige > summary > svg { width: 20px; height: 20px; margin-top: 0; fill: currentColor; }
 .anzeige-menue { position: absolute; top: calc(100% + var(--a-2)); left: 0; z-index: 40; }
 
 /* Inhalt: 20 % der Fensterhöhe Luft unter der Knopfzeile */

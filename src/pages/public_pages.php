@@ -145,9 +145,10 @@ function public_stream_path(string $base, string $view, ?int $before = null): st
  * Full public page. $alternate is the same page in the other language, without the language part
  * (or the address in each language, for pages whose address differs);
  * $view is the stream view the page belongs to (null: none); $base the list the view menu switches, else the stream.
+ * $section is the button of the menu that is dark: 'posters', 'about' or none.
  * $preview is what messengers and social networks show for a link to the page.
  */
-function public_page(string $lang, string $title, string $body, string|array $alternate, int $status = 200, ?string $view = null, bool $card = false, ?string $base = null, ?array $preview = null, bool $about = false): never
+function public_page(string $lang, string $title, string $body, string|array $alternate, int $status = 200, ?string $view = null, bool $card = false, ?string $base = null, ?array $preview = null, ?string $section = null): never
 {
     http_response_code($status);
     $state = site_state();
@@ -180,6 +181,10 @@ function public_page(string $lang, string $title, string $body, string|array $al
         $views .= '<a href="' . e(public_stream_path($base ?? "/$lang/", $v)) . '"' . ($v === $view ? ' aria-current="page"' : '') . '>'
             . public_icon($v) . '<span>' . e(t('site_view_' . $v)) . '</span></a>';
     }
+    $path = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    // aria-current only where the button leads to the page itself.
+    $button = static fn(string $href, string $label, bool $on, bool $here): string => '<a class="knopf' . ($on ? ' dunkel' : '') . '" href="' . $href . '"'
+        . ($on && $here ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
     echo '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         // Within the site only, so the title card can tell a visitor who comes back to the start from one arriving from outside.
@@ -197,10 +202,13 @@ function public_page(string $lang, string $title, string $body, string|array $al
         . $mark . '</header>'
         // The row of buttons stays at the top while the page scrolls.
         . '<nav class="leiste" aria-label="' . e(t('site_buttons')) . '"><div class="leiste-links">'
-        // Dark only while the visitor is on the About page.
-        . '<a class="knopf' . ($about ? ' dunkel' : '') . '" href="' . $text('ueber') . '"' . ($about ? ' aria-current="page"' : '') . '>' . e(t('site_about')) . '</a>'
+        // First where to go, then how to see it. Dark is the place the visitor is in.
+        . $button("/$lang/", t('site_posters'), $section === 'posters', $path === "/$lang/")
+        . $button($text('ueber'), t('site_about'), $section === 'about', true)
         // A disclosure, so the menu opens without JavaScript.
-        . '<details class="anzeige"><summary class="knopf">' . e(t('site_view')) . '</summary><div class="anzeige-menue">' . $views . '</div></details>'
+        // The button shows the current view; About has nothing to switch.
+        . ($section === 'about' ? '' : '<details class="anzeige"><summary class="knopf" aria-label="' . e(t('site_view')) . '" title="' . e(t('site_view')) . '">'
+            . public_icon($view ?? 'grid') . '</summary><div class="anzeige-menue">' . $views . '</div></details>')
         . '<span class="knopf sprache">' . $languages . '</span>'
         . '</div></nav>'
         . '<main id="inhalt" tabindex="-1">' . $body . '</main></div>'
@@ -308,7 +316,7 @@ function page_public_stream(string $lang): never
     $card = $view === 'grid' && public_before() === null && $any;
     $o = '<h1 class="versteckt">' . e(t('site_stream')) . '</h1>' . ($any ? '' : '<p class="leer">' . e(t(public_before() === null ? 'site_empty' : 'site_no_older')) . '</p>')
         . $items . $more;
-    public_page($lang, 'geileplakate.berlin', $o, public_stream_path('/', $view, public_before()), view: $view, card: $card);
+    public_page($lang, 'geileplakate.berlin', $o, public_stream_path('/', $view, public_before()), view: $view, card: $card, section: 'posters');
 }
 
 /** Posters that share a tag, a Kiez or an Ortsteil, shown like the stream (spec: Lists by tag and place). */
@@ -343,7 +351,7 @@ function page_public_list(string $lang, string $kind, string $key): never
         . '<h1>' . e($name) . '</h1><p class="anzahl">' . e(t($count === 1 ? 'site_count_one' : 'site_count', ['n' => $count])) . '</p></div>'
         . ($any ? '' : '<p class="leer">' . e(t('site_no_older')) . '</p>') . $items . $more;
     public_page($lang, $name . ' · geileplakate.berlin', $o,
-        array_map(static fn(string $a): string => public_stream_path($a, $view, public_before()), $alternate), view: $view, base: $base);
+        array_map(static fn(string $a): string => public_stream_path($a, $view, public_before()), $alternate), view: $view, base: $base, section: 'posters');
 }
 
 /** Number below which an older page of the stream or of a list starts, or null for the first page. */
@@ -396,7 +404,7 @@ function page_public_text(string $lang, string $key): never
     $o = '<div class="text text-' . $key . '">' . ($key === 'ueber'
         ? '<div>' . $html . '</div>' . site_short_imprint($lang)
         : '<div class="text-kopf"><a class="schliessen" href="/' . $lang . '/">' . e(t('site_close')) . ' ×</a></div>' . $html) . '</div>';
-    public_page($lang, $title . ' · geileplakate.berlin', $o, ['de' => '/de/' . SITE_TEXT_PAGES[$key]['de'], 'en' => '/en/' . SITE_TEXT_PAGES[$key]['en']], about: $key === 'ueber');
+    public_page($lang, $title . ' · geileplakate.berlin', $o, ['de' => '/de/' . SITE_TEXT_PAGES[$key]['de'], 'en' => '/en/' . SITE_TEXT_PAGES[$key]['en']], section: $key === 'ueber' ? 'about' : null);
 }
 
 function page_public_entry(string $lang, int $number, ?int $motif): never
@@ -435,7 +443,7 @@ function page_public_entry(string $lang, int $number, ?int $motif): never
         . ($older !== null ? '<a rel="next" href="/' . $lang . '/' . $older . '">' . e(t('site_next')) . '</a>' : '') . '</nav></article>';
     $description = $facts['alt_text'] !== '' ? $facts['alt_text'] : implode(', ', array_filter([t('site_preview'), $client,
         $facts['place']['name'] ?? '', (string)$facts['date']]));
-    public_page($lang, $title . ' · geileplakate.berlin', $o, $path, preview: ['title' => $title, 'description' => $description,
+    public_page($lang, $title . ' · geileplakate.berlin', $o, $path, section: 'posters', preview: ['title' => $title, 'description' => $description,
         'path' => '/' . $lang . $path, 'image' => public_images((int)$poster['id'])['web_l'] ?? null, 'alt' => $alt]);
 }
 

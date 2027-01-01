@@ -37,7 +37,11 @@ A menu on every public page SHALL offer three views of the published posters: th
 - **THEN** they see the grid
 
 ### Requirement: Frame of every public page
-Every public page SHALL show the name at the top, a row of buttons with About, the view menu and both languages that stays at the top while the page scrolls, and the imprint and privacy links at the very end. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device, and nothing SHALL be stored in the browser.
+Every public page SHALL show the name at the top, a row of buttons with Posters, About, the view menu and both languages, in this order, that stays at the top while the page scrolls, and the imprint and privacy links at the very end. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device, and nothing SHALL be stored in the browser. Posters SHALL be dark on the stream, the lists and the poster pages, About on the About page. The view menu SHALL show the icon of the current view, and SHALL be left out on the About page.
+
+#### Scenario: Where the visitor is
+- **WHEN** a visitor opens the start page, then About
+- **THEN** Posters is dark on the start page and About is dark on the About page, which has no view menu
 
 #### Scenario: Without JavaScript
 - **WHEN** a visitor's browser runs no JavaScript
@@ -220,11 +224,11 @@ On arrival from outside the public pages, the first page of the grid SHALL open 
 - **THEN** no card is shown
 
 ### Requirement: Text pages as a window
-About, Beta, imprint and privacy SHALL each have their own address in both languages (`/de/ueber` and `/en/about`, `/de/beta` and `/en/beta`, `/de/impressum` and `/en/imprint`, `/de/datenschutz` and `/en/privacy`). With JavaScript, a link to Beta, imprint or privacy SHALL open its text as a window over the page, and closing the window SHALL leave the page where it was. About SHALL always open as a full page. The About button SHALL be dark only on the About page.
+About, Beta, imprint and privacy SHALL each have their own address in both languages (`/de/ueber` and `/en/about`, `/de/beta` and `/en/beta`, `/de/impressum` and `/en/imprint`, `/de/datenschutz` and `/en/privacy`). With JavaScript, a link to Beta, imprint or privacy SHALL open its text as a window over the page, and closing the window SHALL leave the page where it was. About SHALL always open as a full page. 
 
 #### Scenario: Open About
 - **WHEN** a visitor on the grid picks About
-- **THEN** the browser goes to the page `/de/ueber`, the About button is dark there, and no window opens
+- **THEN** the browser goes to the page `/de/ueber`, no window opens
 
 #### Scenario: Imprint from the About page
 - **WHEN** a visitor on `/de/ueber` picks Imprint at the end of the page

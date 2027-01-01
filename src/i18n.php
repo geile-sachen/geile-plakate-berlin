@@ -318,6 +318,7 @@ function t(string $key, array $vars = []): string
         'site_imprint' => ['Impressum', 'Imprint'],
         'site_privacy' => ['Datenschutz', 'Privacy'],
         'site_about' => ['Über', 'About'],
+        'site_posters' => ['Plakate', 'Posters'],
         'site_skip' => ['Zum Inhalt', 'Skip to content'],
         'site_buttons' => ['Seite', 'Site'],
         'site_view' => ['Anzeige', 'View'],
