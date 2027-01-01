@@ -13,7 +13,7 @@ final class PublicSiteTest extends WebTestCase
 {
     private static function site(string $state): void
     {
-        foreach (['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'] as $name) {
+        foreach (['operator', 'privacy_de', 'privacy_en'] as $name) {
             save_setting($name, 'Text');
         }
         save_setting('site_state', $state);
@@ -85,12 +85,11 @@ final class PublicSiteTest extends WebTestCase
     public function testImprintMissing(): void
     {
         $csrf = $this->signedInOwner();
-        save_setting('imprint_de', 'Impressum');
 
-        $answer = $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta', 'imprint_de' => 'Impressum']);
+        $answer = $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta', 'privacy_de' => 'c']);
 
         self::assertSame(422, $answer->status);
-        self::assertMatchesRegularExpression('~role="alert">[^<]*Impressum, Sonstiges, englisch~', $answer->body);
+        self::assertMatchesRegularExpression('~role="alert">[^<]*Betreiber, Datenschutz, englisch~', $answer->body);
         self::assertSame('hidden', setting('site_state', 'hidden'));
     }
 
@@ -98,7 +97,7 @@ final class PublicSiteTest extends WebTestCase
     public function testSwitch(): void
     {
         $csrf = $this->signedInOwner();
-        $texts = ['imprint_de' => 'a', 'imprint_en' => 'b', 'privacy_de' => 'c', 'privacy_en' => 'd'];
+        $texts = ['operator' => 'a', 'privacy_de' => 'c', 'privacy_en' => 'd'];
 
         $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta'] + $texts);
 
@@ -239,7 +238,7 @@ final class PublicSiteTest extends WebTestCase
     public function testTextPages(): void
     {
         self::site('beta');
-        save_setting('imprint_de', "Impressum\n\nMax Muster\nBeispielweg 1");
+        save_setting('operator', "Max Muster\nBeispielweg 1");
         self::published();
 
         foreach (['/de/ueber' => '/en/about', '/de/beta' => '/en/beta', '/de/impressum' => '/en/imprint', '/de/datenschutz' => '/en/privacy'] as $de => $en) {
@@ -254,18 +253,18 @@ final class PublicSiteTest extends WebTestCase
             }
         }
         $imprint = $this->get('/de/impressum')->body;
-        self::assertStringContainsString('<h1>Impressum</h1><p><strong>Max Muster</strong><br>Beispielweg 1</p>', $imprint);
+        self::assertStringContainsString('<h1>Impressum</h1><h2 class="rubrik">Betreiber</h2><p>Max Muster<br>Beispielweg 1</p>', $imprint);
         self::assertStringContainsString('<h2 class="rubrik">Schriften</h2>', $imprint);
         self::assertSame(404, $this->get('/de/about')->status);
         self::assertSame(301, $this->get('/de/ueber/')->status);
     }
 
-    #[TestDox('Short imprint: the About page shows operator, typefaces, data and code beside the text, and not the other imprint text')]
+    #[TestDox('Short imprint: the About page shows operator, typefaces, data and code beside the text, and no note or disclaimer in that column')]
     public function testShortImprint(): void
     {
         self::site('beta');
         save_setting('operator', "Max Muster\nBeispielweg 1");
-        save_setting('imprint_de', 'Nur im Impressum');
+        save_setting('note_de', 'Nur im Text');
 
         foreach (['/de/ueber' => ['Betreiber', 'Schriften'], '/en/about' => ['Operator', 'Typefaces']] as $path => $headings) {
             $page = $this->get($path)->body;
@@ -274,23 +273,13 @@ final class PublicSiteTest extends WebTestCase
                 self::assertStringContainsString('<h2 class="rubrik">' . $heading . '</h2>', $page);
             }
             self::assertStringContainsString('<p>Max Muster<br>Beispielweg 1</p>', $page);
-            self::assertStringNotContainsString('Nur im Impressum', $page);
+            self::assertStringNotContainsString('Nur im Text', substr($page, (int)strpos($page, '<aside')));
             self::assertStringNotContainsString('class="schliessen"', $page);
             self::assertStringContainsString('<a class="knopf dunkel" href="' . $path . '" aria-current="page">', $page);
         }
         $imprint = $this->get('/de/impressum')->body;
         self::assertStringNotContainsString('<aside', $imprint);
         self::assertStringContainsString('<a class="knopf" href="/de/ueber">', $imprint, 'About is only dark on its own page');
-    }
-
-    #[TestDox('Imprint missing: the operator alone counts as an imprint')]
-    public function testOperatorCountsAsImprint(): void
-    {
-        $csrf = $this->signedInOwner();
-
-        $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta', 'operator' => 'Max', 'privacy_de' => 'c', 'privacy_en' => 'd']);
-
-        self::assertSame('beta', setting('site_state'));
     }
 
     #[TestDox('Nothing published: the page says so')]

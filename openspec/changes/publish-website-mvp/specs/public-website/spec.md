@@ -239,7 +239,7 @@ The About page SHALL show the About text and beside it, below it on a phone, a s
 
 #### Scenario: Short imprint
 - **WHEN** the owner has entered the operator and a visitor opens `/de/ueber`
-- **THEN** the page shows operator, typefaces, data and code, and not the other imprint text
+- **THEN** the page shows operator, typefaces, data and code, and no note or disclaimer in that column
 
 ### Requirement: About text in parts
 The owner SHALL edit the About text in four fields for each language: About, note on corrections and removal, disclaimer, and greetings. The About page SHALL show them in this order. The imprint SHALL show the note and the disclaimer from the same fields. A field left empty SHALL show the approved text.
@@ -253,17 +253,17 @@ The owner SHALL edit the About text in four fields for each language: About, not
 - **THEN** the About page shows them last, and the imprint does not show them
 
 ### Requirement: Imprint and privacy page
-The site SHALL have an imprint and a privacy page in both languages, linked from every public page. The owner SHALL edit the texts in the private area. The owner's details SHALL NOT be stored in the public code.
+The site SHALL have an imprint and a privacy page in both languages, linked from every public page. The imprint SHALL consist of operator, note on corrections and removal, disclaimer and credits. The owner SHALL edit the texts in the private area. The owner's details SHALL NOT be stored in the public code.
 
 #### Scenario: Change the address
-- **WHEN** the owner changes the imprint text in the settings
+- **WHEN** the owner changes the operator in the settings
 - **THEN** the public imprint shows it without a new version of the app
 
 ### Requirement: Credit for the place data
 The imprint page SHALL name the source and licence of the Kiez data in both languages, independent of the owner's own text.
 
 #### Scenario: Owner changes the imprint
-- **WHEN** the owner replaces the whole imprint text
+- **WHEN** the owner replaces the operator, note and disclaimer
 - **THEN** the credit with source and licence link still stands on the imprint page
 
 ### Requirement: Launch switch
@@ -282,7 +282,7 @@ The public site SHALL have three states, set by the owner: hidden, beta and live
 - **THEN** the beta mark is gone, search engines may index the site, and all addresses stay the same
 
 #### Scenario: Imprint missing
-- **WHEN** the owner tries to switch to beta or live while a privacy text is empty, or while both the operator and the imprint text are empty
+- **WHEN** the owner tries to switch to beta or live while the operator or a privacy text is empty
 - **THEN** the app refuses and names what is missing
 
 #### Scenario: Hide again

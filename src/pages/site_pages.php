@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-const LEGAL_TEXTS = ['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'];
+const PRIVACY_TEXTS = ['privacy_de', 'privacy_en'];
 const LEGAL_TEXT_MAX = 15000;
 const ABOUT_TEXTS = ['about_de', 'about_en'];
 /** The further parts of the About page, each a field of its own. The imprint shows note and disclaimer too. */
@@ -58,7 +58,7 @@ function page_site_settings(): void
         foreach (ABOUT_PARTS as $part) {
             array_push($parts, $part . '_de', $part . '_en');
         }
-        foreach ([...ABOUT_TEXTS, ...$parts, 'operator', ...LEGAL_TEXTS] as $name) {
+        foreach ([...ABOUT_TEXTS, ...$parts, 'operator', ...PRIVACY_TEXTS] as $name) {
             if (is_string($_POST[$name] ?? null)) {
                 save_setting($name, mb_substr(trim(str_replace("\r\n", "\n", $_POST[$name])), 0, LEGAL_TEXT_MAX));
             }
@@ -68,10 +68,8 @@ function page_site_settings(): void
             save_setting('contact_email', filter_var($contact, FILTER_VALIDATE_EMAIL) ? $contact : '');
         }
         $wanted = in_array($_POST['site_state'] ?? null, SITE_STATES, true) ? $_POST['site_state'] : $state;
-        // Visitors may only see the site once imprint and privacy notice exist in both languages.
-        // The operator entry alone is an imprint; privacy is needed as text.
-        $missing = $wanted === 'hidden' ? [] : array_values(array_filter(LEGAL_TEXTS,
-            static fn($name) => setting($name) === '' && !(str_starts_with($name, 'imprint_') && setting('operator') !== '')));
+        // Visitors may only see the site once the operator (for the imprint) and both privacy notices are entered.
+        $missing = $wanted === 'hidden' ? [] : array_values(array_filter(['operator', ...PRIVACY_TEXTS], static fn($name) => setting($name) === ''));
         if ($missing) {
             $error = '<p class="error" role="alert">' . e(t('site_texts_missing', ['texts' => implode(', ', array_map(t(...), $missing))])) . '</p>';
             $state = $wanted;
@@ -100,8 +98,8 @@ function page_site_settings(): void
         }
     }
     $o .= '<h2>' . e(t('operator')) . '</h2><p class="meta">' . e(t('operator_hint')) . '</p>' . site_field('operator', 5, setting('operator'));
-    $o .= '<h2>' . e(t('legal_texts')) . '</h2><p class="meta">' . e(t('legal_texts_hint')) . '</p>';
-    foreach (LEGAL_TEXTS as $name) {
+    $o .= '<h2>' . e(t('privacy_texts')) . '</h2><p class="meta">' . e(t('privacy_texts_hint')) . '</p>';
+    foreach (PRIVACY_TEXTS as $name) {
         $o .= site_field($name, 10, setting($name));
     }
     page(t('website'), $o . '<button>' . e(t('save')) . '</button></form>', area: '/settings');

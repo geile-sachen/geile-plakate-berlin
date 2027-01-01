@@ -44,16 +44,16 @@ final class SiteSettingsTest extends WebTestCase
         self::assertMatchesRegularExpression('~value="layout" checked~', $this->get('/vocabulary')->body);
     }
 
-    #[TestDox('Imprint and privacy texts: stored in both languages and shown again')]
-    public function testLegalTexts(): void
+    #[TestDox('Privacy texts: stored in both languages and shown again')]
+    public function testPrivacyTexts(): void
     {
         $csrf = $this->signedInOwner();
-        $texts = ['imprint_de' => "Angaben <b>\r\nMusterweg 1", 'imprint_en' => 'Imprint', 'privacy_de' => 'Datenschutz', 'privacy_en' => ' Privacy '];
+        $texts = ['privacy_de' => "Angaben <b>\r\nMusterweg 1", 'privacy_en' => ' Privacy '];
 
         $this->post('/settings/site', ['csrf' => $csrf] + $texts);
 
-        self::assertSame("Angaben <b>\nMusterweg 1", setting('imprint_de'));
-        self::assertSame(['Imprint', 'Datenschutz', 'Privacy'], [setting('imprint_en'), setting('privacy_de'), setting('privacy_en')]);
+        self::assertSame("Angaben <b>\nMusterweg 1", setting('privacy_de'));
+        self::assertSame('Privacy', setting('privacy_en'));
         self::assertStringContainsString("Angaben &lt;b&gt;\nMusterweg 1</textarea>", $this->get('/settings/site')->body);
         self::assertStringContainsString('href="/settings/site"', $this->get('/settings')->body);
     }
@@ -97,9 +97,9 @@ final class SiteSettingsTest extends WebTestCase
     public function testVisitor(): void
     {
         self::assertSame('/login', $this->get('/settings/site')->header('Location'));
-        $this->post('/settings/site', ['imprint_de' => 'x']);
+        $this->post('/settings/site', ['operator' => 'x']);
         $this->post('/vocabulary/visible', ['shown[0]' => 'imagery']);
-        self::assertSame('', setting('imprint_de'));
+        self::assertSame('', setting('operator'));
         self::assertTrue(self::isPublic('imagery'));
     }
 
