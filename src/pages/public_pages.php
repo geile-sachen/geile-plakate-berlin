@@ -114,11 +114,11 @@ function send_public_image(array $file, bool $owner): never
 /** Stream views and how many entries one page of each shows (spec: Three ways to view the stream). */
 const PUBLIC_VIEWS = ['grid' => 24, 'feed' => 10, 'list' => 100];
 
-/** Material Symbols (Apache 2.0), drawn on a 960 grid: grid_view, view_agenda, view_headline, filter_none. */
+/** Material Symbols (Apache 2.0), drawn on a 960 grid: grid_view, view_agenda, list, filter_none. */
 const PUBLIC_ICONS = [
     'grid' => 'M120-510v-330h330v330H120Zm0 390v-330h330v330H120Zm390-390v-330h330v330H510Zm0 390v-330h330v330H510ZM180-570h210v-210H180v210Zm390 0h210v-210H570v210Zm0 390h210v-210H570v210Zm-390 0h210v-210H180v210Zm390-390Zm0 180Zm-180 0Zm0-180Z',
     'feed' => 'M180-510q-24 0-42-18t-18-42v-210q0-24 18-42t42-18h600q24 0 42 18t18 42v210q0 24-18 42t-42 18H180Zm0-60h600v-210H180v210Zm0 450q-24 0-42-18t-18-42v-210q0-24 18-42t42-18h600q24 0 42 18t18 42v210q0 24-18 42t-42 18H180Zm0-60h600v-210H180v210Zm0-600v210-210Zm0 390v210-210Z',
-    'list' => 'M160-372v-60h640v60H160Zm0 160v-60h640v60H160Zm0-316v-60h640v60H160Zm0-160v-60h640v60H160Z',
+    'list' => 'M290-620v-60h550v60H290Zm0 170v-60h550v60H290Zm0 170v-60h550v60H290ZM150-620q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Zm0 170q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Zm0 170q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Z',
     'series' => 'M260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Z',
 ];
 
@@ -197,6 +197,10 @@ function public_page(string $lang, string $title, string $body, string|array $al
         $modes .= '<button type="button" data-modus="' . $mode . '" aria-pressed="false">' . e(t('site_mode_' . $mode)) . '</button>';
     }
     $modes .= '</div>';
+    // The connected account's profile; nothing to lead to before there is one.
+    $pixelfed = channel_connected('pixelfed') && setting('pixelfed_account') !== ''
+        ? '<a class="knopf" href="' . e(rtrim(setting('pixelfed_server'), '/') . '/' . rawurlencode(setting('pixelfed_account'))) . '" rel="me noopener" target="_blank">Pixelfed</a>'
+        : '';
     echo '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         // Within the site only, so the title card can tell a visitor who comes back to the start from one arriving from outside.
@@ -227,8 +231,8 @@ function public_page(string $lang, string $title, string $body, string|array $al
             . ($view === 'auto' ? '<span class="nur-breit">' . public_icon('grid') . '</span><span class="nur-schmal">' . public_icon('feed') . '</span>' : public_icon($view ?? 'grid'))
             . '</summary><div class="anzeige-menue">' . $views . $modes . '</div></details>')
         . '</div></nav>'
-        . '<main id="inhalt" tabindex="-1">' . $body . '</main></div>'
-        . '<footer class="fuss"><span class="fuss-gruppe"><a class="knopf" href="' . $text('impressum') . '">' . e(t('site_imprint')) . '</a>'
+        . '<main id="inhalt" tabindex="-1"' . ($view === null ? '' : ' class="uebersicht"') . '>' . $body . '</main></div>'
+        . '<footer class="fuss">' . $pixelfed . '<span class="fuss-gruppe"><a class="knopf" href="' . $text('impressum') . '">' . e(t('site_imprint')) . '</a>'
         . '<a class="knopf" href="' . $text('datenschutz') . '">' . e(t('site_privacy')) . '</a></span></footer>'
         . '<script src="' . e(asset('site.js')) . '" defer></script>'
         . '</body></html>';
@@ -283,7 +287,7 @@ function public_title(array $facts): string
 function public_place(array $facts): string
 {
     $place = $facts['place'];
-    return $place === null ? '' : $place['name'] . ($place['ortsteil'] !== '' && $place['ortsteil'] !== $place['name'] ? ' (' . $place['ortsteil'] . ')' : '');
+    return $place === null ? '' : $place['name'] . ($place['ortsteil'] !== '' && $place['ortsteil'] !== $place['name'] ? ', ' . $place['ortsteil'] : '');
 }
 
 /** Kiez and Ortsteil, each linked to its list. A Kiez named like its Ortsteil links the wider one. */
@@ -298,7 +302,7 @@ function public_place_links(string $lang, array $facts): string
         return $kiez;
     }
     $district = '<a href="/' . $lang . '/' . ($lang === 'de' ? 'stadtteil' : 'district') . '/' . e(address_slug($place['ortsteil'])) . '">' . e($place['ortsteil']) . '</a>';
-    return $place['ortsteil'] === $place['name'] ? $district : "$kiez ($district)";
+    return $place['ortsteil'] === $place['name'] ? $district : "$kiez, $district";
 }
 
 /** Names of designers or clients, joined. */
@@ -307,11 +311,10 @@ function public_names(array $credits): string
     return implode(', ', array_map(static fn($c) => $c['name'], $credits));
 }
 
-/** The line above a poster: title / client. */
+/** The line with a poster: title / Kiez, or the title alone while the Kiez is not known. */
 function public_line(array $facts): string
 {
-    $client = public_names($facts['clients']);
-    return e(public_title($facts)) . ' <span class="auftrag">/ ' . e($client !== '' ? $client : t('site_client_unknown')) . '</span>';
+    return e(public_title($facts)) . ($facts['place'] === null ? '' : ' <span class="ort">/ ' . e($facts['place']['name']) . '</span>');
 }
 
 /** Icon on the image of a series, with its number of motifs for screen readers. */
@@ -397,11 +400,11 @@ function public_entries(string $lang, string $view, string $base, ?array $filter
         if ($view === 'list') {
             $image = public_images((int)$p['id'])['web_s'] ?? null;
             $items .= '<a href="' . $href . '"' . ($image !== null ? ' data-bild="/media/' . e($image['storage_key']) . '"' : '') . '>'
-                . '<span class="nr">' . public_number((int)$p['public_no']) . ' –</span><span class="name">' . e(public_title($facts)) . '</span></a>';
+                . '<span class="nr">' . public_number((int)$p['public_no']) . '</span> <span class="werk">' . e(public_title($facts)) . '</span></a>';
             continue;
         }
-        $items .= '<a href="' . $href . '"><p class="zeile">' . public_line($facts) . '</p>'
-            . '<span class="bild-rahmen">' . public_image((int)$p['id'], $facts['alt_text'], $i < 3, $sizes) . public_series_icon((int)$p['motifs']) . '</span></a>';
+        $items .= '<a href="' . $href . '"><span class="bild-rahmen">' . public_image((int)$p['id'], $facts['alt_text'], $i < 3, $sizes) . public_series_icon((int)$p['motifs']) . '</span>'
+            . '<p class="zeile">' . public_line($facts) . '</p></a>';
     }
     $more = '';
     if ($older) {
@@ -415,7 +418,7 @@ function public_entries(string $lang, string $view, string $base, ?array $filter
 function page_public_text(string $lang, string $key): never
 {
     $html = site_text($key, $lang);
-    $title = trim(strip_tags((string)(preg_match('~<h1>(.*?)</h1>~s', $html, $m) ? $m[1] : $key)));
+    $title = trim(strip_tags((string)(preg_match('~<h1[^>]*>(.*?)</h1>~s', $html, $m) ? $m[1] : $key)));
     // About is a page of its own with the short imprint beside it; the other texts can be closed.
     $o = '<div class="text text-' . $key . '">' . ($key === 'ueber'
         ? '<div>' . $html . '</div>' . site_short_imprint($lang)
@@ -445,12 +448,12 @@ function page_public_entry(string $lang, int $number, ?int $motif): never
         . '<div class="dia-buehne">' . public_image((int)$poster['id'], $alt, true) . '</div>' . $slides;
     $client = public_names($facts['clients']);
     $o .= '<dl class="fakten"><dt>' . e(t('site_poster')) . '</dt><dd>' . public_number($number) . ' – ' . e($title) . '</dd>'
-        . '<dt>' . e(t('site_client')) . '</dt><dd>' . e($client !== '' ? $client : t('site_client_unknown')) . '</dd>'
-        . '<dt>' . e(t('site_design')) . '</dt><dd>' . ($facts['designers'] ? e(public_names($facts['designers'])) : e(t('site_design_unknown')) . tip_link($lang, $path, $label)) . '</dd>';
+        . '<dt>' . e(t('site_client')) . '</dt><dd>' . e($client !== '' ? $client : t('site_unknown')) . '</dd>'
+        . '<dt>' . e(t('site_design')) . '</dt><dd>' . ($facts['designers'] ? e(public_names($facts['designers'])) : e(t('site_unknown')) . tip_link($lang, $path, $label)) . '</dd>';
     $rows = ['site_place' => public_place_links($lang, $facts), 'site_date' => e((string)$facts['date']),
-        'tags' => implode(', ', array_map(static fn($t) => '<a href="/' . $lang . '/tag/' . e($t['key']) . '">' . e($t['name']) . '</a>', $facts['tags']))];
+        'tags' => implode('', array_map(static fn($t) => '<a href="/' . $lang . '/tag/' . e($t['key']) . '" class="marke">' . e($t['name']) . '</a>', $facts['tags']))];
     foreach (array_filter($rows, static fn($v) => $v !== '') as $key => $value) {
-        $o .= '<dt>' . e(t($key)) . '</dt><dd>' . $value . '</dd>';
+        $o .= '<dt>' . e(t($key)) . '</dt><dd' . ($key === 'tags' ? ' class="marken"' : '') . '>' . $value . '</dd>';
     }
     $o .= '</dl>' . ($facts['note'] !== '' ? '<p class="notiz">' . e($facts['note']) . '</p>' : '');
     // In stream order: back to the newer entry, on to the older one.
@@ -493,5 +496,5 @@ function tip_link(string $lang, string $path, string $label): string
     $address = public_address('/' . $lang . $path);
     $mail = 'mailto:' . $contact . '?subject=' . rawurlencode(t('tip_subject', ['poster' => $label]))
         . '&body=' . rawurlencode(t('tip_body', ['poster' => $label, 'address' => $address]));
-    return ' <a class="tip" href="' . e($mail) . '">' . e(t('site_design_tip')) . '</a>';
+    return ' <a class="knopf tip" href="' . e($mail) . '">' . e(t('site_design_tip')) . '</a>';
 }

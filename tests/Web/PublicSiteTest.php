@@ -196,12 +196,12 @@ final class PublicSiteTest extends WebTestCase
 
         $first = $this->get('/de/?view=feed')->body;
         self::assertStringContainsString('Plakat 11', $first);
-        self::assertStringNotContainsString('Plakat 1 <', $first);
+        self::assertStringNotContainsString('Plakat 1</p>', $first);
         self::assertStringContainsString('href="/de/?view=feed&amp;before=2"', $first);
         self::assertStringContainsString('<footer', $first);
 
         $older = $this->get('/de/?view=feed&before=2')->body;
-        self::assertStringContainsString('Plakat 1 <', $older);
+        self::assertStringContainsString('Plakat 1</p>', $older);
         self::assertStringNotContainsString('class="mehr"', $older);
         // The grid shows more posters on one page.
         self::assertStringNotContainsString('before=', $this->get('/de/')->body);
@@ -221,14 +221,14 @@ final class PublicSiteTest extends WebTestCase
         self::assertStringContainsString('<a href="/de/?view=grid" class="an-breit">', $grid);
         self::assertStringContainsString('<a href="/de/?view=feed" class="an-schmal">', $grid);
         self::assertStringContainsString('<a href="/de/?view=list">', $grid);
-        // Each entry: title / client above the image; a series carries an icon that says how many motifs it has.
-        self::assertStringContainsString('<p class="zeile">Einzeln <span class="auftrag">/ Auftraggeber unbekannt</span></p>', $grid);
+        // Each entry: title (and Kiez, when known) below the image; a series carries an icon that says how many motifs it has.
+        self::assertStringContainsString('</span><p class="zeile">Einzeln</p></a>', $grid);
         self::assertSame(1, substr_count($grid, 'class="serie-icon"'));
         self::assertStringContainsString('aria-label="Serie, 2 Motive"', $grid);
 
         self::assertStringContainsString('<div class="feed">', $this->get('/de/?view=feed')->body);
         $list = $this->get('/en/?view=list')->body;
-        self::assertMatchesRegularExpression('~<div class="liste"><a href="/en/(\d+)" data-bild="/media/[^"]+"><span class="nr">00\1 –</span><span class="name">Serie</span></a>~', $list);
+        self::assertMatchesRegularExpression('~<div class="liste"><a href="/en/(\d+)" data-bild="/media/[^"]+"><span class="nr">00\1</span> <span class="werk">Serie</span></a>~', $list);
         self::assertStringContainsString('<a href="/en/?view=list" aria-current="page">', $list);
         // An unknown view shows the grid.
         self::assertStringContainsString('<div class="grid auto">', $this->get('/de/?view=quatsch')->body);
@@ -317,6 +317,54 @@ final class PublicSiteTest extends WebTestCase
         self::assertStringContainsString(e((string)db()->query("SELECT name_en FROM tags WHERE tag_key = 'occasion.music'")->fetchColumn()), $en);
     }
 
+    #[TestDox('Kiez known: "title / Kiez" below the image and as the heading, "Kiez, Ortsteil" in the facts, tags as pills')]
+    public function testKiezAndTags(): void
+    {
+        self::site('beta');
+        $place = db()->query("SELECT id, code, name, ortsteil FROM places WHERE ortsteil <> '' AND ortsteil <> name ORDER BY id LIMIT 1")->fetch();
+        $poster = self::published(['title' => 'Nachtflohmarkt', 'place_id' => $place['id']]);
+        save_poster_clients($poster, ['Verein Beispiel']);
+        self::givenTag($poster, 'occasion.music', confirmed: true);
+        $line = 'Nachtflohmarkt <span class="ort">/ ' . e($place['name']) . '</span>';
+
+        foreach (['/de/', '/de/?view=feed'] as $view) {
+            self::assertStringContainsString('</span><p class="zeile">' . $line . '</p></a>', $this->get($view)->body, $view);
+        }
+        $page = $this->get('/de/1')->body;
+        self::assertStringContainsString('<h1 class="zeile">' . $line . '</h1>', $page);
+        self::assertStringContainsString('>' . e($place['name']) . '</a>, <a href="/de/stadtteil/', $page);
+        self::assertMatchesRegularExpression('~<dd class="marken"><a href="/de/tag/occasion\.music" class="marke">[^<]+</a></dd>~', $page);
+    }
+
+    #[TestDox('Large space under the buttons only where posters are listed: stream and lists, not the poster page or the texts')]
+    public function testSpaceUnderTheButtons(): void
+    {
+        self::site('beta');
+        self::givenTag(self::published(), 'occasion.music', confirmed: true);
+
+        foreach (['/de/', '/de/?view=list', '/de/tag/occasion.music'] as $path) {
+            self::assertStringContainsString('<main id="inhalt" tabindex="-1" class="uebersicht">', $this->get($path)->body, $path);
+        }
+        foreach (['/de/1', '/de/ueber', '/de/impressum', '/de/99'] as $path) {
+            self::assertStringContainsString('<main id="inhalt" tabindex="-1">', $this->get($path)->body, $path);
+        }
+    }
+
+    #[TestDox('Pixelfed button: in the footer once an account is connected, leading to its profile')]
+    public function testPixelfedButton(): void
+    {
+        self::site('beta');
+        self::assertStringNotContainsString('>Pixelfed</a>', $this->get('/de/')->body);
+
+        save_setting('pixelfed_server', 'https://pixelfed.example');
+        save_setting('pixelfed_token', 'secret-token');
+        save_setting('pixelfed_account', 'plakate');
+        $page = $this->get('/de/')->body;
+
+        self::assertStringContainsString('<footer class="fuss"><a class="knopf" href="https://pixelfed.example/plakate" rel="me noopener" target="_blank">Pixelfed</a><span class="fuss-gruppe">', $page);
+        self::assertStringNotContainsString('secret-token', $page);
+    }
+
     #[TestDox('Facts missing: unknown place, photo date and tags are left out')]
     public function testFactsMissing(): void
     {
@@ -358,8 +406,8 @@ final class PublicSiteTest extends WebTestCase
 
         $page = $this->get('/de/1')->body;
 
-        self::assertStringContainsString('<dt>Gestaltung</dt><dd>unbekannt.', $page);
-        self::assertSame(1, preg_match('~class="tip" href="(mailto:[^"]+)"~', $page, $link));
+        self::assertStringContainsString('<dt>Gestaltung</dt><dd>Unbekannt <a ', $page);
+        self::assertSame(1, preg_match('~class="knopf tip" href="(mailto:[^"]+)"~', $page, $link));
         $mail = html_entity_decode($link[1]);
         self::assertStringStartsWith('mailto:tipps@example.org?', $mail);
         self::assertStringContainsString('Nr. 1', rawurldecode($mail));
@@ -377,7 +425,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertStringContainsString('Studio Beispiel', $page);
-        self::assertStringNotContainsString('class="tip"', $page);
+        self::assertStringNotContainsString('knopf tip', $page);
     }
 
     #[TestDox('Series with one unknown designer: the link appears for that motif and names its number')]
@@ -391,7 +439,7 @@ final class PublicSiteTest extends WebTestCase
         db()->prepare('DELETE FROM poster_designers WHERE poster_id = ?')->execute([$b]);
         publish_poster($a);
 
-        self::assertStringNotContainsString('class="tip"', $this->get('/de/1/1')->body);
+        self::assertStringNotContainsString('knopf tip', $this->get('/de/1/1')->body);
         $second = rawurldecode(html_entity_decode($this->get('/de/1/2')->body));
         self::assertStringContainsString('Nr. 1/2', $second);
         self::assertStringContainsString(self::baseUrl() . '/de/1/2', $second);
@@ -405,8 +453,8 @@ final class PublicSiteTest extends WebTestCase
 
         $page = $this->get('/de/1')->body;
 
-        self::assertStringContainsString('<dt>Gestaltung</dt><dd>unbekannt.', $page);
-        self::assertStringNotContainsString('class="tip"', $page);
+        self::assertStringContainsString('<dt>Gestaltung</dt><dd>Unbekannt</dd>', $page);
+        self::assertStringNotContainsString('knopf tip', $page);
     }
 
     #[TestDox('Moved address: an old number leads to the new one')]
@@ -460,7 +508,7 @@ final class PublicSiteTest extends WebTestCase
         self::assertStringNotContainsString('class="knopf dunkel" href', $imprint);
     }
 
-    #[TestDox('Poster page: back to the overview, title / client, the facts and links to the newer and older entry')]
+    #[TestDox('Poster page: back to the overview, title / Kiez, the facts and links to the newer and older entry')]
     public function testPosterPageLayout(): void
     {
         self::site('beta');
@@ -471,9 +519,9 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/2')->body;
 
         self::assertStringContainsString('<a class="zurueck" href="/de/">← Übersicht</a>', $page);
-        self::assertStringContainsString('<h1 class="zeile">Nachtflohmarkt <span class="auftrag">/ Auftraggeber unbekannt</span></h1>', $page);
+        self::assertStringContainsString('<h1 class="zeile">Nachtflohmarkt</h1>', $page);
         self::assertStringContainsString('<dt>Plakat</dt><dd>002 – Nachtflohmarkt</dd>', $page);
-        self::assertStringContainsString('<dt>Auftraggeber</dt><dd>Auftraggeber unbekannt</dd>', $page);
+        self::assertStringContainsString('<dt>Auftraggeber</dt><dd>Unbekannt</dd>', $page);
         self::assertStringContainsString('<a rel="prev" href="/de/3">← Zurück</a><a rel="next" href="/de/1">Nächstes →</a>', $page);
         self::assertStringNotContainsString('class="diashow"', $page);
     }

@@ -26,7 +26,7 @@ final class SiteTextsTest extends WebTestCase
         save_setting('site_state', $state);
     }
 
-    #[TestDox('About text from the settings: first paragraph is the heading, [text](address) becomes a link, web and email addresses too')]
+    #[TestDox('About text from the settings: plain paragraphs under a hidden page name, [text](address) becomes a link, web and email addresses too')]
     public function testAboutFromTheSettings(): void
     {
         self::site('beta');
@@ -34,10 +34,10 @@ final class SiteTextsTest extends WebTestCase
 
         $about = ['de' => site_text('ueber', 'de'), 'en' => site_text('ueber', 'en')];
 
-        self::assertStringStartsWith('<h1>Über &lt;uns&gt;</h1><p>Text mit <a target="_blank" rel="noopener" href="https://example.org/a?b=1&amp;c=2">Link</a>.<br>'
+        self::assertStringStartsWith('<h1 class="versteckt">Über</h1><p>Über &lt;uns&gt;</p><p>Text mit <a target="_blank" rel="noopener" href="https://example.org/a?b=1&amp;c=2">Link</a>.<br>'
             . 'Schreib an <a href="mailto:a@example.org">a@example.org</a>.</p><p>[böse](javascript:alert(1))</p>'
             . '<p>Angeregt von <a target="_blank" rel="noopener" href="https://example.org/x/">https://example.org/x/</a>.</p>', $about['de']);
-        self::assertStringStartsWith('<h1>About geileplakate.berlin', $about['en'], 'an empty field uses the approved text');
+        self::assertStringStartsWith('<h1 class="versteckt">About</h1><p>About geileplakate.berlin', $about['en'], 'an empty field uses the approved text');
     }
 
     #[TestDox('Approved texts: About and Beta as approved, with the contact address; a short first line without a full stop becomes a subheading; the imprint ends with typefaces, place data and code; links to other sites open in a new tab')]
@@ -53,7 +53,7 @@ final class SiteTextsTest extends WebTestCase
             $texts[$key] = ['de' => site_text($key, 'de'), 'en' => site_text($key, 'en')];
         }
 
-        self::assertStringStartsWith('<h1>Über geileplakate.berlin – Plakate, die positiv auffallen.</h1>', $texts['ueber']['de']);
+        self::assertStringStartsWith('<h1 class="versteckt">Über</h1><p>Über geileplakate.berlin – Plakate, die positiv auffallen.</p>', $texts['ueber']['de']);
         self::assertStringContainsString('Gestalter*innen', $texts['ueber']['de']);
         self::assertStringContainsString('<a href="mailto:hinweis@example.org">hinweis@example.org</a>', $texts['ueber']['de']);
         self::assertStringContainsString('<a href="mailto:hinweis@example.org">hinweis@example.org</a>', $texts['beta']['en']);
@@ -66,6 +66,10 @@ final class SiteTextsTest extends WebTestCase
             self::assertStringContainsString("<h2 class=\"rubrik\">$heading</h2><p>", $texts['impressum']['de']);
         }
         self::assertStringContainsString('<h2 class="rubrik">Typefaces</h2>', $texts['impressum']['en']);
+        foreach (['ueber' => site_short_imprint('de'), 'impressum' => $texts['impressum']['de']] as $page => $html) {
+            self::assertMatchesRegularExpression('~<h2 class="rubrik">Schriften</h2><p>.*?</p><h2 class="rubrik">Icons</h2><p>Material Symbols von Google, Lizenz Apache 2\.0\.</p><h2 class="rubrik">Daten</h2>~s', $html, $page);
+        }
+        self::assertStringContainsString('<h2 class="rubrik">Icons</h2><p>Material Symbols by Google, licensed Apache 2.0.</p>', $texts['impressum']['en']);
         self::assertStringContainsString('GeilePlakate Sans', $texts['impressum']['de']);
         self::assertStringContainsString('CC BY 3.0 DE', $texts['impressum']['en']);
         self::assertStringContainsString('<a target="_blank" rel="noopener" href="https://github.com/geile-sachen/geile-plakate-berlin">', $texts['impressum']['en']);
@@ -83,7 +87,7 @@ final class SiteTextsTest extends WebTestCase
         save_setting('greetings_de', 'Grüße.');
 
         $note = '<p>Hinweis an <a href="mailto:a@example.org">a@example.org</a>.</p><p>Privat.</p>';
-        self::assertSame("<h1>Anfang</h1><p>Text</p>$note<p>Grüße.</p>", site_text('ueber', 'de'));
+        self::assertSame("<h1 class=\"versteckt\">Über</h1><p>Anfang</p><p>Text</p>$note<p>Grüße.</p>", site_text('ueber', 'de'));
         self::assertStringContainsString($note, site_text('impressum', 'de'));
         self::assertStringNotContainsString('Grüße.', site_text('impressum', 'de'));
         foreach (['Designers are credited where known.', 'private project', 'Shout-out to'] as $approved) {
@@ -101,5 +105,26 @@ final class SiteTextsTest extends WebTestCase
 
         self::assertStringStartsWith('<h1>Impressum</h1><h2 class="rubrik">Betreiber</h2><p>Max &lt;Muster&gt;<br>Straße 1<br>'
             . '<a href="mailto:m@example.org">m@example.org</a></p><p>Hinweis</p><p>Privat</p><h2 class="rubrik">Schriften</h2>', site_text('impressum', 'de'));
+    }
+
+    #[TestDox('Email address as a variable: {email} in any text shows the contact address; saving the settings puts {email} where the address was written out')]
+    public function testEmailVariable(): void
+    {
+        save_setting('contact_email', 'alt@example.org');
+        $csrf = $this->signedInOwner();
+        $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta', 'contact_email' => 'neu@example.org',
+            'operator' => "Max\nalt@example.org", 'privacy_de' => 'Schreib an alt@example.org.', 'privacy_en' => 'Write to {email}.',
+            'note_de' => 'An neu@example.org, nicht an xalt@example.org.']);
+
+        self::assertSame("Max\n{email}", setting('operator'));
+        self::assertSame('Schreib an {email}.', setting('privacy_de'));
+        self::assertSame('An {email}, nicht an xalt@example.org.', setting('note_de'));
+        $link = '<a href="mailto:neu@example.org">neu@example.org</a>';
+        foreach (['impressum' => 'de', 'datenschutz' => 'en', 'ueber' => 'en'] as $key => $lang) {
+            $html = site_text($key, $lang);
+            self::assertStringContainsString($link, $html, $key);
+            self::assertStringNotContainsString('{email}', $html, $key);
+        }
+        self::assertStringContainsString('{email}', $this->get('/settings/site')->body);
     }
 }

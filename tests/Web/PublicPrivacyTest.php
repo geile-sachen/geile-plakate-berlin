@@ -232,7 +232,7 @@ final class PublicPrivacyTest extends WebTestCase
 
         $page = $this->get('/de/1/2', ['Host: fremd.example', 'Sec-Fetch-Site: none']);
 
-        self::assertSame(1, preg_match('~class="tip" href="(mailto:[^"]+)"~', $page->body, $link));
+        self::assertSame(1, preg_match('~class="knopf tip" href="(mailto:[^"]+)"~', $page->body, $link));
         $mail = rawurldecode(html_entity_decode($link[1]));
         self::assertStringContainsString(self::baseUrl() . '/de/1/2', $mail);
         self::assertStringNotContainsString('fremd.example', $mail);

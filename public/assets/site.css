@@ -133,7 +133,7 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
   box-shadow: 0 0 0 1px var(--teiler); }
 .anzeige-menue > a { display: flex; align-items: center; gap: var(--a-3); padding: var(--a-2) var(--a-3); border-radius: var(--r-1); text-align: left; }
 .anzeige-menue svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
-.anzeige-menue > a[aria-current] span { text-decoration: underline; text-underline-offset: var(--unterstrich); }
+.anzeige-menue > a[aria-current] span { font-weight: 700; }
 @media (hover: hover) { .anzeige-menue > a:hover { background: var(--toenung); } }
 .schriftwahl { display: none !important; }
 
@@ -143,7 +143,7 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
 .text a, .fakten a { text-decoration: underline; text-underline-offset: var(--unterstrich); }
 
 /* Nebentext */
-.fakten dt, .serie-hinweis, .zeile .auftrag { color: var(--neben); }
+.fakten dt, .serie-hinweis, .zeile .ort { color: var(--neben); }
 
 /* Fenster (Über, Beta, Impressum, Datenschutz) --------------------------- */
 .modal-huelle { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: var(--a-4); background: var(--abdunkeln); }
@@ -161,8 +161,10 @@ body.modal-offen { overflow: hidden; }
 
 /* Textseiten */
 .text { max-width: 34em; overflow-wrap: anywhere; }
-.text h1 { font-size: inherit; font-weight: inherit; margin: 0 0 1.2em; }
-.text-impressum h1, .text-datenschutz h1 { font-weight: 700; }
+/* Headlines and subheadings: capitals in the regular weight */
+.text h1 { font-size: inherit; font-weight: inherit; text-transform: uppercase; margin: 0 0 1.2em; }
+.text h1.versteckt { margin: 0; }
+.text p > strong:first-child { font-weight: inherit; text-transform: uppercase; }
 .text p { margin: 0 0 1.2em; }
 .text-ueber, .text-impressum, .text-datenschutz, .text-beta { max-width: 30em; font-size: var(--s-3); line-height: var(--zeile-lese); }
 .text h2.rubrik { font-size: inherit; font-weight: inherit; text-transform: uppercase; margin: 0; }
@@ -178,15 +180,15 @@ body.modal-offen { overflow: hidden; }
 
 /* Liste */
 .liste { font-family: var(--display); font-size: var(--s-liste); line-height: var(--zeile-liste); letter-spacing: .02em; }
-.liste a { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .25em; }
+.liste a { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .6em; align-items: baseline; }
 /* Series: icon in the top right corner of the image */
 .bild-rahmen { position: relative; display: block; max-width: 100%; }
 .serie-icon { position: absolute; top: var(--a-2); right: var(--a-2); width: 28px; height: 28px; color: #fff;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); pointer-events: none; }
 .serie-icon svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .liste .nr { font-variant-numeric: tabular-nums; }
-/* Long titles wrap; .name is also the site's name at the top, which never does. */
-.liste .name { white-space: normal; overflow-wrap: anywhere; }
+/* The title stands as large as the name at the top, the small number on its baseline. */
+.liste .werk { font-size: var(--name); line-height: var(--zeile-name); letter-spacing: 0; text-transform: lowercase; overflow-wrap: anywhere; }
 .vorschau { position: fixed; z-index: 50; width: 220px; pointer-events: none; transform: translate(var(--a-5), -50%); }
 
 /* Bilder: Platz halten, weich einblenden */
@@ -259,22 +261,25 @@ img.lade.da { opacity: 1; }
 .modus[hidden] { display: none; }
 .modus svg { margin-right: var(--a-1); }
 .modus button { font: inherit; color: var(--neben); background: none; border: 0; cursor: pointer; white-space: nowrap; padding: var(--a-2); border-radius: var(--r-1); }
-.modus button[aria-pressed="true"] { color: var(--text); text-decoration: underline; text-underline-offset: var(--unterstrich); }
+.modus button[aria-pressed="true"] { color: var(--text); font-weight: 700; }
 @media (hover: hover) { .modus button:hover { color: var(--text); } }
 
-/* Inhalt: 20 % der Fensterhöhe Luft unter der Knopfzeile */
-#inhalt { padding-top: 20vh; }
+/* Inhalt: 20 % der Fensterhöhe Luft unter der Knopfzeile, nur wo Plakate aufgelistet sind */
+#inhalt { padding-top: var(--a-4); }
+#inhalt.uebersicht { padding-top: 20vh; }
 .zeile { margin: 0 0 var(--a-2); padding-left: 2px; overflow-wrap: anywhere; }
+/* in grid and feed the line stands below the image */
+.grid .zeile, .feed .zeile { margin: var(--a-2) 0 0; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a-6) var(--luecke); }
-.grid > a { display: flex; flex-direction: column; justify-content: flex-end; }
+.grid > a { display: flex; flex-direction: column; justify-content: flex-start; }
 .grid img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
 @media (max-width: 700px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-5) var(--luecke); } .zeile { font-size: var(--s-1); }
   /* no view chosen: on a phone the posters stand one below the other, uncropped, like the feed */
   .grid.auto { grid-template-columns: minmax(0, 1fr); gap: var(--a-6); justify-items: start; }
   .grid.auto > a { max-width: 100%; }
   .grid.auto img { width: auto; max-width: 100%; max-height: calc(100svh - 140px); aspect-ratio: auto; object-fit: fill; }
-  .anzeige-menue > a.an-schmal span { text-decoration: underline; text-underline-offset: var(--unterstrich); } }
-@media (min-width: 701px) { .anzeige-menue > a.an-breit span { text-decoration: underline; text-underline-offset: var(--unterstrich); } }
+  .anzeige-menue > a.an-schmal span { font-weight: 700; } }
+@media (min-width: 701px) { .anzeige-menue > a.an-breit span { font-weight: 700; } }
 .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a-6); justify-items: start; }
 .feed > a { max-width: 100%; }
 .feed img { width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 140px); }
@@ -284,15 +289,23 @@ img.lade.da { opacity: 1; }
 .plakat { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
 .plakat img { width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 160px); }
 .zurueck { display: inline-block; margin-bottom: var(--a-3); }
-.fakten { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--a-1) var(--a-5); margin: var(--a-4) 0 0; }
+.fakten { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--a-2) var(--a-5); margin: var(--a-4) 0 0; align-items: baseline; }
 .fakten dd { margin: 0; overflow-wrap: anywhere; }
+/* Tags: pills like the buttons, outlined instead of filled */
+.marken { display: flex; flex-wrap: wrap; gap: var(--a-2); }
+.fakten a.marke { display: inline-flex; align-items: center; min-height: var(--knopf-h); padding: .26em var(--knopf-x) 0;
+  font-size: var(--knopf-s); line-height: 1; border: 1px solid var(--text); border-radius: var(--r-2); text-decoration: none; }
+@media (hover: hover) { .fakten a.marke:hover { background: var(--toenung); } }
+/* the button that asks for an unknown designer; its question may take two lines on a phone */
+.fakten a.tip { text-decoration: none; white-space: normal; padding-bottom: .2em; line-height: var(--zeile); margin-left: var(--a-2); }
+@media (max-width: 700px) { .fakten a.tip { display: flex; width: fit-content; margin: var(--a-1) 0 0; } }
 .weiter { margin-top: var(--a-5); display: flex; gap: var(--a-5); }
 .schliessen { text-decoration: underline; text-underline-offset: var(--unterstrich); }
 
-/* Fuß: Impressum und Datenschutz am Ende rechts */
-.fuss { display: flex; justify-content: flex-end; gap: var(--a-2); flex-wrap: wrap; background: var(--seite);
+/* Fuß: Pixelfed unten links, Impressum und Datenschutz rechts übereinander */
+.fuss { display: flex; align-items: flex-end; gap: var(--a-2); background: var(--seite);
   padding: var(--a-6) var(--innen) 30px; }
-.fuss-gruppe { display: flex; gap: var(--a-2); flex-wrap: wrap; }
+.fuss-gruppe { display: flex; flex-direction: column; align-items: flex-end; gap: var(--a-2); margin-left: auto; }
 
 /* ==========================================================================
    Server pages: the menu is a disclosure, so it works without JavaScript

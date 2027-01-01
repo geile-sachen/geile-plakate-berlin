@@ -66,7 +66,7 @@ final class SiteSettingsTest extends WebTestCase
 
         $page = $this->get('/settings/site')->body;
         self::assertMatchesRegularExpression('~<textarea name="about_de"[^>]*>Über geileplakate.berlin – Plakate, die positiv auffallen.\n\n~u', $page);
-        self::assertStringContainsString('Schreib an hinweis@example.org, dann', $page);
+        self::assertStringContainsString('Schreib an {email}, dann', $page);
         self::assertStringContainsString('[@geile tiefgaragen einfahrten](https://www.instagram.com/geile_tiefgaragen_einfahrten/)', $page);
         self::assertMatchesRegularExpression('~<textarea name="about_en"[^>]*>About geileplakate.berlin~', $page);
 

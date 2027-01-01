@@ -19,13 +19,14 @@ const ABOUT_PARTS = ['note', 'disclaimer', 'greetings'];
 function about_default(string $part, string $lang): string
 {
     $contact = trim(setting('contact_email'));
+    $address = $contact === '' ? '' : '{email}';
     $link = '[@geile tiefgaragen einfahrten](https://www.instagram.com/geile_tiefgaragen_einfahrten/)';
     $texts = $lang === 'de' ? [
         'about' => "Über geileplakate.berlin – Plakate, die positiv auffallen.\n\n"
             . "Plakate leben gefährlich: an Hauswänden, Litfaßsäulen, Stromkästen, Bauzäunen und in Bartoiletten. Sie können überklebt, abgerissen, mitgenommen oder sonstwie verändert werden.\n\n"
             . "Hier bleiben sie für alle Interessierten zur Ansicht erhalten.",
         'note' => 'Wenn bekannt, werden Gestalter*innen genannt. Fehlt ein Name, stimmt etwas nicht oder willst du dein Plakat hier nicht sehen? '
-            . ($contact === '' ? 'Schreib mir' : "Schreib an $contact") . ', dann ergänze, korrigiere oder entferne ich es.',
+            . ($address === '' ? 'Schreib mir' : "Schreib an $address") . ', dann ergänze, korrigiere oder entferne ich es.',
         'disclaimer' => 'geileplakate.berlin ist ein privates Projekt, nicht kommerziell und ohne Werbung. Die Inhalte der Plakate mache ich mir nicht zu eigen.',
         'greetings' => "Grüße gehen raus an $link. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen.",
     ] : [
@@ -33,7 +34,7 @@ function about_default(string $part, string $lang): string
             . "Posters live dangerously: on house walls, advertising pillars, utility boxes, construction fences and in bar toilets. They get pasted over, torn down, taken home or changed in some other way.\n\n"
             . "Here they stay on view for anyone interested.",
         'note' => 'Designers are credited where known. Is a name missing, is something wrong, or would you rather not see your poster here? '
-            . ($contact === '' ? 'Write to me' : "Write to $contact") . ' and I will add, fix or remove it.',
+            . ($address === '' ? 'Write to me' : "Write to $address") . ' and I will add, fix or remove it.',
         'disclaimer' => 'geileplakate.berlin is a private project, non-commercial and ad-free. Showing a poster does not mean I endorse what it says.',
         'greetings' => "Shout-out to $link. Thanks for the geile underground car park entrances and a splendid name.",
     ];
@@ -58,14 +59,18 @@ function page_site_settings(): void
         foreach (ABOUT_PARTS as $part) {
             array_push($parts, $part . '_de', $part . '_en');
         }
-        foreach ([...ABOUT_TEXTS, ...$parts, 'operator', ...PRIVACY_TEXTS] as $name) {
-            if (is_string($_POST[$name] ?? null)) {
-                save_setting($name, mb_substr(trim(str_replace("\r\n", "\n", $_POST[$name])), 0, LEGAL_TEXT_MAX));
-            }
-        }
+        // The address as it was and as it is now: written out in a text, either becomes {email}.
+        $addresses = [trim(setting('contact_email'))];
         if (is_string($_POST['contact_email'] ?? null)) {
             $contact = trim($_POST['contact_email']);
-            save_setting('contact_email', filter_var($contact, FILTER_VALIDATE_EMAIL) ? $contact : '');
+            $addresses[] = filter_var($contact, FILTER_VALIDATE_EMAIL) ? $contact : '';
+            save_setting('contact_email', end($addresses));
+        }
+        foreach ([...ABOUT_TEXTS, ...$parts, 'operator', ...PRIVACY_TEXTS] as $name) {
+            if (is_string($_POST[$name] ?? null)) {
+                $text = email_as_variable(trim(str_replace("\r\n", "\n", $_POST[$name])), $addresses);
+                save_setting($name, mb_substr($text, 0, LEGAL_TEXT_MAX));
+            }
         }
         $wanted = in_array($_POST['site_state'] ?? null, SITE_STATES, true) ? $_POST['site_state'] : $state;
         // Visitors may only see the site once the operator (for the imprint) and both privacy notices are entered.
@@ -103,6 +108,16 @@ function page_site_settings(): void
         $o .= site_field($name, 10, setting($name));
     }
     page(t('website'), $o . '<button>' . e(t('save')) . '</button></form>', area: '/settings');
+}
+
+/** $text with {email} wherever one of the addresses stands written out. @param list<string> $addresses */
+function email_as_variable(string $text, array $addresses): string
+{
+    foreach (array_filter($addresses) as $address) {
+        // Only the whole address, not one it is a part of.
+        $text = (string)preg_replace('~(?<![A-Za-z0-9._%+-])' . preg_quote($address, '~') . '(?![A-Za-z0-9-]|\.[A-Za-z0-9])~i', '{email}', $text);
+    }
+    return $text;
 }
 
 /** One text field of the website settings; the setting and its label share the name. */
