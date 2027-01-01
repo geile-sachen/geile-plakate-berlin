@@ -41,7 +41,7 @@ A menu SHALL offer three views of the published posters: the grid (two columns o
 - **THEN** they see the start page as without a chosen view
 
 ### Requirement: Frame of every public page
-Every public page SHALL show the name at the top, a row of buttons with Posters, About, both languages and the view menu, in this order, that stays at the top while the page scrolls, and at the very end the imprint and privacy links, one above the other on the right, and on the left a link to the Pixelfed profile once an account is connected. A headline or subheading of a text SHALL stand in capitals in the regular weight. The current choice in the view menu SHALL be bold, never underlined. The large space under the buttons SHALL be kept on the stream and the lists only. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device unless the visitor chooses one in the view menu; the choice SHALL be kept for the browser tab only (session storage), and nothing else SHALL be stored in the browser. Posters SHALL be dark on the stream, the lists and the poster pages, About on the About page. The view menu SHALL show the icon of the current view, and SHALL be left out on the About page.
+Every public page SHALL show the name at the top, a row of buttons with Posters, About, both languages and the view menu, in this order, that stays at the top while the page scrolls, and at the very end the imprint and privacy links, one above the other on the right, and on the left a link to the Pixelfed profile once an account is connected, which stays in sight while the page scrolls. A headline or subheading of a text SHALL stand in capitals in the regular weight. The current choice in the view menu SHALL be bold, never underlined. The large space under the buttons SHALL be kept on the stream and the lists only. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device unless the visitor chooses one in the view menu; the choice SHALL be kept for the browser tab only (session storage), and nothing else SHALL be stored in the browser. Posters SHALL be dark on the stream, the lists and the poster pages, About on the About page. The view menu SHALL show the icon of the current view, and SHALL be left out on the About page.
 
 #### Scenario: Where the visitor is
 - **WHEN** a visitor opens the start page, then About
@@ -57,11 +57,11 @@ Every public page SHALL show the name at the top, a row of buttons with Posters,
 - **THEN** the menu, the views, the poster pages, the slideshow and the text pages still work
 
 ### Requirement: Poster page
-Each published poster SHALL have a page headed "title / Kiez" with its image, title, client, designers, "Kiez, Ortsteil", date photographed and visible tags as outlined pills, a link back to the overview, plus links to the next newer and older poster.
+Each published poster SHALL have a page headed "title / Kiez" with its image, title, client, designers, "Kiez, Ortsteil", the month photographed (never the day) and visible tags as outlined pills below their label, number and title on lines of their own, nothing wider than the poster, a link back to the overview, plus links to the next newer and older poster.
 
 #### Scenario: Series
 - **WHEN** a visitor opens a motif of a series
-- **THEN** a slideshow shows which motif of how many it is, with links to the previous and next motif at their own addresses (`/de/12/2`)
+- **THEN** arrows on the poster lead to the previous and next motif and a stepper below it shows which motif of how many it is, each motif at its own address (`/de/12/2`)
 
 #### Scenario: Facts missing
 - **WHEN** place, photo date or tags are unknown

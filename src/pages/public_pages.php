@@ -114,11 +114,14 @@ function send_public_image(array $file, bool $owner): never
 /** Stream views and how many entries one page of each shows (spec: Three ways to view the stream). */
 const PUBLIC_VIEWS = ['grid' => 24, 'feed' => 10, 'list' => 100];
 
-/** Material Symbols (Apache 2.0), drawn on a 960 grid: grid_view, view_agenda, list, filter_none. */
+/** Material Symbols (Apache 2.0), drawn on a 960 grid: grid_view, view_agenda, list, filter_none,
+ * chevron_left, chevron_right. */
 const PUBLIC_ICONS = [
     'grid' => 'M120-510v-330h330v330H120Zm0 390v-330h330v330H120Zm390-390v-330h330v330H510Zm0 390v-330h330v330H510ZM180-570h210v-210H180v210Zm390 0h210v-210H570v210Zm0 390h210v-210H570v210Zm-390 0h210v-210H180v210Zm390-390Zm0 180Zm-180 0Zm0-180Z',
     'feed' => 'M180-510q-24 0-42-18t-18-42v-210q0-24 18-42t42-18h600q24 0 42 18t18 42v210q0 24-18 42t-42 18H180Zm0-60h600v-210H180v210Zm0 450q-24 0-42-18t-18-42v-210q0-24 18-42t42-18h600q24 0 42 18t18 42v210q0 24-18 42t-42 18H180Zm0-60h600v-210H180v210Zm0-600v210-210Zm0 390v210-210Z',
     'list' => 'M290-620v-60h550v60H290Zm0 170v-60h550v60H290Zm0 170v-60h550v60H290ZM150-620q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Zm0 170q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Zm0 170q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Z',
+    'prev' => 'M561-240 320-481l241-241 43 43-198 198 198 198-43 43Z',
+    'next' => 'M530-481 332-679l43-43 241 241-241 241-43-43 198-198Z',
     'series' => 'M260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Z',
 ];
 
@@ -199,7 +202,7 @@ function public_page(string $lang, string $title, string $body, string|array $al
     $modes .= '</div>';
     // The connected account's profile; nothing to lead to before there is one.
     $pixelfed = channel_connected('pixelfed') && setting('pixelfed_account') !== ''
-        ? '<a class="knopf" href="' . e(rtrim(setting('pixelfed_server'), '/') . '/' . rawurlencode(setting('pixelfed_account'))) . '" rel="me noopener" target="_blank">Pixelfed</a>'
+        ? '<a class="knopf pixelfed" href="' . e(rtrim(setting('pixelfed_server'), '/') . '/' . rawurlencode(setting('pixelfed_account'))) . '" rel="me noopener" target="_blank">Pixelfed</a>'
         : '';
     echo '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
@@ -441,25 +444,28 @@ function page_public_entry(string $lang, int $number, ?int $motif): never
     $path = (string)poster_path((int)$poster['id']);
     $label = t('public_number', ['n' => ltrim($path, '/')]);
     $title = public_title($facts);
-    [$slides, $at, $count] = public_slideshow($lang, $poster);
+    [$arrows, $steps, $at, $count] = public_slideshow($lang, $poster);
     $alt = $facts['alt_text'] !== '' ? $facts['alt_text'] : $title . ($count > 1 ? ', ' . t('site_motif', ['n' => $at]) : '');
+    // Everything below the way back keeps to the width of the poster (site.css).
     $o = '<article class="plakat"><a class="zurueck" href="/' . $lang . '/">← ' . e(t('site_overview')) . '</a>'
-        . '<h1 class="zeile">' . public_line($facts) . '</h1>'
-        . '<div class="dia-buehne">' . public_image((int)$poster['id'], $alt, true) . '</div>' . $slides;
+        . '<div class="plakat-spalte"><h1 class="zeile">' . public_line($facts) . '</h1>'
+        . '<div class="dia-buehne">' . public_image((int)$poster['id'], $alt, true) . $arrows . '</div>' . $steps;
     $client = public_names($facts['clients']);
-    $o .= '<dl class="fakten"><dt>' . e(t('site_poster')) . '</dt><dd>' . public_number($number) . ' – ' . e($title) . '</dd>'
+    $o .= '<dl class="fakten"><dt>' . e(t('site_number')) . '</dt><dd>' . public_number($number) . '</dd>'
+        . '<dt>' . e(t('site_poster')) . '</dt><dd>' . e($title) . '</dd>'
         . '<dt>' . e(t('site_client')) . '</dt><dd>' . e($client !== '' ? $client : t('site_unknown')) . '</dd>'
         . '<dt>' . e(t('site_design')) . '</dt><dd>' . ($facts['designers'] ? e(public_names($facts['designers'])) : e(t('site_unknown')) . tip_link($lang, $path, $label)) . '</dd>';
     $rows = ['site_place' => public_place_links($lang, $facts), 'site_date' => e((string)$facts['date']),
         'tags' => implode('', array_map(static fn($t) => '<a href="/' . $lang . '/tag/' . e($t['key']) . '" class="marke">' . e($t['name']) . '</a>', $facts['tags']))];
     foreach (array_filter($rows, static fn($v) => $v !== '') as $key => $value) {
-        $o .= '<dt>' . e(t($key)) . '</dt><dd' . ($key === 'tags' ? ' class="marken"' : '') . '>' . $value . '</dd>';
+        $class = $key === 'tags' ? ' class="marken"' : '';
+        $o .= '<dt' . $class . '>' . e(t($key)) . '</dt><dd' . $class . '>' . $value . '</dd>';
     }
     $o .= '</dl>' . ($facts['note'] !== '' ? '<p class="notiz">' . e($facts['note']) . '</p>' : '');
     // In stream order: back to the newer entry, on to the older one.
     [$newer, $older] = public_neighbours($number);
     $o .= '<nav class="weiter">' . ($newer !== null ? '<a rel="prev" href="/' . $lang . '/' . $newer . '">' . e(t('site_previous')) . '</a>' : '')
-        . ($older !== null ? '<a rel="next" href="/' . $lang . '/' . $older . '">' . e(t('site_next')) . '</a>' : '') . '</nav></article>';
+        . ($older !== null ? '<a rel="next" href="/' . $lang . '/' . $older . '">' . e(t('site_next')) . '</a>' : '') . '</nav></div></article>';
     $description = $facts['alt_text'] !== '' ? $facts['alt_text'] : implode(', ', array_filter([t('site_preview'), $client,
         $facts['place']['name'] ?? '', (string)$facts['date']]));
     public_page($lang, $title . ' · geileplakate.berlin', $o, $path, section: 'posters', preview: ['title' => $title, 'description' => $description,
@@ -467,8 +473,9 @@ function page_public_entry(string $lang, int $number, ?int $motif): never
 }
 
 /**
- * Slideshow of a series: links to the previous and next motif, and which one this is.
- * @return array{0: string, 1: int, 2: int} the HTML, the motif's place in the series and the number of motifs
+ * Slideshow of a series: arrows to the previous and next motif, which lie on the poster, and a stepper
+ * below it with one step per motif.
+ * @return array{0: string, 1: string, 2: int, 3: int} arrows, stepper, the motif's place in the series and the number of motifs
  */
 function public_slideshow(string $lang, array $poster): array
 {
@@ -476,14 +483,18 @@ function public_slideshow(string $lang, array $poster): array
     $count = count($motifs);
     $at = (int)array_search((int)$poster['id'], $motifs, true);
     if ($count < 2) {
-        return ['', 1, $count];
+        return ['', '', 1, $count];
     }
-    $link = static fn(int $i, string $text, string $rel, string $sign) => isset($motifs[$i])
-        ? '<a rel="' . $rel . '" href="/' . $lang . poster_path($motifs[$i]) . '" aria-label="' . e(t($text)) . '">' . $sign . '</a>'
-        : '<a aria-disabled="true" aria-label="' . e(t($text)) . '">' . $sign . '</a>';
+    $link = static fn(int $i, string $text, string $rel) => isset($motifs[$i])
+        ? '<a rel="' . $rel . '" href="/' . $lang . poster_path($motifs[$i]) . '" aria-label="' . e(t($text)) . '">' . public_icon($rel) . '</a>'
+        : '<a aria-disabled="true" aria-label="' . e(t($text)) . '">' . public_icon($rel) . '</a>';
+    $steps = '';
+    foreach ($motifs as $i => $motif) {
+        $steps .= '<a href="/' . $lang . poster_path($motif) . '" aria-label="' . e(t('site_motif', ['n' => $i + 1])) . '"' . ($i === $at ? ' aria-current="true"' : '') . '></a>';
+    }
     return ['<nav class="diashow" aria-label="' . e(t('motif_of', ['n' => $at + 1, 'total' => $count])) . '">'
-        . $link($at - 1, 'site_motif_previous', 'prev', '‹') . '<span class="dia-zahl">' . ($at + 1) . ' / ' . $count . '</span>'
-        . $link($at + 1, 'site_motif_next', 'next', '›') . '</nav>', $at + 1, $count];
+        . $link($at - 1, 'site_motif_previous', 'prev') . $link($at + 1, 'site_motif_next', 'next') . '</nav>',
+        '<nav class="stufen" aria-label="' . e(t('site_motifs')) . '">' . $steps . '</nav>', $at + 1, $count];
 }
 
 /** Email link for naming the designer of a poster; empty without a contact address. */
@@ -496,5 +507,5 @@ function tip_link(string $lang, string $path, string $label): string
     $address = public_address('/' . $lang . $path);
     $mail = 'mailto:' . $contact . '?subject=' . rawurlencode(t('tip_subject', ['poster' => $label]))
         . '&body=' . rawurlencode(t('tip_body', ['poster' => $label, 'address' => $address]));
-    return ' <a class="knopf tip" href="' . e($mail) . '">' . e(t('site_design_tip')) . '</a>';
+    return ' <a class="tip" href="' . e($mail) . '">' . e(t('site_design_tip')) . '</a>';
 }

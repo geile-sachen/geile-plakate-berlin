@@ -307,13 +307,16 @@ final class PublicSiteTest extends WebTestCase
         $de = $this->get('/de/2')->body;
         $en = $this->get('/en/2')->body;
 
-        foreach (['Nachtflohmarkt', 'Studio Beispiel', $place['name'], $place['ortsteil'], 'Rotes Plakat', '5. März 2026'] as $text) {
+        foreach (['Nachtflohmarkt', 'Studio Beispiel', $place['name'], $place['ortsteil'], 'Rotes Plakat', 'März 2026'] as $text) {
             self::assertStringContainsString(e($text), $de);
         }
         foreach (['alt="Rotes Plakat"', 'href="/de/3"', 'href="/de/1"'] as $html) {
             self::assertStringContainsString($html, $de);
         }
-        self::assertStringContainsString('March 5, 2026', $en);
+        self::assertStringContainsString('<dt>Photographed</dt><dd>March 2026</dd>', $en);
+        // The month only, also in what a link preview shows.
+        self::assertStringNotContainsString('5. März', $de);
+        self::assertStringNotContainsString('March 5', $en);
         self::assertStringContainsString(e((string)db()->query("SELECT name_en FROM tags WHERE tag_key = 'occasion.music'")->fetchColumn()), $en);
     }
 
@@ -361,7 +364,7 @@ final class PublicSiteTest extends WebTestCase
         save_setting('pixelfed_account', 'plakate');
         $page = $this->get('/de/')->body;
 
-        self::assertStringContainsString('<footer class="fuss"><a class="knopf" href="https://pixelfed.example/plakate" rel="me noopener" target="_blank">Pixelfed</a><span class="fuss-gruppe">', $page);
+        self::assertStringContainsString('<footer class="fuss"><a class="knopf pixelfed" href="https://pixelfed.example/plakate" rel="me noopener" target="_blank">Pixelfed</a><span class="fuss-gruppe">', $page);
         self::assertStringNotContainsString('secret-token', $page);
     }
 
@@ -407,7 +410,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertStringContainsString('<dt>Gestaltung</dt><dd>Unbekannt <a ', $page);
-        self::assertSame(1, preg_match('~class="knopf tip" href="(mailto:[^"]+)"~', $page, $link));
+        self::assertSame(1, preg_match('~class="tip" href="(mailto:[^"]+)"~', $page, $link));
         $mail = html_entity_decode($link[1]);
         self::assertStringStartsWith('mailto:tipps@example.org?', $mail);
         self::assertStringContainsString('Nr. 1', rawurldecode($mail));
@@ -425,7 +428,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertStringContainsString('Studio Beispiel', $page);
-        self::assertStringNotContainsString('knopf tip', $page);
+        self::assertStringNotContainsString('class="tip"', $page);
     }
 
     #[TestDox('Series with one unknown designer: the link appears for that motif and names its number')]
@@ -439,7 +442,7 @@ final class PublicSiteTest extends WebTestCase
         db()->prepare('DELETE FROM poster_designers WHERE poster_id = ?')->execute([$b]);
         publish_poster($a);
 
-        self::assertStringNotContainsString('knopf tip', $this->get('/de/1/1')->body);
+        self::assertStringNotContainsString('class="tip"', $this->get('/de/1/1')->body);
         $second = rawurldecode(html_entity_decode($this->get('/de/1/2')->body));
         self::assertStringContainsString('Nr. 1/2', $second);
         self::assertStringContainsString(self::baseUrl() . '/de/1/2', $second);
@@ -454,7 +457,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertStringContainsString('<dt>Gestaltung</dt><dd>Unbekannt</dd>', $page);
-        self::assertStringNotContainsString('knopf tip', $page);
+        self::assertStringNotContainsString('class="tip"', $page);
     }
 
     #[TestDox('Moved address: an old number leads to the new one')]
@@ -520,7 +523,7 @@ final class PublicSiteTest extends WebTestCase
 
         self::assertStringContainsString('<a class="zurueck" href="/de/">← Übersicht</a>', $page);
         self::assertStringContainsString('<h1 class="zeile">Nachtflohmarkt</h1>', $page);
-        self::assertStringContainsString('<dt>Plakat</dt><dd>002 – Nachtflohmarkt</dd>', $page);
+        self::assertStringContainsString('<dt>Nummer</dt><dd>002</dd><dt>Plakat</dt><dd>Nachtflohmarkt</dd>', $page);
         self::assertStringContainsString('<dt>Auftraggeber</dt><dd>Unbekannt</dd>', $page);
         self::assertStringContainsString('<a rel="prev" href="/de/3">← Zurück</a><a rel="next" href="/de/1">Nächstes →</a>', $page);
         self::assertStringNotContainsString('class="diashow"', $page);
@@ -538,11 +541,13 @@ final class PublicSiteTest extends WebTestCase
         $first = $this->get("/de/$number/1")->body;
         $second = $this->get("/de/$number/2")->body;
 
-        self::assertStringContainsString('<span class="dia-zahl">1 / 2</span>', $first);
-        self::assertStringContainsString('<a aria-disabled="true" aria-label="Vorheriges Motiv">‹</a>', $first);
-        self::assertStringContainsString('<a rel="next" href="/de/' . $number . '/2" aria-label="Nächstes Motiv">›</a>', $first);
-        self::assertStringContainsString('<span class="dia-zahl">2 / 2</span>', $second);
-        self::assertStringContainsString('<a rel="prev" href="/de/' . $number . '/1" aria-label="Vorheriges Motiv">‹</a>', $second);
+        // Arrows lie on the poster, the stepper below it leads to every motif.
+        self::assertMatchesRegularExpression('~<div class="dia-buehne"><img [^>]+><nav class="diashow" aria-label="Motiv 1 von 2">~', $first);
+        self::assertStringContainsString('<nav class="stufen" aria-label="Motive"><a href="/de/' . $number . '/1" aria-label="Motiv 1" aria-current="true"></a><a href="/de/' . $number . '/2" aria-label="Motiv 2"></a></nav>', $first);
+        self::assertStringContainsString('<a aria-disabled="true" aria-label="Vorheriges Motiv"><svg ', $first);
+        self::assertStringContainsString('<a rel="next" href="/de/' . $number . '/2" aria-label="Nächstes Motiv"><svg ', $first);
+        self::assertStringContainsString('aria-label="Motiv 2" aria-current="true"', $second);
+        self::assertStringContainsString('<a rel="prev" href="/de/' . $number . '/1" aria-label="Vorheriges Motiv"><svg ', $second);
     }
 
     #[TestDox('Title card: only the first page of the grid carries it, and it stays hidden without the script')]
