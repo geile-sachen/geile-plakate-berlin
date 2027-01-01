@@ -20,9 +20,9 @@
     document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
   }
 
-  // About, Beta, imprint and privacy open as a window over the page; the page behind stays where it was.
+  // Beta, imprint and privacy open as a window over the page; the page behind stays where it was. About is a full page.
   // The window shows the text of the page at that address, so both always say the same.
-  const textPage = /^\/(de|en)\/(ueber|about|beta|impressum|imprint|datenschutz|privacy)$/;
+  const textPage = /^\/(de|en)\/(beta|impressum|imprint|datenschutz|privacy)$/;
   const lang = document.documentElement.lang;
   let shell = null;
   let opener = null;

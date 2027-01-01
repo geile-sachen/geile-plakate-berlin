@@ -54,13 +54,31 @@ final class PublicSiteBrowserTest extends BrowserTestCase
         $this->waitForMotif(1);
     }
 
+    #[TestDox('Open About, then imprint from the About page: About is a full page, the imprint a window over it')]
+    public function testAboutPageAndImprintWindow(): void
+    {
+        self::site();
+        $this->visit('/de/');
+        $this->waitFor("document.readyState === 'complete'", 'The stream did not load');
+
+        $this->click('.leiste a[href="/de/ueber"]');
+        $this->waitFor("location.pathname === '/de/ueber' && document.querySelector('.text-spalte') !== null", 'About did not open as a page');
+        $this->waitFor("document.readyState === 'complete'", 'About did not load');
+        self::assertTrue($this->script("return document.querySelector('.modal-huelle') === null;"));
+
+        $this->click('.fuss a[href="/de/impressum"]');
+        $this->waitFor("document.querySelector('.modal h1')?.textContent === 'Impressum' && location.pathname === '/de/impressum'", 'The imprint window did not open');
+        $this->script("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));");
+        $this->waitFor("document.querySelector('.modal-huelle').hidden && location.pathname === '/de/ueber'", 'The window did not close');
+    }
+
     #[TestDox('Phone: a very long title wraps in every view, nothing scrolls sideways and nothing comes from elsewhere')]
     public function testPhone(): void
     {
         self::site();
         self::published('Donaudampfschifffahrtsgesellschaftskapitänsmützenhalterungsverein');
 
-        foreach (['/de/', '/de/?view=feed', '/de/?view=list', '/de/1'] as $path) {
+        foreach (['/de/', '/de/?view=feed', '/de/?view=list', '/de/1', '/de/ueber'] as $path) {
             $this->visit($path);
             $this->waitFor("document.readyState === 'complete'", "$path did not load");
             self::assertSame(0, $this->script('return document.documentElement.scrollWidth - document.documentElement.clientWidth;'), $path);

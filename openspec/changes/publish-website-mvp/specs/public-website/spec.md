@@ -220,15 +220,37 @@ On arrival from outside the public pages, the first page of the grid SHALL open 
 - **THEN** no card is shown
 
 ### Requirement: Text pages as a window
-About, Beta, imprint and privacy SHALL each have their own address in both languages (`/de/ueber` and `/en/about`, `/de/beta` and `/en/beta`, `/de/impressum` and `/en/imprint`, `/de/datenschutz` and `/en/privacy`). With JavaScript, a link to one of them SHALL open its text as a window over the page, and closing the window SHALL leave the page where it was.
+About, Beta, imprint and privacy SHALL each have their own address in both languages (`/de/ueber` and `/en/about`, `/de/beta` and `/en/beta`, `/de/impressum` and `/en/imprint`, `/de/datenschutz` and `/en/privacy`). With JavaScript, a link to Beta, imprint or privacy SHALL open its text as a window over the page, and closing the window SHALL leave the page where it was. About SHALL always open as a full page. The About button SHALL be dark only on the About page.
 
 #### Scenario: Open About
 - **WHEN** a visitor on the grid picks About
-- **THEN** the text opens as a window, the address shows `/de/ueber`, and Escape or × closes it
+- **THEN** the browser goes to the page `/de/ueber`, the About button is dark there, and no window opens
+
+#### Scenario: Imprint from the About page
+- **WHEN** a visitor on `/de/ueber` picks Imprint at the end of the page
+- **THEN** the imprint opens as a window, the address shows `/de/impressum`, and Escape or × closes it
 
 #### Scenario: Open the address directly
 - **WHEN** a visitor opens `/de/impressum` directly
 - **THEN** they see the imprint as a page with a link back to the posters
+
+### Requirement: Imprint beside the About text
+The About page SHALL show the About text and beside it, below it on a phone, a short imprint: operator, typefaces, data and code. The owner SHALL enter the operator once; the About page and the imprint page SHALL both show that entry.
+
+#### Scenario: Short imprint
+- **WHEN** the owner has entered the operator and a visitor opens `/de/ueber`
+- **THEN** the page shows operator, typefaces, data and code, and not the other imprint text
+
+### Requirement: About text in parts
+The owner SHALL edit the About text in four fields for each language: About, note on corrections and removal, disclaimer, and greetings. The About page SHALL show them in this order. The imprint SHALL show the note and the disclaimer from the same fields. A field left empty SHALL show the approved text.
+
+#### Scenario: Note and disclaimer in both places
+- **WHEN** the owner changes the note or the disclaimer
+- **THEN** the imprint and the About page both show the new text
+
+#### Scenario: Greetings
+- **WHEN** the owner changes the greetings
+- **THEN** the About page shows them last, and the imprint does not show them
 
 ### Requirement: Imprint and privacy page
 The site SHALL have an imprint and a privacy page in both languages, linked from every public page. The owner SHALL edit the texts in the private area. The owner's details SHALL NOT be stored in the public code.
@@ -260,7 +282,7 @@ The public site SHALL have three states, set by the owner: hidden, beta and live
 - **THEN** the beta mark is gone, search engines may index the site, and all addresses stay the same
 
 #### Scenario: Imprint missing
-- **WHEN** the owner tries to switch to beta or live while an imprint or privacy text is empty
+- **WHEN** the owner tries to switch to beta or live while a privacy text is empty, or while both the operator and the imprint text are empty
 - **THEN** the app refuses and names what is missing
 
 #### Scenario: Hide again

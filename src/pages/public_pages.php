@@ -147,7 +147,7 @@ function public_stream_path(string $base, string $view, ?int $before = null): st
  * $view is the stream view the page belongs to (null: none); $base the list the view menu switches, else the stream.
  * $preview is what messengers and social networks show for a link to the page.
  */
-function public_page(string $lang, string $title, string $body, string|array $alternate, int $status = 200, ?string $view = null, bool $card = false, ?string $base = null, ?array $preview = null): never
+function public_page(string $lang, string $title, string $body, string|array $alternate, int $status = 200, ?string $view = null, bool $card = false, ?string $base = null, ?array $preview = null, bool $about = false): never
 {
     http_response_code($status);
     $state = site_state();
@@ -197,7 +197,8 @@ function public_page(string $lang, string $title, string $body, string|array $al
         . $mark . '</header>'
         // The row of buttons stays at the top while the page scrolls.
         . '<nav class="leiste" aria-label="' . e(t('site_buttons')) . '"><div class="leiste-links">'
-        . '<a class="knopf dunkel" href="' . $text('ueber') . '">' . e(t('site_about')) . '</a>'
+        // Dark only while the visitor is on the About page.
+        . '<a class="knopf' . ($about ? ' dunkel' : '') . '" href="' . $text('ueber') . '"' . ($about ? ' aria-current="page"' : '') . '>' . e(t('site_about')) . '</a>'
         // A disclosure, so the menu opens without JavaScript.
         . '<details class="anzeige"><summary class="knopf">' . e(t('site_view')) . '</summary><div class="anzeige-menue">' . $views . '</div></details>'
         . '<span class="knopf sprache">' . $languages . '</span>'
@@ -386,13 +387,16 @@ function public_entries(string $lang, string $view, string $base, ?array $filter
     return [$entries ? '<div class="' . ($view === 'list' ? 'liste' : $view) . '">' . $items . '</div>' : '', $more, (bool)$entries];
 }
 
-/** About, Beta, imprint or privacy on a page of its own; site.js opens the same text as a window over the page. */
+/** About, Beta, imprint or privacy on a page of its own; site.js opens all but About as a window over the page. */
 function page_public_text(string $lang, string $key): never
 {
     $html = site_text($key, $lang);
     $title = trim(strip_tags((string)(preg_match('~<h1>(.*?)</h1>~s', $html, $m) ? $m[1] : $key)));
-    $o = '<div class="text text-' . $key . '"><div class="text-kopf"><a class="schliessen" href="/' . $lang . '/">' . e(t('site_close')) . ' ×</a></div>' . $html . '</div>';
-    public_page($lang, $title . ' · geileplakate.berlin', $o, ['de' => '/de/' . SITE_TEXT_PAGES[$key]['de'], 'en' => '/en/' . SITE_TEXT_PAGES[$key]['en']]);
+    // About is a page of its own with the short imprint beside it; the other texts can be closed.
+    $o = '<div class="text text-' . $key . '">' . ($key === 'ueber'
+        ? '<div>' . $html . '</div>' . site_short_imprint($lang)
+        : '<div class="text-kopf"><a class="schliessen" href="/' . $lang . '/">' . e(t('site_close')) . ' ×</a></div>' . $html) . '</div>';
+    public_page($lang, $title . ' · geileplakate.berlin', $o, ['de' => '/de/' . SITE_TEXT_PAGES[$key]['de'], 'en' => '/en/' . SITE_TEXT_PAGES[$key]['en']], about: $key === 'ueber');
 }
 
 function page_public_entry(string $lang, int $number, ?int $motif): never

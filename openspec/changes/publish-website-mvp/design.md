@@ -180,7 +180,7 @@ entering a date sets the source to `owner`. While only the upload date is known 
 upload date is shown beside it, so saving the form for another reason cannot confirm it by accident.
 
 ### Legal texts and launch switch
-Settings `site_state` (`hidden` by default, `beta`, `live`) and the six texts for About, imprint and privacy. Texts are plain text with
+Settings `site_state` (`hidden` by default, `beta`, `live`) and the texts for About, the note on corrections and removal, the disclaimer, the greetings, the operator, imprint and privacy. Texts are plain text with
 paragraphs and automatic links, escaped on output. All public routes, including `/media/`, go through one
 gate that shows the placeholder while the site is `hidden`, unless the owner is signed in. The answer for a hidden
 site is the same for existing and missing posters. `noindex` is sent while hidden and in the beta.
