@@ -57,7 +57,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 ## 7. Integration
 
 - [ ] 7.1 Manual check by the owner: publish the test posters on the hidden site and try it on a phone; problems are listed as follow-up tasks
-- [ ] 7.2 Security review of the public pages (ADR-0012); verify that no finding is open
+- [x] 7.2 Security review of the public pages (ADR-0012); verify that no finding is open
 
 ## Workflow follow-up
 

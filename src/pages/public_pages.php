@@ -130,8 +130,8 @@ function public_icon(string $name): string
 /** The view of the stream from the address: grid unless ?view=feed or ?view=list. */
 function public_view(): string
 {
-    $view = (string)($_GET['view'] ?? 'grid');
-    return isset(PUBLIC_VIEWS[$view]) ? $view : 'grid';
+    $view = $_GET['view'] ?? 'grid';
+    return is_string($view) && isset(PUBLIC_VIEWS[$view]) ? $view : 'grid';
 }
 
 /** Address of the stream or of a list ($base) in a view, from an older page on when $before is given. */
@@ -348,7 +348,8 @@ function page_public_list(string $lang, string $kind, string $key): never
 /** Number below which an older page of the stream or of a list starts, or null for the first page. */
 function public_before(): ?int
 {
-    return isset($_GET['before']) && ctype_digit((string)$_GET['before']) ? (int)$_GET['before'] : null;
+    $before = $_GET['before'] ?? null;
+    return is_string($before) && ctype_digit($before) ? (int)$before : null;
 }
 
 /**
