@@ -252,7 +252,7 @@ About, Beta, imprint and privacy SHALL each have their own address in both langu
 - **THEN** they see the imprint as a page with a link back to the posters
 
 ### Requirement: Imprint beside the About text
-The About page SHALL show the About text and beside it, below it on a phone, a short imprint: operator, typefaces, data and code. The owner SHALL enter the operator once; the About page and the imprint page SHALL both show that entry.
+The About page SHALL show the About text and beside it, below it on a phone, a short imprint: operator, typefaces, icons, data and code. The owner SHALL enter the operator once; the About page and the imprint page SHALL both show that entry.
 
 #### Scenario: Short imprint
 - **WHEN** the owner has entered the operator and a visitor opens `/de/ueber`

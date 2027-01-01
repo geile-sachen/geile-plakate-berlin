@@ -66,6 +66,10 @@ final class SiteTextsTest extends WebTestCase
             self::assertStringContainsString("<h2 class=\"rubrik\">$heading</h2><p>", $texts['impressum']['de']);
         }
         self::assertStringContainsString('<h2 class="rubrik">Typefaces</h2>', $texts['impressum']['en']);
+        foreach (['ueber' => site_short_imprint('de'), 'impressum' => $texts['impressum']['de']] as $page => $html) {
+            self::assertMatchesRegularExpression('~<h2 class="rubrik">Schriften</h2><p>.*?</p><h2 class="rubrik">Icons</h2><p>Material Symbols von Google, Lizenz Apache 2\.0\.</p><h2 class="rubrik">Daten</h2>~s', $html, $page);
+        }
+        self::assertStringContainsString('<h2 class="rubrik">Icons</h2><p>Material Symbols by Google, licensed Apache 2.0.</p>', $texts['impressum']['en']);
         self::assertStringContainsString('GeilePlakate Sans', $texts['impressum']['de']);
         self::assertStringContainsString('CC BY 3.0 DE', $texts['impressum']['en']);
         self::assertStringContainsString('<a target="_blank" rel="noopener" href="https://github.com/geile-sachen/geile-plakate-berlin">', $texts['impressum']['en']);

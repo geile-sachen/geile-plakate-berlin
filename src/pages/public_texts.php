@@ -63,17 +63,19 @@ function site_operator(): string
     return '<h2 class="rubrik">' . e(t('site_operator')) . '</h2>' . $html;
 }
 
-/** Credits in the imprint and beside the About text: typefaces, place data, code (wording by etarak-36, 2026-12-30). */
+/** Credits in the imprint and beside the About text: typefaces, icons, place data, code (wording by etarak-36, 2026-12-30). */
 function site_credits(string $lang): string
 {
     $repo = '<a target="_blank" rel="noopener" href="https://github.com/geile-sachen/geile-plakate-berlin">github.com/geile-sachen/geile-plakate-berlin</a>';
     return $lang === 'de'
         ? '<h2 class="rubrik">Schriften</h2><p>Nimbus Sans von <span class="zusammen">URW++</span>, Lizenz AGPL-3.0 mit Font-Ausnahme.<br>'
             . 'GeilePlakate Sans, abgeleitet aus Nimbus Sans, gleiche Lizenz.</p>'
+            . '<h2 class="rubrik">Icons</h2><p>Material Symbols von Google, Lizenz Apache 2.0.</p>'
             . '<h2 class="rubrik">Daten</h2><p>Kieze und Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, Stand 01.01.2021), Lizenz CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, Lizenz dl-de/zero-2-0.</p>'
             . '<h2 class="rubrik">Code</h2><p>Die Seite ist freie Software unter der AGPL-3.0. Quellcode und Schriften: ' . $repo . '</p>'
         : '<h2 class="rubrik">Typefaces</h2><p>Nimbus Sans by <span class="zusammen">URW++</span>, licensed AGPL-3.0 with font exception.<br>'
             . 'GeilePlakate Sans, derived from Nimbus Sans, same license.</p>'
+            . '<h2 class="rubrik">Icons</h2><p>Material Symbols by Google, licensed Apache 2.0.</p>'
             . '<h2 class="rubrik">Data</h2><p>Neighborhoods and districts: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, as of Jan 1, 2021), license CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, license dl-de/zero-2-0.</p>'
             . '<h2 class="rubrik">Code</h2><p>This site is free software under the AGPL-3.0. Source code and fonts: ' . $repo . '</p>';
 }
