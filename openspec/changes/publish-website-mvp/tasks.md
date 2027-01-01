@@ -31,7 +31,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [ ] 4.3 Clean up tags before the beta: the owner gives posters with a retired tag a new one, then retired and merged tags are deleted; test first that no confirmed tag of an active group is lost (button on the vocabulary page built; the owner runs it)
 - [x] 4.4 US English in tag names, tag keys that appear in addresses (`colour.…` to `color.…`, `layout.centred` to `layout.centered`), family keys and the hashtag rules; test first that posters keep their tags when a key is renamed (scenarios of "US English" in tag-vocabulary)
 - [ ] 4.4a US English in the remaining interface texts and US dates on the English pages
-- [ ] 4.5 Once the owner has chosen one of the two design drafts under `/entwurf/` (built 2026-12-30), remove both drafts with their route, data script, files and tests; verify that `/entwurf/1/` answers 404
+- [x] 4.5 Once the owner has chosen one of the two design drafts under `/entwurf/` (built 2026-12-30), remove both drafts with their route, data script, files and tests; verify that `/entwurf/1/` answers 404
 
 ## 5. Public pages
 

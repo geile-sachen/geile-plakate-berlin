@@ -26,9 +26,6 @@ function public_route(string $path): bool
         $file = db_configured() && (site_state() !== 'hidden' || $owner) ? public_image_file($m[1], $owner) : null;
         $file === null ? public_not_found('en') : send_public_image($file, $owner);
     }
-    if (draft_route($path)) {
-        return true;
-    }
     if (!preg_match('~^/(de|en)(/.*)?$~i', $path, $m)) {
         return false;
     }

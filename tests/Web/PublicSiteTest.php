@@ -476,4 +476,14 @@ final class PublicSiteTest extends WebTestCase
             self::assertStringContainsString('<meta name="referrer" content="same-origin">', $this->get($path)->body, $path);
         }
     }
+
+    #[TestDox('Design drafts removed: their addresses answer "not found"')]
+    public function testDraftsAreGone(): void
+    {
+        self::site('beta');
+
+        foreach (['/entwurf/1/', '/entwurf/2/', '/entwurf/daten.js'] as $path) {
+            self::assertSame(404, $this->get($path)->status, $path);
+        }
+    }
 }
