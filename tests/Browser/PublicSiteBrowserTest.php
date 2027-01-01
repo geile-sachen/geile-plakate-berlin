@@ -28,10 +28,10 @@ final class PublicSiteBrowserTest extends BrowserTestCase
 
     private function waitForMotif(int $place): void
     {
-        $this->waitFor("document.querySelector('.dia-zahl')?.textContent === '$place / 2'", "The slideshow did not reach motif $place");
+        $this->waitFor("document.querySelector('.stufen [aria-current]')?.getAttribute('aria-label') === 'Motiv $place'", "The slideshow did not reach motif $place");
     }
 
-    #[TestDox('Series: button, arrow keys and swipe move through it and the counter follows')]
+    #[TestDox('Series: button, arrow keys and swipe move through it and the stepper follows')]
     public function testSlideshow(): void
     {
         self::site();

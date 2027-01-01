@@ -104,7 +104,7 @@ final class PublicAddressTest extends WebTestCase
         self::site();
         self::published(['spotted_on' => '2026-03-05']);
 
-        self::assertSame('Poster, photographed in Berlin, March 5, 2026', self::meta($this->get('/en/1')->body, 'og:description'));
+        self::assertSame('Poster, photographed in Berlin, March 2026', self::meta($this->get('/en/1')->body, 'og:description'));
     }
 
     #[TestDox('Change the address, owner changes the imprint: the new text shows and the credit for the place data stays')]

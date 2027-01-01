@@ -141,9 +141,15 @@ function poster_public_facts(array $poster, string $lang): array
         'place' => $place,
         // A date that only comes from the upload is not when the photo was taken.
         'date' => $poster['spotted_on'] !== null && $poster['spotted_source'] !== 'upload'
-            ? format_date($poster['spotted_on'], $lang) : null,
+            ? format_month($poster['spotted_on'], $lang) : null,
         'tags' => $st->fetchAll(),
     ];
+}
+
+/** "März 2026" or "March 2026" from "2026-03-05": visitors see the month a photo was taken, never the day. */
+function format_month(string $date, string $lang): string
+{
+    return preg_replace('~^(\d+\. )|( \d+,)~', '', format_date($date, $lang));
 }
 
 /** "5. März 2026" or "March 5, 2026" (US English) from "2026-03-05". */

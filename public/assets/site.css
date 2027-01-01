@@ -195,11 +195,17 @@ body.modal-offen { overflow: hidden; }
 img.lade { opacity: 0; transition: opacity var(--t-bild); background: var(--leer); }
 img.lade.da { opacity: 1; }
 
-/* Diashow (Serien) */
-.dia-buehne { touch-action: pan-y; }
-.diashow { display: flex; align-items: center; gap: var(--a-1); margin-top: var(--a-3); font-variant-numeric: tabular-nums; }
-.diashow a { width: 40px; --knopf-h: 36px; --knopf-x: 0; font-size: var(--s-3); }
-.dia-zahl { min-width: 4em; text-align: center; }
+/* Diashow (Serien): Pfeile liegen auf dem Poster, darunter ein Schritt je Motiv */
+.dia-buehne { position: relative; touch-action: pan-y; }
+.diashow a { position: absolute; top: 50%; translate: 0 -50%; width: 40px; --knopf-h: 40px; --knopf-x: 0; padding-top: 0; }
+.diashow svg { width: 24px; height: 24px; fill: currentColor; }
+.diashow a:first-child { left: var(--a-2); }
+.diashow a:last-child { right: var(--a-2); }
+.diashow a[aria-disabled] { display: none; }
+.stufen { display: flex; flex-wrap: wrap; justify-content: center; margin-top: var(--a-1); }
+.stufen a { display: grid; place-items: center; width: 24px; height: 24px; }
+.stufen a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--teiler); }
+.stufen a[aria-current]::before { background: var(--text); }
 
 /* Name in Display-Schrift; Safari schneidet sonst überstehende Buchstaben ab */
 .name, .titel { font-family: var(--display); font-weight: 400; text-transform: lowercase; letter-spacing: 0; }
@@ -288,23 +294,29 @@ img.lade.da { opacity: 1; }
 /* Plakatseite */
 .plakat { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
 .plakat img { width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 160px); }
+/* The column is as wide as the poster: only the image sets its width, everything else wraps inside it. */
+.plakat-spalte { display: grid; grid-template-columns: minmax(0, 1fr); width: fit-content; max-width: 100%; min-width: min(100%, 280px); }
+.plakat-spalte > :not(.dia-buehne) { contain: inline-size; }
 .zurueck { display: inline-block; margin-bottom: var(--a-3); }
 .fakten { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--a-2) var(--a-5); margin: var(--a-4) 0 0; align-items: baseline; }
 .fakten dd { margin: 0; overflow-wrap: anywhere; }
 /* Tags: pills like the buttons, outlined instead of filled */
-.marken { display: flex; flex-wrap: wrap; gap: var(--a-2); }
-.fakten a.marke { display: inline-flex; align-items: center; min-height: var(--knopf-h); padding: .26em var(--knopf-x) 0;
-  font-size: var(--knopf-s); line-height: 1; border: 1px solid var(--text); border-radius: var(--r-2); text-decoration: none; }
+.fakten .marken { grid-column: 1 / -1; }
+.fakten dt.marken { margin-top: var(--a-2); }
+dd.marken { display: flex; flex-wrap: wrap; gap: var(--a-1); }
+.fakten a.marke { display: inline-flex; align-items: center; min-height: 28px; padding: .26em var(--a-2) 0;
+  line-height: 1; border: 1px solid var(--text); border-radius: var(--r-1); text-decoration: none; }
 @media (hover: hover) { .fakten a.marke:hover { background: var(--toenung); } }
-/* the button that asks for an unknown designer; its question may take two lines on a phone */
-.fakten a.tip { text-decoration: none; white-space: normal; padding-bottom: .2em; line-height: var(--zeile); margin-left: var(--a-2); }
-@media (max-width: 700px) { .fakten a.tip { display: flex; width: fit-content; margin: var(--a-1) 0 0; } }
+/* the question about an unknown designer stands on a line of its own */
+.fakten a.tip { display: block; width: fit-content; }
 .weiter { margin-top: var(--a-5); display: flex; gap: var(--a-5); }
 .schliessen { text-decoration: underline; text-underline-offset: var(--unterstrich); }
 
 /* Fuß: Pixelfed unten links, Impressum und Datenschutz rechts übereinander */
 .fuss { display: flex; align-items: flex-end; gap: var(--a-2); background: var(--seite);
-  padding: var(--a-6) var(--innen) 30px; }
+  padding: var(--a-6) var(--innen) calc(30px + env(safe-area-inset-bottom)); }
+/* Pixelfed stays in sight at the bottom left; at the end of the page that is its place in the footer. */
+.fuss .pixelfed { position: fixed; z-index: 30; left: var(--innen); bottom: calc(30px + env(safe-area-inset-bottom)); }
 .fuss-gruppe { display: flex; flex-direction: column; align-items: flex-end; gap: var(--a-2); margin-left: auto; }
 
 /* ==========================================================================
@@ -314,8 +326,6 @@ img.lade.da { opacity: 1; }
 .anzeige > summary::-webkit-details-marker { display: none; }
 .anzeige[open] > summary { background-color: var(--schrift); color: var(--flaeche); background-image: none; }
 .knopf.sprache > a { position: relative; }
-.diashow a { width: 40px; --knopf-h: 36px; --knopf-x: 0; font-size: var(--s-3); }
-.diashow a[aria-disabled] { opacity: .35; pointer-events: none; }
 .versteckt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mehr { margin: var(--a-6) 0 0; }
 .notiz { max-width: 34em; margin: var(--a-4) 0 0; }

@@ -139,8 +139,8 @@ final class PosterPublishingTest extends DatabaseTestCase
         $photo = self::givenReviewedPoster(['spotted_on' => '2026-03-05']);
 
         self::assertNull(poster_public_facts(find_poster($upload), 'de')['date']);
-        self::assertSame('5. März 2026', poster_public_facts(find_poster($photo), 'de')['date']);
-        self::assertSame('March 5, 2026', poster_public_facts(find_poster($photo), 'en')['date']);
+        self::assertSame('März 2026', poster_public_facts(find_poster($photo), 'de')['date']);
+        self::assertSame('March 2026', poster_public_facts(find_poster($photo), 'en')['date']);
     }
 
     #[TestDox('Place: Kiez and Ortsteil are public, the position is not')]
