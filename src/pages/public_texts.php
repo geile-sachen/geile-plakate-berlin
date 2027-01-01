@@ -14,20 +14,6 @@ const SITE_TEXT_PAGES = [
     'datenschutz' => ['de' => 'datenschutz', 'en' => 'privacy'],
 ];
 
-/** Text pages in both languages, as HTML: key => [de, en]. */
-function site_texts(): array
-{
-    $page = $GLOBALS['page_lang'] ?? 'de';
-    $texts = [];
-    foreach (array_keys(SITE_TEXT_PAGES) as $key) {
-        foreach (['de', 'en'] as $lang) {
-            $texts[$key][$lang] = site_text($key, $lang);
-        }
-    }
-    set_page_language($page);
-    return $texts;
-}
-
 /**
  * One text page as HTML. About and Beta as approved by etarak-36 (2026-12-30), imprint and
  * privacy from the settings. The imprint ends with the credits for typefaces, place data and code.

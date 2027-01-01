@@ -30,20 +30,20 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 - [ ] 4.3 Clean up tags before the beta: the owner gives posters with a retired tag a new one, then retired and merged tags are deleted; test first that no confirmed tag of an active group is lost (button on the vocabulary page built; the owner runs it)
 - [x] 4.4 US English in tag names, tag keys that appear in addresses (`colour.…` to `color.…`, `layout.centred` to `layout.centered`), family keys and the hashtag rules; test first that posters keep their tags when a key is renamed (scenarios of "US English" in tag-vocabulary)
-- [ ] 4.4a US English in the remaining interface texts and US dates on the English pages
-- [ ] 4.5 Once the owner has chosen one of the two design drafts under `/entwurf/` (built 2026-12-30), remove both drafts with their route, data script, files and tests; verify that `/entwurf/1/` answers 404
+- [x] 4.4a US English in the remaining interface texts and US dates on the English pages
+- [x] 4.5 Once the owner has chosen one of the two design drafts under `/entwurf/` (built 2026-12-30), remove both drafts with their route, data script, files and tests; verify that `/entwurf/1/` answers 404
 
 ## 5. Public pages
 
 - [x] 5.1 Web tests first for "Before the beta", "Beta", "Official start", "Imprint missing", "Hide again", "Unpublished poster", "Take down" and both "First visit" scenarios (language, no cookies); then the public query module, address-based language, launch switch and `/media/` route; verify that they pass
 - [x] 5.2 Web tests first for "New poster", "More than one page", "Nothing published", "Facts missing", "No title" and "Only the upload date is known"; then the stream and the poster page; verify that they pass
 - [x] 5.2a Web tests first for "Designer unknown", "Designer known", "Series with one unknown designer" and "No contact address"; then the contact address in the settings and the link; verify that they pass
-- [ ] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Retired tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
-- [ ] 5.4 Web tests first for "Switch language", all scenarios of "Addresses that stay", "Shared link", "Change the address", "Owner changes the imprint", "Read about the site" and "Text missing"; then the About page and the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
+- [x] 5.3 Web tests first for "Browse by tag", "Browse by Ortsteil", "Merged tag", "Retired tag", "Empty or hidden list" and "Hide a group"; then the lists; verify that they pass
+- [x] 5.4 Web tests first for "Switch language", all scenarios of "Addresses that stay", "Shared link", "Change the address", "Owner changes the imprint", "Read about the site" and "Text missing"; then the About page and the legal pages with the credit for the place data, language switch, `canonical`, `hreflang` and link previews; verify that they pass
 - [x] 5.4a Web tests first for every scenario of "Three ways to view the stream", "Frame of every public page", "Series", "Text pages as a window", "Read about the site" and "Text missing"; then the public pages in layout 2 of the design drafts (chosen by etarak-36, 2026-12-31), served complete from the server, with site.js only for the window, the menu, the keys and the list preview; verify that they pass
 - [x] 5.4b Title card of draft 1 on the first page of the grid: its words fly into the name at the top left while the page scrolls (scroll timeline, fallback without layout per frame, lands on the name on iPhone); skipped with reduced motion and after a page of the site
 - [x] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name: web tests first for "Image download", "Nothing private on any public page", "Private copies", "Owner looks at the site", "Security headers", "Nothing stored in the browser" and "Request for another host name"; then public answers that never renew the session, images for the owner kept private, the tip address from the configured site address; verify that it fails when a leak is put in on purpose and passes without it
-- [ ] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
+- [x] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
 
 ## 6. Series
 
@@ -51,13 +51,13 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [x] 6.1a Tests first for "Shared facts", "Own facts stay", "Linked before the review" and "Field emptied on purpose"; then copying the shared facts; verify that they pass
 - [x] 6.1b Tests first for "Select several in the Inbox", "Series in the Collection", "Series and tag filter", "Next motif first" and every scenario of "Publish a series as a whole"; then the lists and the publishing of whole series; verify that they pass
 - [x] 6.1c Before 5.2: tests first for "Poster and series share the count", "Take one motif down", "Order changed after publishing", "Motif found later" and every scenario of "Addresses follow a changed series"; then the tables for entries and old addresses, the numbers per entry and a migration that starts the count at 1; verify that they pass
-- [ ] 6.2 Web tests first for "Open the series", "Motif number on a single poster", "Series in the stream", "New motif", "Unpublished motif", "Open one motif", "Series in a list" and "Without JavaScript"; then the slideshow; verify that they pass
-- [ ] 6.3 Scripted browser check: swipe, buttons and keyboard move through a series and the counter follows; verify that the script reports no finding
+- [x] 6.2 Web tests first for "Open the series", "Motif number on a single poster", "Series in the stream", "New motif", "Unpublished motif", "Open one motif", "Series in a list" and "Without JavaScript"; then the slideshow; verify that they pass
+- [x] 6.3 Scripted browser check: swipe, buttons and keyboard move through a series and the counter follows; verify that the script reports no finding
 
 ## 7. Integration
 
 - [ ] 7.1 Manual check by the owner: publish the test posters on the hidden site and try it on a phone; problems are listed as follow-up tasks
-- [ ] 7.2 Security review of the public pages (ADR-0012); verify that no finding is open
+- [x] 7.2 Security review of the public pages (ADR-0012); verify that no finding is open
 
 ## Workflow follow-up
 

@@ -167,7 +167,8 @@ final class PublicSiteTest extends WebTestCase
         foreach (['/', '/de/', '/en/1', '/de/99'] as $path) {
             $page = $this->get($path);
             self::assertSame('', $page->header('Set-Cookie'), $path);
-            self::assertDoesNotMatchRegularExpression('~(src|href)="(https?:)?//~', $page->body, $path);
+            // The page names its own full address for search engines; nothing else may be a full address.
+            self::assertDoesNotMatchRegularExpression('~(src|href)="(https?:)?//~', str_replace('href="' . self::baseUrl() . '/', 'href="/', $page->body), $path);
         }
         self::assertSame([], $this->cookies());
     }
@@ -202,7 +203,7 @@ final class PublicSiteTest extends WebTestCase
 
         $older = $this->get('/de/?view=feed&before=2')->body;
         self::assertStringContainsString('Plakat 1 <', $older);
-        self::assertStringNotContainsString('before=', $older);
+        self::assertStringNotContainsString('class="mehr"', $older);
         // The grid shows more posters on one page.
         self::assertStringNotContainsString('before=', $this->get('/de/')->body);
     }
@@ -475,5 +476,31 @@ final class PublicSiteTest extends WebTestCase
         foreach (['/de/', '/en/1'] as $path) {
             self::assertStringContainsString('<meta name="referrer" content="same-origin">', $this->get($path)->body, $path);
         }
+    }
+
+    #[TestDox('Design drafts removed: their addresses answer "not found"')]
+    public function testDraftsAreGone(): void
+    {
+        self::site('beta');
+
+        foreach (['/entwurf/1/', '/entwurf/2/', '/entwurf/daten.js'] as $path) {
+            self::assertSame(404, $this->get($path)->status, $path);
+        }
+    }
+
+    #[TestDox('Unpublished motif: visitors see no trace of it, and a series with one published motif looks like a single poster')]
+    public function testUnpublishedMotif(): void
+    {
+        self::site('beta');
+        $a = self::published(['title' => 'Sichtbar']);
+        $b = self::givenReviewedPoster(['title' => 'Noch verborgen']);
+        link_posters($a, $b);
+
+        $page = $this->get('/de/1')->body;
+
+        self::assertStringContainsString('Sichtbar', $page);
+        self::assertStringNotContainsString('Noch verborgen', $page);
+        self::assertStringNotContainsString('class="diashow"', $page);
+        self::assertStringNotContainsString('serie-icon', $this->get('/de/')->body);
     }
 }

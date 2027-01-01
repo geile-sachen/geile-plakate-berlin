@@ -103,7 +103,7 @@ Visitors SHALL see a series as one entry whose motifs they can go through by swi
 
 #### Scenario: Series in the stream
 - **WHEN** a series has four published motifs
-- **THEN** the stream shows it once, starting with the first motif and "1 / 4"
+- **THEN** the stream shows it once, with the first motif and an icon that names the number of motifs
 
 #### Scenario: New motif
 - **WHEN** another motif of a published series is published for the first time

@@ -495,7 +495,7 @@ function ai_wait_text(array $poster, ?string $blocked): string
     $nextTry = $poster['ai_next_try_at'] !== null ? (int)strtotime($poster['ai_next_try_at'] . ' UTC') : 0;
     $lastRun = ai_last_cron_run();
     if ($lastRun !== null && $lastRun < time() - 3 * AI_CRON_MINUTES * 60) {
-        return t('ai_cron_stopped', ['time' => date('d.m. H:i', $lastRun)]);
+        return t('ai_cron_stopped', ['time' => short_date($lastRun, false) . ' ' . date('H:i', $lastRun)]);
     }
     if ($nextTry > time()) {
         return $error === '' ? t('ai_interrupted') : t('ai_retry_at', ['error' => $error, 'time' => date('H:i', $nextTry)]);

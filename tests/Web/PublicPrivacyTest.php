@@ -20,7 +20,7 @@ final class PublicPrivacyTest extends WebTestCase
 
     /** Every public address a visitor can open for poster $number, in both languages. */
     private const ADDRESSES = ['/de/', '/en/', '/de/1', '/en/1', '/de/1/2', '/en/1/1', '/de/999', '/en/nichts',
-        '/entwurf/1/', '/entwurf/2/', '/entwurf/daten.js'];
+        '/de/kiez/01100101', '/en/district/mitte', '/de/tag/occasion.music'];
 
     private static function site(string $state): void
     {
@@ -213,7 +213,6 @@ final class PublicPrivacyTest extends WebTestCase
     {
         $page = $this->get('/');
         self::assertSame('', $page->header('Set-Cookie'));
-        // The drafts under /entwurf/ are left out: they go before the beta (task 4.5).
         foreach (glob(dirname(__DIR__, 2) . '/public/assets/site*.js') ?: [] as $script) {
             self::assertDoesNotMatchRegularExpression('~localStorage|sessionStorage|indexedDB|document\.cookie|caches\.open~',
                 (string)file_get_contents($script), basename($script));
