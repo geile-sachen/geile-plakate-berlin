@@ -487,4 +487,20 @@ final class PublicSiteTest extends WebTestCase
             self::assertSame(404, $this->get($path)->status, $path);
         }
     }
+
+    #[TestDox('Unpublished motif: visitors see no trace of it, and a series with one published motif looks like a single poster')]
+    public function testUnpublishedMotif(): void
+    {
+        self::site('beta');
+        $a = self::published(['title' => 'Sichtbar']);
+        $b = self::givenReviewedPoster(['title' => 'Noch verborgen']);
+        link_posters($a, $b);
+
+        $page = $this->get('/de/1')->body;
+
+        self::assertStringContainsString('Sichtbar', $page);
+        self::assertStringNotContainsString('Noch verborgen', $page);
+        self::assertStringNotContainsString('class="diashow"', $page);
+        self::assertStringNotContainsString('serie-icon', $this->get('/de/')->body);
+    }
 }

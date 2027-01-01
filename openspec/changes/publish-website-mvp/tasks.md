@@ -43,7 +43,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [x] 5.4a Web tests first for every scenario of "Three ways to view the stream", "Frame of every public page", "Series", "Text pages as a window", "Read about the site" and "Text missing"; then the public pages in layout 2 of the design drafts (chosen by etarak-36, 2026-12-31), served complete from the server, with site.js only for the window, the menu, the keys and the list preview; verify that they pass
 - [x] 5.4b Title card of draft 1 on the first page of the grid: its words fly into the name at the top left while the page scrolls (scroll timeline, fallback without layout per frame, lands on the name on iPhone); skipped with reduced motion and after a page of the site
 - [x] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name: web tests first for "Image download", "Nothing private on any public page", "Private copies", "Owner looks at the site", "Security headers", "Nothing stored in the browser" and "Request for another host name"; then public answers that never renew the session, images for the owner kept private, the tip address from the configured site address; verify that it fails when a leak is put in on purpose and passes without it
-- [ ] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
+- [x] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
 
 ## 6. Series
 
@@ -51,8 +51,8 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [x] 6.1a Tests first for "Shared facts", "Own facts stay", "Linked before the review" and "Field emptied on purpose"; then copying the shared facts; verify that they pass
 - [x] 6.1b Tests first for "Select several in the Inbox", "Series in the Collection", "Series and tag filter", "Next motif first" and every scenario of "Publish a series as a whole"; then the lists and the publishing of whole series; verify that they pass
 - [x] 6.1c Before 5.2: tests first for "Poster and series share the count", "Take one motif down", "Order changed after publishing", "Motif found later" and every scenario of "Addresses follow a changed series"; then the tables for entries and old addresses, the numbers per entry and a migration that starts the count at 1; verify that they pass
-- [ ] 6.2 Web tests first for "Open the series", "Motif number on a single poster", "Series in the stream", "New motif", "Unpublished motif", "Open one motif", "Series in a list" and "Without JavaScript"; then the slideshow; verify that they pass
-- [ ] 6.3 Scripted browser check: swipe, buttons and keyboard move through a series and the counter follows; verify that the script reports no finding
+- [x] 6.2 Web tests first for "Open the series", "Motif number on a single poster", "Series in the stream", "New motif", "Unpublished motif", "Open one motif", "Series in a list" and "Without JavaScript"; then the slideshow; verify that they pass
+- [x] 6.3 Scripted browser check: swipe, buttons and keyboard move through a series and the counter follows; verify that the script reports no finding
 
 ## 7. Integration
 
