@@ -72,7 +72,7 @@ function shortcut_attempts(): string
     foreach (shortcut_log() as $entry) {
         $poster = $entry['poster'] !== null && find_poster((int)$entry['poster']) !== null
             ? ' · <a href="/poster/' . (int)$entry['poster'] . '">' . e(t('shortcut_open')) . '</a>' : '';
-        $o .= '<dt>' . date('d.m. H:i', (int)$entry['at']) . '</dt><dd>' . e($entry['answer']) . $poster . '<br><small>' . e($entry['received']) . '</small></dd>';
+        $o .= '<dt>' . short_date((int)$entry['at'], false) . ' ' . date('H:i', (int)$entry['at']) . '</dt><dd>' . e($entry['answer']) . $poster . '<br><small>' . e($entry['received']) . '</small></dd>';
     }
     return $o === '' ? '' : '<h2>' . e(t('shortcut_attempts')) . '</h2><dl class="facts">' . $o . '</dl>';
 }
@@ -139,7 +139,7 @@ function page_shortcut(): void
         }
     }
     $info = upload_key_info($id);
-    $time = static fn(string $utc): string => date('d.m.Y H:i', (int)strtotime($utc . ' UTC'));
+    $time = static fn(string $utc): string => short_date((int)strtotime($utc . ' UTC')) . ' ' . date('H:i', (int)strtotime($utc . ' UTC'));
     $copy = static fn(string $from): string => '<p><button type="button" class="secondary small" data-copy="' . $from
         . '" data-copied="' . e(t('shortcut_copied')) . '">' . e(t('shortcut_copy')) . '</button></p>';
     $button = static fn(string $action, string $text, string $class): string => '<form method="post" action="/shortcut">' . csrf_field()

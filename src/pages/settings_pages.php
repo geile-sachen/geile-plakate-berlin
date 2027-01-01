@@ -51,7 +51,7 @@ function shortcut_state(int $userId): array
     return match (true) {
         $info === null => [t('shortcut_state_none'), false],
         $info['last_used_at'] === null => [t('shortcut_state_unused'), false],
-        default => [t('state_last', ['date' => date('d.m.', (int)strtotime($info['last_used_at'] . ' UTC'))]), false],
+        default => [t('state_last', ['date' => short_date((int)strtotime($info['last_used_at'] . ' UTC'), false)]), false],
     };
 }
 
@@ -62,7 +62,7 @@ function backup_state(): array
     if ($last <= 0) {
         return [t('backup_state_never'), true];
     }
-    return [t('state_last', ['date' => date('d.m.', $last)]), $last < time() - BACKUP_WARN_DAYS * 86400];
+    return [t('state_last', ['date' => short_date($last, false)]), $last < time() - BACKUP_WARN_DAYS * 86400];
 }
 
 /** Switch, model and monthly spending stop for the AI suggestions. */

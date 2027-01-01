@@ -14,6 +14,13 @@ function var_dir(): string
     return defined('APP_VAR_DIR') ? (string)constant('APP_VAR_DIR') : APP_ROOT . '/var';
 }
 
+/** A short date in the interface: "28.12.2026" in German, "12/28/2026" in US English; without the year "28.12." or "12/28". */
+function short_date(DateTimeInterface|int $time, bool $year = true): string
+{
+    $time = is_int($time) ? new DateTimeImmutable(date('Y-m-d H:i:s', $time)) : $time;
+    return $time->format(lang() === 'en' ? ($year ? 'm/d/Y' : 'm/d') : ($year ? 'd.m.Y' : 'd.m.'));
+}
+
 /** Version for the owner to read, written at deploy by tools/version.sh; null without a deploy. */
 function version_label(): ?string
 {
@@ -23,7 +30,8 @@ function version_label(): ?string
         return null;
     }
     $time = new DateTimeImmutable($m[2]);
-    return $m[1] . ' · ' . $time->setTimezone(new DateTimeZone('Europe/Berlin'))->format('d.m.Y, H:i');
+    $local = $time->setTimezone(new DateTimeZone('Europe/Berlin'));
+    return $m[1] . ' · ' . short_date($local) . ', ' . $local->format('H:i');
 }
 
 /** A config value by dotted key, e.g. config('db.host'). */
