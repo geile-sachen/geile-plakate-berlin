@@ -88,6 +88,13 @@ final class PublicSiteBrowserTest extends BrowserTestCase
         self::assertSame('dunkel', $this->script('return document.documentElement.dataset.modus;'));
         self::assertSame(['gp-modus'], $this->script('return Object.keys(sessionStorage);'));
         self::assertSame(0, $this->script('return localStorage.length + document.cookie.length;'));
+
+        $this->visit('/de/');
+        $this->waitFor("document.readyState === 'complete'", 'The stream did not load again');
+        $this->script("document.querySelector('.anzeige').open = true;");
+        $this->click('.anzeige-menue button[data-modus=system]');
+        $this->waitFor('!document.documentElement.dataset.modus', 'The page did not follow the device again');
+        self::assertSame([], $this->script('return Object.keys(sessionStorage);'));
     }
 
     #[TestDox('Phone: a very long title wraps in every view, nothing scrolls sideways and nothing comes from elsewhere')]

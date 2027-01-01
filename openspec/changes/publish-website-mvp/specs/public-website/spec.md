@@ -50,6 +50,7 @@ Every public page SHALL show the name at the top, a row of buttons with Posters,
 #### Scenario: Choose dark
 - **WHEN** a visitor picks "Dunkel" in the view menu and then opens another page in the same tab
 - **THEN** that page is dark too
+- **AND** picking "System" follows the device again and stores nothing
 
 #### Scenario: Without JavaScript
 - **WHEN** a visitor's browser runs no JavaScript

@@ -324,6 +324,7 @@ function t(string $key, array $vars = []): string
         'site_view' => ['Anzeige', 'View'],
         'site_mode_hell' => ['Hell', 'Light'],
         'site_mode_dunkel' => ['Dunkel', 'Dark'],
+        'site_mode_system' => ['System', 'System'],
         'site_view_grid' => ['Grid', 'Grid'],
         'site_view_feed' => ['Feed', 'Feed'],
         'site_view_list' => ['Liste', 'List'],

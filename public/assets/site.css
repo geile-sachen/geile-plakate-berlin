@@ -255,11 +255,12 @@ img.lade.da { opacity: 1; }
 .anzeige > summary > .nur-schmal { display: none; }
 @media (max-width: 700px) { .anzeige > summary > .nur-breit { display: none; } .anzeige > summary > .nur-schmal { display: flex; } }
 .anzeige-menue { position: absolute; top: calc(100% + var(--a-2)); right: 0; z-index: 40; }
-.modus { display: grid; gap: 2px; border-top: 1px solid var(--teiler); padding-top: 2px; }
+.modus { display: flex; align-items: center; gap: var(--a-1); padding: var(--a-1) var(--a-3) 0; border-top: 1px solid var(--teiler); }
 .modus[hidden] { display: none; }
-.modus button { font: inherit; color: var(--neben); background: none; border: 0; cursor: pointer; text-align: left; padding: var(--a-2) var(--a-3); border-radius: var(--r-1); }
+.modus svg { margin-right: var(--a-1); }
+.modus button { font: inherit; color: var(--neben); background: none; border: 0; cursor: pointer; white-space: nowrap; padding: var(--a-2); border-radius: var(--r-1); }
 .modus button[aria-pressed="true"] { color: var(--text); text-decoration: underline; text-underline-offset: var(--unterstrich); }
-@media (hover: hover) { .modus button:hover { background: var(--toenung); } }
+@media (hover: hover) { .modus button:hover { color: var(--text); } }
 
 /* Inhalt: 20 % der Fensterhöhe Luft unter der Knopfzeile */
 #inhalt { padding-top: 20vh; }

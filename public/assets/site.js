@@ -23,28 +23,31 @@
   // Light or dark: follows the device until one is picked; the underlined one is what shows now.
   const modes = document.querySelector('.modus');
   if (modes) {
-    const device = matchMedia('(prefers-color-scheme: dark)');
     const mark = () => {
-      const now = document.documentElement.dataset.modus || (device.matches ? 'dunkel' : 'hell');
+      const now = document.documentElement.dataset.modus || 'system';
       modes.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modus === now)));
     };
     modes.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-modus]');
       if (!b) return;
-      document.documentElement.dataset.modus = b.dataset.modus;
+      // "System" takes the choice back: the page follows the device again and nothing stays stored.
+      const chosen = b.dataset.modus === 'system' ? '' : b.dataset.modus;
+      if (chosen) document.documentElement.dataset.modus = chosen;
+      else delete document.documentElement.dataset.modus;
       try {
-        sessionStorage.setItem('gp-modus', b.dataset.modus);
+        if (chosen) sessionStorage.setItem('gp-modus', chosen);
+        else sessionStorage.removeItem('gp-modus');
       } catch (err) {
         // Without storage the choice holds for this page only.
       }
       mark();
     });
-    device.addEventListener('change', mark);
     // A page brought back by the Back button reads the choice again.
     addEventListener('pageshow', () => {
       try {
         const kept = sessionStorage.getItem('gp-modus');
         if (kept) document.documentElement.dataset.modus = kept;
+        else delete document.documentElement.dataset.modus;
       } catch (err) {
         // See above.
       }
