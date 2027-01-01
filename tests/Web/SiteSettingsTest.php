@@ -76,6 +76,21 @@ final class SiteSettingsTest extends WebTestCase
         self::assertMatchesRegularExpression('~<textarea name="about_en"[^>]*>About geileplakate.berlin~', $this->get('/settings/site')->body, 'an empty field shows the approved text again');
     }
 
+    #[TestDox('Operator and note: stored, shown again, the note prefilled with the approved wording')]
+    public function testOperatorAndNote(): void
+    {
+        $csrf = $this->signedInOwner();
+
+        $page = $this->get('/settings/site')->body;
+        self::assertMatchesRegularExpression('~<textarea name="note_de"[^>]*>Wenn bekannt~', $page);
+        self::assertMatchesRegularExpression('~<textarea name="about_de"[^>]*>[^<]*\{hinweis\}~', $page);
+        self::assertStringContainsString('<textarea name="operator"', $page);
+
+        $this->post('/settings/site', ['csrf' => $csrf, 'operator' => "Max\r\nWeg 1", 'note_de' => 'Hinweis', 'note_en' => 'Note']);
+
+        self::assertSame(["Max\nWeg 1", 'Hinweis', 'Note'], [setting('operator'), setting('note_de'), setting('note_en')]);
+    }
+
     #[TestDox('Visitor opens the site settings: sent to sign-in, nothing is stored')]
     public function testVisitor(): void
     {

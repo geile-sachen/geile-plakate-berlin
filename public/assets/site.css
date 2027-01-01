@@ -41,7 +41,6 @@
   --s-2: 1.0625rem;   /* 17 – Text */
   --s-3: 1.4375rem;   /* 23 – Knopf groß, Pfeile */
   --s-4: 1.9375rem;   /* 31 – Schließen × */
-  --s-lese: clamp(1.25rem, 1rem + 1vw, 1.4375rem);   /* 20–23 – Über-Text */
   --s-liste: clamp(1.75rem, 4.2vw, 4rem);            /* 28–64 */
   --zeile: 1.2; --zeile-lese: 1.25; --zeile-liste: 1.04; --zeile-name: .9;
   --display: "GeilePlakate Sans", "Nimbus Sans", sans-serif;
@@ -110,8 +109,7 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
 .knopf:focus-visible { border-radius: var(--r-2); }
 .knopf:disabled, .diashow a:disabled { opacity: .35; cursor: default; }
 
-/* Dunkler Knopf (Über, Beta in v2): Ruhe invertiert, Hover hellt leicht auf.
-   Kein eigener Aktiv-Zustand: das offene Fenster zeigt es. */
+/* Dunkler Knopf (Beta, und Über auf seiner Seite): Ruhe invertiert, Hover hellt leicht auf. */
 .knopf.dunkel { background-color: var(--schrift); color: var(--flaeche); }
 @media (hover: hover) { .knopf.dunkel:hover { background-image: linear-gradient(var(--toenung-hell), var(--toenung-hell)); } }
 
@@ -152,16 +150,26 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
   font-size: var(--s-4); line-height: 1; display: grid; place-items: center; color: var(--text); transition: background-color var(--t-farbe); }
 @media (hover: hover) { .modal-zu:hover { background: var(--toenung); } }
 .modal .text { max-width: none; margin: 0; padding: 0; }
-.modal .text-ueber, .modal .text-impressum, .modal .text-datenschutz, .modal .text-beta { font-size: var(--s-lese); line-height: var(--zeile-lese); }
+.modal .text-impressum, .modal .text-datenschutz, .modal .text-beta { font-size: var(--s-3); line-height: var(--zeile-lese); }
 body.modal-offen { overflow: hidden; }
-@media (max-width: 700px) { .modal { padding: var(--a-4) var(--a-4) var(--a-1); max-height: 86vh; } .modal-huelle { padding: var(--a-3); } }
+@media (max-width: 700px) { .modal { padding: var(--a-4) var(--a-4) var(--a-1); max-height: 86vh; } .modal-huelle { padding: var(--a-3); }
+  .modal .text-impressum, .modal .text-datenschutz, .modal .text-beta { font-size: var(--s-2); } }
 
 /* Textseiten */
 .text { max-width: 34em; overflow-wrap: anywhere; }
 .text h1 { font-size: inherit; font-weight: inherit; margin: 0 0 1.2em; }
 .text-impressum h1, .text-datenschutz h1 { font-weight: 700; }
 .text p { margin: 0 0 1.2em; }
-.text-ueber, .text-impressum, .text-datenschutz, .text-beta { max-width: 30em; font-size: var(--s-lese); line-height: var(--zeile-lese); }
+.text-ueber, .text-impressum, .text-datenschutz, .text-beta { max-width: 30em; font-size: var(--s-3); line-height: var(--zeile-lese); }
+.text h2.rubrik { font-size: inherit; font-weight: inherit; text-transform: uppercase; margin: 0; }
+.zusammen { white-space: nowrap; }
+/* About: the text, and beside it the short imprint */
+.text-ueber { max-width: 52em; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); column-gap: var(--a-6); align-items: start; }
+/* one column where the imprint would get too narrow for an address; the smaller type on phones only */
+@media (max-width: 860px) { .text-ueber { grid-template-columns: minmax(0, 1fr); max-width: 30em; } }
+@media (max-width: 700px) {
+  .text-ueber, .text-impressum, .text-datenschutz, .text-beta { font-size: var(--s-2); }
+}
 .text-kopf { font-size: var(--s-2); margin-bottom: 1.2em; }
 
 /* Liste */

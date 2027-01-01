@@ -16,7 +16,8 @@ const SITE_TEXT_PAGES = [
 
 /**
  * One text page as HTML. About and Beta as approved by etarak-36 (2026-12-30), imprint and
- * privacy from the settings. The imprint ends with the credits for typefaces, place data and code.
+ * privacy from the settings. The imprint is the operator, the owner's other text, the note on
+ * corrections and removal, and the credits for typefaces, place data and code.
  * Leaves the page language at $lang.
  */
 function site_text(string $key, string $lang): string
@@ -36,23 +37,46 @@ function site_text(string $key, string $lang): string
     }
     $setting = $key === 'impressum' ? 'imprint' : 'privacy';
     $title = t('site_' . $setting);
-    return '<h1>' . e($title) . '</h1>' . site_paragraphs(setting($setting . '_' . $lang), $title)
-        . ($key === 'impressum' ? site_credits($lang) : '');
+    $own = site_paragraphs(setting($setting . '_' . $lang), $title);
+    return '<h1>' . e($title) . '</h1>' . ($key === 'impressum'
+        ? site_operator() . $own . site_paragraphs(note_text($lang), '') . site_credits($lang)
+        : $own);
 }
 
-/** Credits under the imprint: typefaces, place data, code (wording by etarak-36, 2026-12-30). */
+/** The short imprint beside the About text: operator and credits. */
+function site_short_imprint(string $lang): string
+{
+    set_page_language($lang);
+    return '<aside class="text-spalte" aria-label="' . e(t('site_imprint')) . '">' . site_operator() . site_credits($lang) . '</aside>';
+}
+
+/** The owner's entry on who runs the site, line by line; empty until it is entered. */
+function site_operator(): string
+{
+    $text = trim(setting('operator'));
+    if ($text === '') {
+        return '';
+    }
+    $html = '';
+    foreach (preg_split('~\R\s*\R~u', $text) ?: [] as $paragraph) {
+        $html .= '<p>' . site_links(implode('<br>', array_map(static fn($line) => e(trim($line)), preg_split('~\R~u', $paragraph) ?: []))) . '</p>';
+    }
+    return '<h2 class="rubrik">' . e(t('site_operator')) . '</h2>' . $html;
+}
+
+/** Credits in the imprint and beside the About text: typefaces, place data, code (wording by etarak-36, 2026-12-30). */
 function site_credits(string $lang): string
 {
     $repo = '<a target="_blank" rel="noopener" href="https://github.com/geile-sachen/geile-plakate-berlin">github.com/geile-sachen/geile-plakate-berlin</a>';
     return $lang === 'de'
-        ? '<p><strong>Schriften</strong><br>Nimbus Sans von URW++, Lizenz AGPL-3.0 mit Font-Ausnahme.<br>'
+        ? '<h2 class="rubrik">Schriften</h2><p>Nimbus Sans von <span class="zusammen">URW++</span>, Lizenz AGPL-3.0 mit Font-Ausnahme.<br>'
             . 'GeilePlakate Sans, abgeleitet aus Nimbus Sans, gleiche Lizenz.</p>'
-            . '<p><strong>Daten</strong><br>Kieze und Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, Stand 01.01.2021), Lizenz CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, Lizenz dl-de/zero-2-0.</p>'
-            . '<p><strong>Code</strong><br>Die Seite ist freie Software unter der AGPL-3.0. Quellcode und Schriften: ' . $repo . '</p>'
-        : '<p><strong>Typefaces</strong><br>Nimbus Sans by URW++, licensed AGPL-3.0 with font exception.<br>'
+            . '<h2 class="rubrik">Daten</h2><p>Kieze und Ortsteile: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, Stand 01.01.2021), Lizenz CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, Lizenz dl-de/zero-2-0.</p>'
+            . '<h2 class="rubrik">Code</h2><p>Die Seite ist freie Software unter der AGPL-3.0. Quellcode und Schriften: ' . $repo . '</p>'
+        : '<h2 class="rubrik">Typefaces</h2><p>Nimbus Sans by <span class="zusammen">URW++</span>, licensed AGPL-3.0 with font exception.<br>'
             . 'GeilePlakate Sans, derived from Nimbus Sans, same license.</p>'
-            . '<p><strong>Data</strong><br>Neighborhoods and districts: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, as of Jan 1, 2021), license CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, license dl-de/zero-2-0.</p>'
-            . '<p><strong>Code</strong><br>This site is free software under the AGPL-3.0. Source code and fonts: ' . $repo . '</p>';
+            . '<h2 class="rubrik">Data</h2><p>Neighborhoods and districts: Amt für Statistik Berlin-Brandenburg, Lebensweltlich orientierte Räume (LOR, as of Jan 1, 2021), license CC BY 3.0 DE; Geoportal Berlin, ALKIS Ortsteile, license dl-de/zero-2-0.</p>'
+            . '<h2 class="rubrik">Code</h2><p>This site is free software under the AGPL-3.0. Source code and fonts: ' . $repo . '</p>';
 }
 
 /**
@@ -79,10 +103,14 @@ function site_paragraphs(string $text, string $title): string
     return $html;
 }
 
-/** About from the settings (or the approved text): the first paragraph is the heading. */
+/**
+ * About from the settings (or the approved text): the first paragraph is the heading, and a line
+ * with only {hinweis} or {note} becomes the note on corrections and removal.
+ */
 function site_about(string $lang): string
 {
-    $parts = preg_split('~\R\s*\R~u', trim(about_text($lang)), 2) ?: [''];
+    $text = (string)preg_replace_callback('~^\h*\{(?:hinweis|note)\}\h*$~mu', static fn() => note_text($lang), trim(about_text($lang)));
+    $parts = preg_split('~\R\s*\R~u', $text, 2) ?: [''];
     $heading = trim((string)preg_replace('~\s+~u', ' ', $parts[0]));
     return '<h1>' . site_links(e($heading)) . '</h1>' . site_paragraphs($parts[1] ?? '', '');
 }

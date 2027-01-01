@@ -90,7 +90,7 @@ final class PublicSiteTest extends WebTestCase
         $answer = $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta', 'imprint_de' => 'Impressum']);
 
         self::assertSame(422, $answer->status);
-        self::assertMatchesRegularExpression('~role="alert">[^<]*Impressum, englisch~', $answer->body);
+        self::assertMatchesRegularExpression('~role="alert">[^<]*Impressum, Sonstiges, englisch~', $answer->body);
         self::assertSame('hidden', setting('site_state', 'hidden'));
     }
 
@@ -248,14 +248,49 @@ final class PublicSiteTest extends WebTestCase
                 self::assertSame(200, $page->status, $path);
                 self::assertStringContainsString('<div class="text text-', $page->body, $path);
                 self::assertStringContainsString('<a href="' . $other . '" lang="' . substr($other, 1, 2) . '" hreflang=', $page->body, $path);
-                self::assertStringContainsString('<a class="schliessen" href="' . substr($path, 0, 4) . '">', $page->body, $path);
+                if (!in_array($path, ['/de/ueber', '/en/about'], true)) {
+                    self::assertStringContainsString('<a class="schliessen" href="' . substr($path, 0, 4) . '">', $page->body, $path);
+                }
             }
         }
         $imprint = $this->get('/de/impressum')->body;
         self::assertStringContainsString('<h1>Impressum</h1><p><strong>Max Muster</strong><br>Beispielweg 1</p>', $imprint);
-        self::assertStringContainsString('<strong>Schriften</strong>', $imprint);
+        self::assertStringContainsString('<h2 class="rubrik">Schriften</h2>', $imprint);
         self::assertSame(404, $this->get('/de/about')->status);
         self::assertSame(301, $this->get('/de/ueber/')->status);
+    }
+
+    #[TestDox('Short imprint: the About page shows operator, typefaces, data and code beside the text, and not the other imprint text')]
+    public function testShortImprint(): void
+    {
+        self::site('beta');
+        save_setting('operator', "Max Muster\nBeispielweg 1");
+        save_setting('imprint_de', 'Nur im Impressum');
+
+        foreach (['/de/ueber' => ['Betreiber', 'Schriften'], '/en/about' => ['Operator', 'Typefaces']] as $path => $headings) {
+            $page = $this->get($path)->body;
+            self::assertStringContainsString('<aside class="text-spalte"', $page);
+            foreach ($headings as $heading) {
+                self::assertStringContainsString('<h2 class="rubrik">' . $heading . '</h2>', $page);
+            }
+            self::assertStringContainsString('<p>Max Muster<br>Beispielweg 1</p>', $page);
+            self::assertStringNotContainsString('Nur im Impressum', $page);
+            self::assertStringNotContainsString('class="schliessen"', $page);
+            self::assertStringContainsString('<a class="knopf dunkel" href="' . $path . '" aria-current="page">', $page);
+        }
+        $imprint = $this->get('/de/impressum')->body;
+        self::assertStringNotContainsString('<aside', $imprint);
+        self::assertStringContainsString('<a class="knopf" href="/de/ueber">', $imprint, 'About is only dark on its own page');
+    }
+
+    #[TestDox('Imprint missing: the operator alone counts as an imprint')]
+    public function testOperatorCountsAsImprint(): void
+    {
+        $csrf = $this->signedInOwner();
+
+        $this->post('/settings/site', ['csrf' => $csrf, 'site_state' => 'beta', 'operator' => 'Max', 'privacy_de' => 'c', 'privacy_en' => 'd']);
+
+        self::assertSame('beta', setting('site_state'));
     }
 
     #[TestDox('Nothing published: the page says so')]
@@ -405,7 +440,7 @@ final class PublicSiteTest extends WebTestCase
         $page = $this->get('/de/1')->body;
 
         self::assertMatchesRegularExpression('~<header class="kopf"><a class="name" href="/de/"[^>]*>.*Geile</span>.*Plakate</span>.*\.Berlin</span></a>~s', $page);
-        self::assertStringContainsString('<a class="knopf dunkel" href="/de/ueber">Über</a>', $page);
+        self::assertStringContainsString('<a class="knopf" href="/de/ueber">Über</a>', $page);
         self::assertStringContainsString('<a href="/de/1" lang="de" aria-current="true">DE</a>', $page);
         self::assertStringContainsString('<a href="/en/1" lang="en" hreflang="en">EN</a>', $page);
         self::assertLessThan(strpos($page, '/de/impressum'), strpos($page, '</main>'));
