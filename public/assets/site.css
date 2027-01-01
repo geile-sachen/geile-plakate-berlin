@@ -14,9 +14,12 @@
   --knopf: rgba(230, 230, 228, .55);          /* schlimmster Fall über Schwarz 4,7:1 */
   color-scheme: light dark;
 }
+/* Dark follows the device; data-modus (theme.js) is the visitor's own choice and wins. */
 @media (prefers-color-scheme: dark) {
-  :root { --grund: #111110; --flaeche: #22211F; --schrift: #ECE9E2; --grau: #8C8A85; --knopf: rgba(58, 57, 54, .78); }
+  :root:where(:not([data-modus="hell"])) { --grund: #111110; --flaeche: #22211F; --schrift: #ECE9E2; --grau: #8C8A85; --knopf: rgba(58, 57, 54, .78); }
 }
+:root:where([data-modus="dunkel"]) { --grund: #111110; --flaeche: #22211F; --schrift: #ECE9E2; --grau: #8C8A85; --knopf: rgba(58, 57, 54, .78); color-scheme: dark; }
+:root:where([data-modus="hell"]) { color-scheme: light; }
 /* dunkles Knopf-Glas: .78 statt .70, damit es auch über Weiß 4,8:1 hält */
 
 /* ---------- Bedeutung: daraus lesen alle Bausteine ---------- */
@@ -118,9 +121,10 @@ u, .unterstrichen { text-decoration: underline; text-underline-offset: var(--unt
 .knopf.sprache::before { display: none; }   /* die unsichtbare Tippfläche lag sonst über beiden Hälften und schluckte den Klick */
 .knopf.sprache > a { position: relative; }
 .knopf.sprache > a { min-height: var(--knopf-h); padding-left: var(--knopf-x); padding-right: var(--knopf-x); display: inline-flex; align-items: center; transition: background-color var(--t-farbe); }
-.knopf.sprache > a + a { border-left: 1px solid var(--teiler); }
+.knopf.sprache { gap: 1px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }   /* the gap between DE and EN is see-through */
+.knopf.sprache > a { background-color: var(--knopf); -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas); }
 .knopf.sprache > a[aria-current] { font-weight: 700; }
-@media (hover: hover) { .knopf.sprache:hover { background-image: none; } .knopf.sprache > a:hover { background-color: var(--toenung); } }
+@media (hover: hover) { .knopf.sprache:hover { background-image: none; } .knopf.sprache > a:hover { background-image: linear-gradient(var(--toenung), var(--toenung)); } }
 
 /* Menü -------------------------------------------------------------------
    Zeile Hover: Tönung · aktive Ansicht/Modus: unterstrichen · Optionen inaktiv: Nebentext */
@@ -246,8 +250,16 @@ img.lade.da { opacity: 1; }
 
 .anzeige { position: relative; display: flex; }
 .anzeige > summary { padding-top: 0; }
-.anzeige > summary > svg { width: 20px; height: 20px; margin-top: 0; fill: currentColor; }
-.anzeige-menue { position: absolute; top: calc(100% + var(--a-2)); left: 0; z-index: 40; }
+.anzeige > summary svg { width: 20px; height: 20px; margin-top: 0; fill: currentColor; }
+.anzeige > summary span { display: flex; }
+.anzeige > summary > .nur-schmal { display: none; }
+@media (max-width: 700px) { .anzeige > summary > .nur-breit { display: none; } .anzeige > summary > .nur-schmal { display: flex; } }
+.anzeige-menue { position: absolute; top: calc(100% + var(--a-2)); right: 0; z-index: 40; }
+.modus { display: grid; gap: 2px; border-top: 1px solid var(--teiler); padding-top: 2px; }
+.modus[hidden] { display: none; }
+.modus button { font: inherit; color: var(--neben); background: none; border: 0; cursor: pointer; text-align: left; padding: var(--a-2) var(--a-3); border-radius: var(--r-1); }
+.modus button[aria-pressed="true"] { color: var(--text); text-decoration: underline; text-underline-offset: var(--unterstrich); }
+@media (hover: hover) { .modus button:hover { background: var(--toenung); } }
 
 /* Inhalt: 20 % der Fensterhöhe Luft unter der Knopfzeile */
 #inhalt { padding-top: 20vh; }
@@ -255,7 +267,13 @@ img.lade.da { opacity: 1; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a-6) var(--luecke); }
 .grid > a { display: flex; flex-direction: column; justify-content: flex-end; }
 .grid img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
-@media (max-width: 700px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-5) var(--luecke); } .zeile { font-size: var(--s-1); } }
+@media (max-width: 700px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-5) var(--luecke); } .zeile { font-size: var(--s-1); }
+  /* no view chosen: on a phone the posters stand one below the other, uncropped, like the feed */
+  .grid.auto { grid-template-columns: minmax(0, 1fr); gap: var(--a-6); justify-items: start; }
+  .grid.auto > a { max-width: 100%; }
+  .grid.auto img { width: auto; max-width: 100%; max-height: calc(100svh - 140px); aspect-ratio: auto; object-fit: fill; }
+  .anzeige-menue > a.an-schmal span { text-decoration: underline; text-underline-offset: var(--unterstrich); } }
+@media (min-width: 701px) { .anzeige-menue > a.an-breit span { text-decoration: underline; text-underline-offset: var(--unterstrich); } }
 .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a-6); justify-items: start; }
 .feed > a { max-width: 100%; }
 .feed img { width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 140px); }
@@ -303,7 +321,8 @@ h1.zeile { font: inherit; }
 /* AI-generated paper texture from ctrlc.ai, CC0 (vendor/papier-LICENSE.txt) */
 .karte-blatt::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: url("vendor/papier-schaeden.jpg") center / 100% 100%; mix-blend-mode: multiply; opacity: var(--deck); }
-@media (prefers-color-scheme: dark) { .karte-blatt::after { filter: invert(1) opacity(.7); mix-blend-mode: screen; } }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-modus="hell"])) .karte-blatt::after { filter: invert(1) opacity(.7); mix-blend-mode: screen; } }
+:root[data-modus="dunkel"] .karte-blatt::after { filter: invert(1) opacity(.7); mix-blend-mode: screen; }
 .karte-wort { position: relative; font-family: var(--display); text-transform: lowercase; font-size: var(--karte-schrift, 34cqi); line-height: .95;
   transform-origin: 0 0; align-self: flex-start; padding: 0 .12em; margin: 0 -.12em; }
 .karte-abstand { height: 60svh; }   /* exactly the flight path: 60 % of the window height */

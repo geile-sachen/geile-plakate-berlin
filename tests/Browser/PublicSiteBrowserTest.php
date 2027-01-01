@@ -72,6 +72,24 @@ final class PublicSiteBrowserTest extends BrowserTestCase
         $this->waitFor("document.querySelector('.modal-huelle').hidden && location.pathname === '/de/ueber'", 'The window did not close');
     }
 
+    #[TestDox('Choose dark: the next page in the same tab is dark too, and nothing else is stored')]
+    public function testChooseDark(): void
+    {
+        self::site();
+        $this->visit('/de/');
+        $this->waitFor("document.readyState === 'complete'", 'The stream did not load');
+        $this->script("document.querySelector('.anzeige').open = true;");
+        $this->click('.anzeige-menue button[data-modus=dunkel]');
+        $this->waitFor("document.documentElement.dataset.modus === 'dunkel'", 'The page did not turn dark');
+
+        $this->visit('/de/ueber');
+        $this->waitFor("document.readyState === 'complete'", 'About did not load');
+
+        self::assertSame('dunkel', $this->script('return document.documentElement.dataset.modus;'));
+        self::assertSame(['gp-modus'], $this->script('return Object.keys(sessionStorage);'));
+        self::assertSame(0, $this->script('return localStorage.length + document.cookie.length;'));
+    }
+
     #[TestDox('Phone: a very long title wraps in every view, nothing scrolls sideways and nothing comes from elsewhere')]
     public function testPhone(): void
     {

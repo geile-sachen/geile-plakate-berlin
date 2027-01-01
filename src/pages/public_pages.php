@@ -127,17 +127,20 @@ function public_icon(string $name): string
     return '<svg aria-hidden="true" viewBox="0 -960 960 960"><path d="' . PUBLIC_ICONS[$name] . '"/></svg>';
 }
 
-/** The view of the stream from the address: grid unless ?view=feed or ?view=list. */
+/**
+ * The view of the stream from the address: ?view=grid, feed or list. Without one it is 'auto': the page
+ * is a grid, which the style sheet shows as a feed on phones, so nothing has to be stored or guessed.
+ */
 function public_view(): string
 {
-    $view = $_GET['view'] ?? 'grid';
-    return is_string($view) && isset(PUBLIC_VIEWS[$view]) ? $view : 'grid';
+    $view = $_GET['view'] ?? null;
+    return is_string($view) && isset(PUBLIC_VIEWS[$view]) ? $view : 'auto';
 }
 
 /** Address of the stream or of a list ($base) in a view, from an older page on when $before is given. */
 function public_stream_path(string $base, string $view, ?int $before = null): string
 {
-    $query = array_filter(['view' => $view === 'grid' ? null : $view, 'before' => $before]);
+    $query = array_filter(['view' => $view === 'auto' ? null : $view, 'before' => $before]);
     return $base . ($query ? '?' . http_build_query($query) : '');
 }
 
@@ -178,19 +181,29 @@ function public_page(string $lang, string $title, string $body, string|array $al
     }
     $views = '';
     foreach (array_keys(PUBLIC_VIEWS) as $v) {
-        $views .= '<a href="' . e(public_stream_path($base ?? "/$lang/", $v)) . '"' . ($v === $view ? ' aria-current="page"' : '') . '>'
+        // Without a chosen view the style sheet marks grid or feed, whichever the screen shows.
+        $current = $view === 'auto' ? ['grid' => ' class="an-breit"', 'feed' => ' class="an-schmal"'][$v] ?? '' : ($v === $view ? ' aria-current="page"' : '');
+        $views .= '<a href="' . e(public_stream_path($base ?? "/$lang/", $v)) . '"' . $current . '>'
             . public_icon($v) . '<span>' . e(t('site_view_' . $v)) . '</span></a>';
     }
     $path = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     // aria-current only where the button leads to the page itself.
     $button = static fn(string $href, string $label, bool $on, bool $here): string => '<a class="knopf' . ($on ? ' dunkel' : '') . '" href="' . $href . '"'
         . ($on && $here ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
+    // Light or dark by choice; shown by site.js, because it needs the script.
+    $modes = '<div class="modus" hidden>';
+    foreach (['hell', 'dunkel'] as $mode) {
+        $modes .= '<button type="button" data-modus="' . $mode . '" aria-pressed="false">' . e(t('site_mode_' . $mode)) . '</button>';
+    }
+    $modes .= '</div>';
     echo '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         // Within the site only, so the title card can tell a visitor who comes back to the start from one arriving from outside.
         . '<meta name="referrer" content="same-origin">'
         . ($state !== 'live' ? '<meta name="robots" content="noindex">' : '')
-        . '<title>' . e($title) . '</title>' . $addresses . ($preview === null ? '' : public_preview($preview)) . '<link rel="stylesheet" href="' . e(asset('site.css')) . '"></head><body>'
+        . '<title>' . e($title) . '</title>' . $addresses . ($preview === null ? '' : public_preview($preview)) . '<link rel="stylesheet" href="' . e(asset('site.css')) . '">'
+        // Before the page is drawn, so a chosen light or dark never flashes the other one.
+        . '<script src="' . e(asset('theme.js')) . '"></script></head><body>'
         . '<a class="sprung" href="#inhalt">' . e(t('site_skip')) . '</a>'
         // Title card (task 5.4b): site.js shows it on arrival from elsewhere, and its words fly into the name while the page scrolls.
         . ($card ? '<div class="karte" id="karte" aria-hidden="true" hidden><div class="karte-blatt" id="karte-blatt">'
@@ -206,10 +219,12 @@ function public_page(string $lang, string $title, string $body, string|array $al
         . $button("/$lang/", t('site_posters'), $section === 'posters', $path === "/$lang/")
         . $button($text('ueber'), t('site_about'), $section === 'about', true)
         // A disclosure, so the menu opens without JavaScript.
-        // The button shows the current view; About has nothing to switch.
-        . ($section === 'about' ? '' : '<details class="anzeige"><summary class="knopf" aria-label="' . e(t('site_view')) . '" title="' . e(t('site_view')) . '">'
-            . public_icon($view ?? 'grid') . '</summary><div class="anzeige-menue">' . $views . '</div></details>')
         . '<span class="knopf sprache">' . $languages . '</span>'
+        // The view menu comes last, so nothing moves where it is left out. Its button shows the
+        // current view; About has nothing to switch.
+        . ($section === 'about' ? '' : '<details class="anzeige"><summary class="knopf" aria-label="' . e(t('site_view')) . '" title="' . e(t('site_view')) . '">'
+            . ($view === 'auto' ? '<span class="nur-breit">' . public_icon('grid') . '</span><span class="nur-schmal">' . public_icon('feed') . '</span>' : public_icon($view ?? 'grid'))
+            . '</summary><div class="anzeige-menue">' . $views . $modes . '</div></details>')
         . '</div></nav>'
         . '<main id="inhalt" tabindex="-1">' . $body . '</main></div>'
         . '<footer class="fuss"><span class="fuss-gruppe"><a class="knopf" href="' . $text('impressum') . '">' . e(t('site_imprint')) . '</a>'
@@ -313,7 +328,7 @@ function page_public_stream(string $lang): never
 {
     $view = public_view();
     [$items, $more, $any] = public_entries($lang, $view, "/$lang/");
-    $card = $view === 'grid' && public_before() === null && $any;
+    $card = in_array($view, ['auto', 'grid'], true) && public_before() === null && $any;
     $o = '<h1 class="versteckt">' . e(t('site_stream')) . '</h1>' . ($any ? '' : '<p class="leer">' . e(t(public_before() === null ? 'site_empty' : 'site_no_older')) . '</p>')
         . $items . $more;
     public_page($lang, 'geileplakate.berlin', $o, public_stream_path('/', $view, public_before()), view: $view, card: $card, section: 'posters');
@@ -368,12 +383,12 @@ function public_before(): ?int
  */
 function public_entries(string $lang, string $view, string $base, ?array $filter = null): array
 {
-    $size = PUBLIC_VIEWS[$view];
+    $size = PUBLIC_VIEWS[$view === 'auto' ? 'grid' : $view];
     $entries = public_stream(public_before(), $size, $filter);
     $older = count($entries) > $size;
     $entries = array_slice($entries, 0, $size);
     // Grid: three columns, two on a phone; feed: one poster under the other; list: number and title.
-    $sizes = $view === 'grid' ? '(max-width: 700px) 50vw, 33vw' : '100vw';
+    $sizes = ['grid' => '(max-width: 700px) 50vw, 33vw', 'auto' => '(max-width: 700px) 100vw, 33vw'][$view] ?? '100vw';
     $items = '';
     foreach ($entries as $i => $p) {
         $facts = poster_public_facts($p, $lang);
@@ -392,7 +407,7 @@ function public_entries(string $lang, string $view, string $base, ?array $filter
         $last = end($entries);
         $more = '<p class="mehr"><a class="knopf" href="' . e(public_stream_path($base, $view, (int)$last['public_no'])) . '">' . e(t('site_older')) . '</a></p>';
     }
-    return [$entries ? '<div class="' . ($view === 'list' ? 'liste' : $view) . '">' . $items . '</div>' : '', $more, (bool)$entries];
+    return [$entries ? '<div class="' . (['list' => 'liste', 'auto' => 'grid auto'][$view] ?? $view) . '">' . $items . '</div>' : '', $more, (bool)$entries];
 }
 
 /** About, Beta, imprint or privacy on a page of its own; site.js opens all but About as a window over the page. */

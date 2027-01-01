@@ -22,26 +22,34 @@ The start page SHALL show the published posters as a grid, most recently publish
 - **THEN** the page says so instead of appearing broken
 
 ### Requirement: Three ways to view the stream
-A menu on every public page SHALL offer three views of the published posters: the grid (two columns on phones, three on larger screens), the feed of large images one below the other, and a list of padded numbers and titles such as "003 – Titel". Each view SHALL have its own address, work without JavaScript and mark itself as the current one in the menu. Every image and line SHALL lead to the poster's page.
+A menu SHALL offer three views of the published posters: the grid (two columns on phones, three on larger screens), the feed of large images one below the other, and a list of padded numbers and titles such as "003 – Titel". Each view SHALL have its own address, work without JavaScript and mark itself as the current one in the menu. Without a chosen view, phones SHALL show the feed and larger screens the grid. Every image and line SHALL lead to the poster's page.
 
 #### Scenario: Switch to the list
 - **WHEN** a visitor picks "Liste" in the menu
 - **THEN** they see one line per stream entry with its padded number and title, linked to its page
 
+#### Scenario: Start page without a chosen view
+- **WHEN** a visitor opens the start page on a phone and on a computer
+- **THEN** the phone shows one poster below the other and the computer shows three columns
+
 #### Scenario: Grid on a phone
-- **WHEN** a visitor opens the grid on a phone
+- **WHEN** a visitor picks "Grid" on a phone
 - **THEN** the posters stand in two columns and the browser loads the small image size
 
 #### Scenario: Unknown view
 - **WHEN** a visitor opens the start page with a view the site does not know
-- **THEN** they see the grid
+- **THEN** they see the start page as without a chosen view
 
 ### Requirement: Frame of every public page
-Every public page SHALL show the name at the top, a row of buttons with Posters, About, the view menu and both languages, in this order, that stays at the top while the page scrolls, and the imprint and privacy links at the very end. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device, and nothing SHALL be stored in the browser. Posters SHALL be dark on the stream, the lists and the poster pages, About on the About page. The view menu SHALL show the icon of the current view, and SHALL be left out on the About page.
+Every public page SHALL show the name at the top, a row of buttons with Posters, About, both languages and the view menu, in this order, that stays at the top while the page scrolls, and the imprint and privacy links at the very end. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device unless the visitor chooses one in the view menu; the choice SHALL be kept for the browser tab only (session storage), and nothing else SHALL be stored in the browser. Posters SHALL be dark on the stream, the lists and the poster pages, About on the About page. The view menu SHALL show the icon of the current view, and SHALL be left out on the About page.
 
 #### Scenario: Where the visitor is
 - **WHEN** a visitor opens the start page, then About
 - **THEN** Posters is dark on the start page and About is dark on the About page, which has no view menu
+
+#### Scenario: Choose dark
+- **WHEN** a visitor picks "Dunkel" in the view menu and then opens another page in the same tab
+- **THEN** that page is dark too
 
 #### Scenario: Without JavaScript
 - **WHEN** a visitor's browser runs no JavaScript
@@ -192,7 +200,7 @@ Public pages SHALL load nothing from other servers, SHALL set no cookies for vis
 
 #### Scenario: Nothing stored in the browser
 - **WHEN** the scripts of the public pages run
-- **THEN** they use no cookies, local storage, session storage or other browser storage
+- **THEN** they use no cookies, local storage or other lasting storage, and session storage only for the chosen light or dark
 
 ### Requirement: Link previews
 Poster pages SHALL provide title, image and description for previews in messengers and social networks.
