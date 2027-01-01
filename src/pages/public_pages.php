@@ -46,6 +46,12 @@ function public_route(string $path): bool
             page_public_text($lang, $key);
         }
     }
+    // Lists: the words in the address follow the language (design, "Addresses").
+    [$kiez, $district] = ['kiez', $lang === 'de' ? 'stadtteil' : 'district'];
+    if (preg_match('~^/(tag|' . $kiez . '|' . $district . ')/([a-z0-9._-]{1,80})$~', $rest, $n)) {
+        public_canonical($path, "/$lang/" . $n[1] . '/' . $n[2], $query);
+        page_public_list($lang, $n[1], $n[2]);
+    }
     if (preg_match('~^/0*([1-9]\d{0,8})(?:/0*([1-9]\d{0,4}))?$~', $rest, $n)) {
         public_canonical($path, "/$lang/" . $n[1] . (isset($n[2]) ? '/' . $n[2] : ''), $query);
         page_public_entry($lang, (int)$n[1], isset($n[2]) ? (int)$n[2] : null);
@@ -128,19 +134,20 @@ function public_view(): string
     return isset(PUBLIC_VIEWS[$view]) ? $view : 'grid';
 }
 
-/** Address of the stream in a view, from an older page on when $before is given. */
-function public_stream_path(string $lang, string $view, ?int $before = null): string
+/** Address of the stream or of a list ($base) in a view, from an older page on when $before is given. */
+function public_stream_path(string $base, string $view, ?int $before = null): string
 {
     $query = array_filter(['view' => $view === 'grid' ? null : $view, 'before' => $before]);
-    return "/$lang/" . ($query ? '?' . http_build_query($query) : '');
+    return $base . ($query ? '?' . http_build_query($query) : '');
 }
 
 /**
  * Full public page. $alternate is the same page in the other language, without the language part
  * (or the address in each language, for pages whose address differs);
- * $view is the stream view the page belongs to (null: none).
+ * $view is the stream view the page belongs to (null: none); $base the list the view menu switches, else the stream.
+ * $preview is what messengers and social networks show for a link to the page.
  */
-function public_page(string $lang, string $title, string $body, string|array $alternate, int $status = 200, ?string $view = null, bool $card = false): never
+function public_page(string $lang, string $title, string $body, string|array $alternate, int $status = 200, ?string $view = null, bool $card = false, ?string $base = null, ?array $preview = null): never
 {
     http_response_code($status);
     $state = site_state();
@@ -157,13 +164,20 @@ function public_page(string $lang, string $title, string $body, string|array $al
         default => '',
     };
     $languages = '';
+    // For search engines: the one address of this page, and the address in each language.
+    $addresses = '';
     foreach (['de', 'en'] as $code) {
-        $languages .= '<a href="' . (is_array($alternate) ? $alternate[$code] : '/' . $code . $alternate) . '" lang="' . $code . '"' . ($code === $lang ? ' aria-current="true"' : ' hreflang="' . $code . '"') . '>'
+        $path = is_array($alternate) ? $alternate[$code] : '/' . $code . $alternate;
+        $languages .= '<a href="' . e($path) . '" lang="' . $code . '"' . ($code === $lang ? ' aria-current="true"' : ' hreflang="' . $code . '"') . '>'
             . strtoupper($code) . '</a>';
+        if ($status === 200) {
+            $addresses .= ($code === $lang ? '<link rel="canonical" href="' . e(public_address($path)) . '">' : '')
+                . '<link rel="alternate" hreflang="' . $code . '" href="' . e(public_address($path)) . '">';
+        }
     }
     $views = '';
     foreach (array_keys(PUBLIC_VIEWS) as $v) {
-        $views .= '<a href="' . e(public_stream_path($lang, $v)) . '"' . ($v === $view ? ' aria-current="page"' : '') . '>'
+        $views .= '<a href="' . e(public_stream_path($base ?? "/$lang/", $v)) . '"' . ($v === $view ? ' aria-current="page"' : '') . '>'
             . public_icon($v) . '<span>' . e(t('site_view_' . $v)) . '</span></a>';
     }
     echo '<!DOCTYPE html><html lang="' . $lang . '"><head><meta charset="utf-8">'
@@ -171,7 +185,7 @@ function public_page(string $lang, string $title, string $body, string|array $al
         // Within the site only, so the title card can tell a visitor who comes back to the start from one arriving from outside.
         . '<meta name="referrer" content="same-origin">'
         . ($state !== 'live' ? '<meta name="robots" content="noindex">' : '')
-        . '<title>' . e($title) . '</title><link rel="stylesheet" href="' . e(asset('site.css')) . '"></head><body>'
+        . '<title>' . e($title) . '</title>' . $addresses . ($preview === null ? '' : public_preview($preview)) . '<link rel="stylesheet" href="' . e(asset('site.css')) . '"></head><body>'
         . '<a class="sprung" href="#inhalt">' . e(t('site_skip')) . '</a>'
         // Title card (task 5.4b): site.js shows it on arrival from elsewhere, and its words fly into the name while the page scrolls.
         . ($card ? '<div class="karte" id="karte" aria-hidden="true" hidden><div class="karte-blatt" id="karte-blatt">'
@@ -203,6 +217,25 @@ function public_not_found(string $lang, int $status = 404): never
         . '<p><a class="textlink" href="/' . $lang . '/">' . e(t('site_to_stream')) . '</a></p></div>', '/', $status);
 }
 
+/**
+ * Link preview (Open Graph, which messengers and social networks read).
+ * @param array{title: string, description: string, path: string, image: ?array, alt: string} $preview
+ */
+function public_preview(array $preview): string
+{
+    $tags = ['og:type' => 'article', 'og:site_name' => 'geileplakate.berlin', 'og:title' => $preview['title'],
+        'og:description' => $preview['description'], 'og:url' => public_address($preview['path'])];
+    if ($preview['image'] !== null) {
+        $tags += ['og:image' => public_address('/media/' . $preview['image']['storage_key']), 'og:image:width' => (int)$preview['image']['width'],
+            'og:image:height' => (int)$preview['image']['height'], 'og:image:alt' => $preview['alt']];
+    }
+    $o = '<meta name="description" content="' . e($preview['description']) . '"><meta name="twitter:card" content="summary_large_image">';
+    foreach ($tags as $property => $content) {
+        $o .= '<meta property="' . $property . '" content="' . e((string)$content) . '">';
+    }
+    return $o;
+}
+
 /** Image of a published poster in sizes for every screen; width and height reserve the space while it loads. */
 function public_image(int $posterId, string $alt, bool $first, string $sizes = '100vw'): string
 {
@@ -226,6 +259,21 @@ function public_place(array $facts): string
 {
     $place = $facts['place'];
     return $place === null ? '' : $place['name'] . ($place['ortsteil'] !== '' && $place['ortsteil'] !== $place['name'] ? ' (' . $place['ortsteil'] . ')' : '');
+}
+
+/** Kiez and Ortsteil, each linked to its list. A Kiez named like its Ortsteil links the wider one. */
+function public_place_links(string $lang, array $facts): string
+{
+    $place = $facts['place'];
+    if ($place === null) {
+        return '';
+    }
+    $kiez = '<a href="/' . $lang . '/kiez/' . e($place['code']) . '">' . e($place['name']) . '</a>';
+    if ($place['ortsteil'] === '') {
+        return $kiez;
+    }
+    $district = '<a href="/' . $lang . '/' . ($lang === 'de' ? 'stadtteil' : 'district') . '/' . e(address_slug($place['ortsteil'])) . '">' . e($place['ortsteil']) . '</a>';
+    return $place['ortsteil'] === $place['name'] ? $district : "$kiez ($district)";
 }
 
 /** Names of designers or clients, joined. */
@@ -255,21 +303,71 @@ function public_number(int $number): string
 function page_public_stream(string $lang): never
 {
     $view = public_view();
-    $size = PUBLIC_VIEWS[$view];
-    $before = isset($_GET['before']) && ctype_digit((string)$_GET['before']) ? (int)$_GET['before'] : null;
-    $entries = public_stream($before, $size);
-    $more = count($entries) > $size;
-    $entries = array_slice($entries, 0, $size);
-    $o = '<h1 class="versteckt">' . e(t('site_stream')) . '</h1>';
-    if (!$entries) {
-        $o .= '<p class="leer">' . e(t($before === null ? 'site_empty' : 'site_no_older')) . '</p>';
+    [$items, $more, $any] = public_entries($lang, $view, "/$lang/");
+    $card = $view === 'grid' && public_before() === null && $any;
+    $o = '<h1 class="versteckt">' . e(t('site_stream')) . '</h1>' . ($any ? '' : '<p class="leer">' . e(t(public_before() === null ? 'site_empty' : 'site_no_older')) . '</p>')
+        . $items . $more;
+    public_page($lang, 'geileplakate.berlin', $o, public_stream_path('/', $view, public_before()), view: $view, card: $card);
+}
+
+/** Posters that share a tag, a Kiez or an Ortsteil, shown like the stream (spec: Lists by tag and place). */
+function page_public_list(string $lang, string $kind, string $key): never
+{
+    if ($kind === 'tag') {
+        $tag = public_tag($key, $lang) ?? public_not_found($lang);
+        if ($tag[0] === 'merged') {
+            header('Location: /' . $lang . '/tag/' . $tag[1], true, 301);
+            exit;
+        }
+        if ($tag[0] === 'gone') {
+            public_not_found($lang, 410);
+        }
+        [, $name, $filter] = $tag;
+        $alternate = ['de' => "/de/tag/$key", 'en' => "/en/tag/$key"];
+    } elseif ($kind === 'kiez') {
+        [$name, $filter] = public_kiez($key) ?? public_not_found($lang);
+        $alternate = ['de' => "/de/kiez/$key", 'en' => "/en/kiez/$key"];
+    } else {
+        [$name, $filter] = public_ortsteil($key) ?? public_not_found($lang);
+        $alternate = ['de' => "/de/stadtteil/$key", 'en' => "/en/district/$key"];
     }
+    $count = public_count($filter);
+    if ($count === 0) {
+        public_not_found($lang);
+    }
+    $view = public_view();
+    $base = $alternate[$lang];
+    [$items, $more, $any] = public_entries($lang, $view, $base, $filter);
+    $o = '<div class="listen-kopf"><a class="zurueck" href="/' . $lang . '/">← ' . e(t('site_overview')) . '</a>'
+        . '<h1>' . e($name) . '</h1><p class="anzahl">' . e(t($count === 1 ? 'site_count_one' : 'site_count', ['n' => $count])) . '</p></div>'
+        . ($any ? '' : '<p class="leer">' . e(t('site_no_older')) . '</p>') . $items . $more;
+    public_page($lang, $name . ' · geileplakate.berlin', $o,
+        array_map(static fn(string $a): string => public_stream_path($a, $view, public_before()), $alternate), view: $view, base: $base);
+}
+
+/** Number below which an older page of the stream or of a list starts, or null for the first page. */
+function public_before(): ?int
+{
+    return isset($_GET['before']) && ctype_digit((string)$_GET['before']) ? (int)$_GET['before'] : null;
+}
+
+/**
+ * One page of entries in a view, and the link to the older ones.
+ * @param ?array{0: string, 1: list<int>} $filter narrows to a list; its entries lead to the first matching motif
+ * @return array{0: string, 1: string, 2: bool} the entries, the link, and whether there are any
+ */
+function public_entries(string $lang, string $view, string $base, ?array $filter = null): array
+{
+    $size = PUBLIC_VIEWS[$view];
+    $entries = public_stream(public_before(), $size, $filter);
+    $older = count($entries) > $size;
+    $entries = array_slice($entries, 0, $size);
     // Grid: three columns, two on a phone; feed: one poster under the other; list: number and title.
     $sizes = $view === 'grid' ? '(max-width: 700px) 50vw, 33vw' : '100vw';
     $items = '';
     foreach ($entries as $i => $p) {
         $facts = poster_public_facts($p, $lang);
-        $href = '/' . $lang . '/' . (int)$p['public_no'];
+        $href = '/' . $lang . ($filter === null ? '/' . (int)$p['public_no'] : poster_path((int)$p['id']));
         if ($view === 'list') {
             $image = public_images((int)$p['id'])['web_s'] ?? null;
             $items .= '<a href="' . $href . '"' . ($image !== null ? ' data-bild="/media/' . e($image['storage_key']) . '"' : '') . '>'
@@ -279,15 +377,12 @@ function page_public_stream(string $lang): never
         $items .= '<a href="' . $href . '"><p class="zeile">' . public_line($facts) . '</p>'
             . '<span class="bild-rahmen">' . public_image((int)$p['id'], $facts['alt_text'], $i < 3, $sizes) . public_series_icon((int)$p['motifs']) . '</span></a>';
     }
-    $card = $view === 'grid' && $before === null && $entries;
-    if ($entries) {
-        $o .= '<div class="' . ($view === 'list' ? 'liste' : $view) . '">' . $items . '</div>';
-    }
-    if ($more) {
+    $more = '';
+    if ($older) {
         $last = end($entries);
-        $o .= '<p class="mehr"><a class="knopf" href="' . e(public_stream_path($lang, $view, (int)$last['public_no'])) . '">' . e(t('site_older')) . '</a></p>';
+        $more = '<p class="mehr"><a class="knopf" href="' . e(public_stream_path($base, $view, (int)$last['public_no'])) . '">' . e(t('site_older')) . '</a></p>';
     }
-    public_page($lang, 'geileplakate.berlin', $o, '/' . ($view === 'grid' ? '' : '?view=' . $view), view: $view, card: $card);
+    return [$entries ? '<div class="' . ($view === 'list' ? 'liste' : $view) . '">' . $items . '</div>' : '', $more, (bool)$entries];
 }
 
 /** About, Beta, imprint or privacy on a page of its own; site.js opens the same text as a window over the page. */
@@ -323,8 +418,8 @@ function page_public_entry(string $lang, int $number, ?int $motif): never
     $o .= '<dl class="fakten"><dt>' . e(t('site_poster')) . '</dt><dd>' . public_number($number) . ' – ' . e($title) . '</dd>'
         . '<dt>' . e(t('site_client')) . '</dt><dd>' . e($client !== '' ? $client : t('site_client_unknown')) . '</dd>'
         . '<dt>' . e(t('site_design')) . '</dt><dd>' . ($facts['designers'] ? e(public_names($facts['designers'])) : e(t('site_design_unknown')) . tip_link($lang, $path, $label)) . '</dd>';
-    $rows = ['site_place' => e(public_place($facts)), 'site_date' => e((string)$facts['date']),
-        'tags' => implode(', ', array_map(static fn($t) => e($t['name']), $facts['tags']))];
+    $rows = ['site_place' => public_place_links($lang, $facts), 'site_date' => e((string)$facts['date']),
+        'tags' => implode(', ', array_map(static fn($t) => '<a href="/' . $lang . '/tag/' . e($t['key']) . '">' . e($t['name']) . '</a>', $facts['tags']))];
     foreach (array_filter($rows, static fn($v) => $v !== '') as $key => $value) {
         $o .= '<dt>' . e(t($key)) . '</dt><dd>' . $value . '</dd>';
     }
@@ -333,7 +428,10 @@ function page_public_entry(string $lang, int $number, ?int $motif): never
     [$newer, $older] = public_neighbours($number);
     $o .= '<nav class="weiter">' . ($newer !== null ? '<a rel="prev" href="/' . $lang . '/' . $newer . '">' . e(t('site_previous')) . '</a>' : '')
         . ($older !== null ? '<a rel="next" href="/' . $lang . '/' . $older . '">' . e(t('site_next')) . '</a>' : '') . '</nav></article>';
-    public_page($lang, $title . ' · geileplakate.berlin', $o, $path);
+    $description = $facts['alt_text'] !== '' ? $facts['alt_text'] : implode(', ', array_filter([t('site_preview'), $client,
+        $facts['place']['name'] ?? '', (string)$facts['date']]));
+    public_page($lang, $title . ' · geileplakate.berlin', $o, $path, preview: ['title' => $title, 'description' => $description,
+        'path' => '/' . $lang . $path, 'image' => public_images((int)$poster['id'])['web_l'] ?? null, 'alt' => $alt]);
 }
 
 /**

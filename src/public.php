@@ -62,18 +62,95 @@ function public_poster(int $posterId): ?array
 }
 
 /**
- * One page of the stream: entries with at least one public motif, newest number first.
- * @return list<array> the first public motif of each entry, with motifs = number of public motifs
+ * One page of the stream or of a list: entries with at least one public motif that matches, newest number first.
+ *
+ * $filter narrows the posters of a list: a condition with {p} for the table's alias, and its values.
+ * @param ?array{0: string, 1: list<int>} $filter
+ * @return list<array> the first matching public motif of each entry, with motifs = number of public motifs
  */
-function public_stream(?int $before = null, int $limit = STREAM_PAGE): array
+function public_stream(?int $before = null, int $limit = STREAM_PAGE, ?array $filter = null): array
 {
+    [$condition, $values] = $filter ?? ['1 = 1', []];
+    $match = static fn(string $alias): string => str_replace('{p}', $alias, $condition);
     $st = db()->prepare('SELECT ' . PUBLIC_POSTER_COLUMNS . ', (SELECT COUNT(*) FROM posters m WHERE m.entry_id = p.entry_id AND m.is_public = 1) AS motifs
         FROM posters p JOIN entries e ON e.id = p.entry_id
-        WHERE p.is_public = 1 AND e.public_no < ? AND NOT EXISTS (SELECT 1 FROM posters o WHERE o.entry_id = p.entry_id AND o.is_public = 1
-            AND (o.series_sort, o.id) < (p.series_sort, p.id))
+        WHERE p.is_public = 1 AND ' . $match('p') . ' AND e.public_no < ? AND NOT EXISTS (SELECT 1 FROM posters o WHERE o.entry_id = p.entry_id
+            AND o.is_public = 1 AND ' . $match('o') . ' AND (o.series_sort, o.id) < (p.series_sort, p.id))
         ORDER BY e.public_no DESC LIMIT ' . ($limit + 1));
-    $st->execute([$before ?? PHP_INT_MAX]);
+    $st->execute([...$values, $before ?? PHP_INT_MAX, ...$values]);
     return $st->fetchAll();
+}
+
+/** Number of stream entries in a list. @param array{0: string, 1: list<int>} $filter */
+function public_count(array $filter): int
+{
+    $st = db()->prepare('SELECT COUNT(DISTINCT p.entry_id) FROM posters p WHERE p.is_public = 1 AND ' . str_replace('{p}', 'p', $filter[0]));
+    $st->execute($filter[1]);
+    return (int)$st->fetchColumn();
+}
+
+/**
+ * The list of a tag: ['show', name, filter], ['merged', key of the tag it went into] or ['gone'];
+ * null when visitors know no such tag. Tags of hidden groups are unknown to them.
+ */
+function public_tag(string $key, string $lang): ?array
+{
+    $sql = 'SELECT t.id, t.tag_key, t.name_de, t.name_en, t.retired_at, t.merged_into, f.is_public FROM tags t
+        JOIN families f ON f.family_key = t.family_key WHERE ';
+    $st = db()->prepare($sql . 't.tag_key = ?');
+    $st->execute([$key]);
+    $tag = $st->fetch();
+    if (!$tag) {
+        return null;
+    }
+    // Follow merges to the tag that holds the posters now.
+    $target = $tag;
+    for ($step = 0; $target['merged_into'] !== null && $step < 20; $step++) {
+        $st = db()->prepare($sql . 't.id = ?');
+        $st->execute([$target['merged_into']]);
+        $target = $st->fetch() ?: $target;
+    }
+    if (!$target['is_public']) {
+        return null;
+    }
+    if ($target['retired_at'] !== null) {
+        return ['gone'];
+    }
+    if ($target['id'] !== $tag['id']) {
+        return ['merged', $target['tag_key']];
+    }
+    return ['show', $tag[$lang === 'en' ? 'name_en' : 'name_de'],
+        ['EXISTS (SELECT 1 FROM poster_tags pt WHERE pt.poster_id = {p}.id AND pt.confirmed = 1 AND pt.tag_id = ?)', [(int)$tag['id']]]];
+}
+
+/** A Kiez by its LOR code: [name, filter], or null. */
+function public_kiez(string $code): ?array
+{
+    $st = db()->prepare('SELECT id, name FROM places WHERE code = ?');
+    $st->execute([$code]);
+    $place = $st->fetch();
+    return $place ? [$place['name'], ['{p}.place_id = ?', [(int)$place['id']]]] : null;
+}
+
+/** An Ortsteil by its name in an address: [name, filter over all its Kieze], or null. */
+function public_ortsteil(string $slug): ?array
+{
+    foreach (db()->query("SELECT DISTINCT ortsteil FROM places WHERE ortsteil <> ''")->fetchAll(PDO::FETCH_COLUMN) as $name) {
+        if (address_slug($name) === $slug) {
+            $st = db()->prepare('SELECT id FROM places WHERE ortsteil = ?');
+            $st->execute([$name]);
+            $ids = array_map(intval(...), $st->fetchAll(PDO::FETCH_COLUMN));
+            return [$name, ['{p}.place_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids]];
+        }
+    }
+    return null;
+}
+
+/** A name as it stands in an address: small letters and hyphens, German letters written out. */
+function address_slug(string $name): string
+{
+    $plain = strtr(mb_strtolower($name), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', 'é' => 'e']);
+    return trim((string)preg_replace('~[^a-z0-9]+~', '-', $plain), '-');
 }
 
 /** Numbers of the next newer and the next older public entry. @return array{0: ?int, 1: ?int} */

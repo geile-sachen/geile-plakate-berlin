@@ -19,7 +19,8 @@ final class PublicPrivacyTest extends WebTestCase
         'GEHEIM-BEOBACHTUNG', 'GEHEIM-KI-BESCHREIBUNG', 'geheim/modell-name'];
 
     /** Every public address a visitor can open for poster $number, in both languages. */
-    private const ADDRESSES = ['/de/', '/en/', '/de/1', '/en/1', '/de/1/2', '/en/1/1', '/de/999', '/en/nichts'];
+    private const ADDRESSES = ['/de/', '/en/', '/de/1', '/en/1', '/de/1/2', '/en/1/1', '/de/999', '/en/nichts',
+        '/de/kiez/01100101', '/en/district/mitte', '/de/tag/occasion.music'];
 
     private static function site(string $state): void
     {

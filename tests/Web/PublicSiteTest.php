@@ -167,7 +167,8 @@ final class PublicSiteTest extends WebTestCase
         foreach (['/', '/de/', '/en/1', '/de/99'] as $path) {
             $page = $this->get($path);
             self::assertSame('', $page->header('Set-Cookie'), $path);
-            self::assertDoesNotMatchRegularExpression('~(src|href)="(https?:)?//~', $page->body, $path);
+            // The page names its own full address for search engines; nothing else may be a full address.
+            self::assertDoesNotMatchRegularExpression('~(src|href)="(https?:)?//~', str_replace('href="' . self::baseUrl() . '/', 'href="/', $page->body), $path);
         }
         self::assertSame([], $this->cookies());
     }
@@ -202,7 +203,7 @@ final class PublicSiteTest extends WebTestCase
 
         $older = $this->get('/de/?view=feed&before=2')->body;
         self::assertStringContainsString('Plakat 1 <', $older);
-        self::assertStringNotContainsString('before=', $older);
+        self::assertStringNotContainsString('class="mehr"', $older);
         // The grid shows more posters on one page.
         self::assertStringNotContainsString('before=', $this->get('/de/')->body);
     }

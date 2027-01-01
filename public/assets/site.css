@@ -295,3 +295,8 @@ h1.zeile { font: inherit; }
   transform-origin: 0 0; align-self: flex-start; padding: 0 .12em; margin: 0 -.12em; }
 .karte-abstand { height: 60svh; }   /* exactly the flight path: 60 % of the window height */
 body.karte-laeuft .name span { visibility: hidden; }
+
+/* Lists by tag and place: name and number of posters above the entries. */
+.listen-kopf { margin: 0 0 var(--a-6); }
+.listen-kopf h1 { font: inherit; margin: var(--a-4) 0 0; }
+.anzahl { color: var(--neben); margin: 0; }

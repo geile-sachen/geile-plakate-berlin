@@ -11,6 +11,13 @@ use PHPUnit\Framework\Attributes\TestDox;
 /** Spec: public-website, "Read about the site": how the texts of the text pages are built. */
 final class SiteTextsTest extends WebTestCase
 {
+    /** site_text() leaves the page language at the one it built, and the tests share one process. */
+    protected function tearDown(): void
+    {
+        set_page_language('de');
+        parent::tearDown();
+    }
+
     private static function site(string $state): void
     {
         foreach (['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'] as $name) {
