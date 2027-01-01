@@ -57,7 +57,7 @@ function site_operator(): string
         return '';
     }
     $html = '';
-    foreach (preg_split('~\R\s*\R~u', $text) ?: [] as $paragraph) {
+    foreach (preg_split('~\R\s*\R~u', with_email($text)) ?: [] as $paragraph) {
         $html .= '<p>' . site_links(implode('<br>', array_map(static fn($line) => e(trim($line)), preg_split('~\R~u', $paragraph) ?: []))) . '</p>';
     }
     return '<h2 class="rubrik">' . e(t('site_operator')) . '</h2>' . $html;
@@ -87,7 +87,7 @@ function site_credits(string $lang): string
 function site_paragraphs(string $text, string $title): string
 {
     $html = '';
-    foreach (preg_split('~\R\s*\R~u', trim($text)) ?: [] as $i => $paragraph) {
+    foreach (preg_split('~\R\s*\R~u', trim(with_email($text))) ?: [] as $i => $paragraph) {
         $lines = array_values(array_filter(array_map('trim', preg_split('~\R~u', trim($paragraph)) ?: []), fn ($l) => $l !== ''));
         if ($lines === [] || ($i === 0 && count($lines) === 1 && mb_strtolower($lines[0]) === mb_strtolower($title))) {
             continue;
@@ -102,15 +102,20 @@ function site_paragraphs(string $text, string $title): string
     return $html;
 }
 
+/** A settings text with the contact address where it says {email}. */
+function with_email(string $text): string
+{
+    return str_replace('{email}', trim(setting('contact_email')), $text);
+}
+
 /**
- * About from the settings (or the approved text): the first paragraph is the heading, then the
- * note on corrections and removal, the disclaimer and the greetings, each from its own field.
+ * About from the settings (or the approved text), then the note on corrections and removal, the
+ * disclaimer and the greetings, each from its own field. The page's name is only read aloud, so the
+ * text starts with whatever its first paragraph says.
  */
 function site_about(string $lang): string
 {
-    $parts = preg_split('~\R\s*\R~u', trim(about_part('about', $lang)), 2) ?: [''];
-    $heading = trim((string)preg_replace('~\s+~u', ' ', $parts[0]));
-    return '<h1>' . site_links(e($heading)) . '</h1>' . site_paragraphs($parts[1] ?? '', '')
+    return '<h1 class="versteckt">' . e(t('site_about')) . '</h1>' . site_part('about', $lang)
         . implode('', array_map(static fn($part) => site_part($part, $lang), ABOUT_PARTS));
 }
 

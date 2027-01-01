@@ -7,7 +7,7 @@ Shows published posters to visitors, for scrolling and discovering, in German an
 ## ADDED Requirements
 
 ### Requirement: Stream of posters
-The start page SHALL show the published posters as a grid, most recently published first. Each entry SHALL show its title and client ("Auftraggeber unbekannt" / "Client unknown" when none is known) above its image and link to its page. A series SHALL be one entry, marked by an icon on its image that names the number of motifs for screen readers.
+The start page SHALL show the published posters as a grid, most recently published first. Each entry SHALL show, below its image, its title and Kiez ("title / Kiez", the title alone while the Kiez is unknown) and link to its page. A series SHALL be one entry, marked by an icon on its image that names the number of motifs for screen readers.
 
 #### Scenario: New poster
 - **WHEN** a poster is published
@@ -22,7 +22,7 @@ The start page SHALL show the published posters as a grid, most recently publish
 - **THEN** the page says so instead of appearing broken
 
 ### Requirement: Three ways to view the stream
-A menu SHALL offer three views of the published posters: the grid (two columns on phones, three on larger screens), the feed of large images one below the other, and a list of padded numbers and titles such as "003 – Titel". Each view SHALL have its own address, work without JavaScript and mark itself as the current one in the menu. Without a chosen view, phones SHALL show the feed and larger screens the grid. Every image and line SHALL lead to the poster's page.
+A menu SHALL offer three views of the published posters: the grid (two columns on phones, three on larger screens), the feed of large images one below the other, and a list of padded numbers and titles, the number small on the baseline of the large title, without a dash. Each view SHALL have its own address, work without JavaScript and mark itself as the current one in the menu. Without a chosen view, phones SHALL show the feed and larger screens the grid. Every image and line SHALL lead to the poster's page.
 
 #### Scenario: Switch to the list
 - **WHEN** a visitor picks "Liste" in the menu
@@ -41,7 +41,7 @@ A menu SHALL offer three views of the published posters: the grid (two columns o
 - **THEN** they see the start page as without a chosen view
 
 ### Requirement: Frame of every public page
-Every public page SHALL show the name at the top, a row of buttons with Posters, About, both languages and the view menu, in this order, that stays at the top while the page scrolls, and the imprint and privacy links at the very end. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device unless the visitor chooses one in the view menu; the choice SHALL be kept for the browser tab only (session storage), and nothing else SHALL be stored in the browser. Posters SHALL be dark on the stream, the lists and the poster pages, About on the About page. The view menu SHALL show the icon of the current view, and SHALL be left out on the About page.
+Every public page SHALL show the name at the top, a row of buttons with Posters, About, both languages and the view menu, in this order, that stays at the top while the page scrolls, and at the very end the imprint and privacy links, one above the other on the right, and on the left a link to the Pixelfed profile once an account is connected. A headline or subheading of a text SHALL stand in capitals in the regular weight. The current choice in the view menu SHALL be bold, never underlined. The large space under the buttons SHALL be kept on the stream and the lists only. Every page SHALL come complete from the server and work without JavaScript; light or dark SHALL follow the device unless the visitor chooses one in the view menu; the choice SHALL be kept for the browser tab only (session storage), and nothing else SHALL be stored in the browser. Posters SHALL be dark on the stream, the lists and the poster pages, About on the About page. The view menu SHALL show the icon of the current view, and SHALL be left out on the About page.
 
 #### Scenario: Where the visitor is
 - **WHEN** a visitor opens the start page, then About
@@ -57,7 +57,7 @@ Every public page SHALL show the name at the top, a row of buttons with Posters,
 - **THEN** the menu, the views, the poster pages, the slideshow and the text pages still work
 
 ### Requirement: Poster page
-Each published poster SHALL have a page with its image, title, client, designers, Kiez and Ortsteil, date photographed and visible tags, a link back to the overview, plus links to the next newer and older poster.
+Each published poster SHALL have a page headed "title / Kiez" with its image, title, client, designers, "Kiez, Ortsteil", date photographed and visible tags as outlined pills, a link back to the overview, plus links to the next newer and older poster.
 
 #### Scenario: Series
 - **WHEN** a visitor opens a motif of a series
@@ -76,7 +76,7 @@ Each published poster SHALL have a page with its image, title, client, designers
 - **THEN** no date is shown
 
 ### Requirement: Tips about an unknown designer
-The page of a poster without a credited designer SHALL say that the designer is unknown and SHALL offer a link to name them. The link SHALL open an email to the contact address from the settings, with the number and address of the poster filled in. The address SHALL come from the site address in the configuration, never from the request; without a configured site address the email names the path of the poster only. A tip SHALL NOT change the poster; the owner checks it and enters the credit. Without a contact address, the link SHALL be left out.
+The page of a poster without a credited designer SHALL say "Unbekannt" / "Unknown" for the designer and SHALL offer a button to name them. An unknown client is shown the same way, without a button. The link SHALL open an email to the contact address from the settings, with the number and address of the poster filled in. The address SHALL come from the site address in the configuration, never from the request; without a configured site address the email names the path of the poster only. A tip SHALL NOT change the poster; the owner checks it and enters the credit. Without a contact address, the link SHALL be left out.
 
 #### Scenario: Designer unknown
 - **WHEN** a visitor opens the page of poster 12, which has no designer
@@ -211,11 +211,15 @@ Poster pages SHALL provide title, image and description for previews in messenge
 - **THEN** the preview shows the poster image and title
 
 ### Requirement: About page
-The site SHALL have an About page in both languages that says what the site is, how posters are chosen, that showing a poster is not an endorsement of its message, and that misanthropic content is left out. It SHALL name the project that inspired the site, with a link. The owner SHALL edit the text in the private area.
+The site SHALL have an About page in both languages that says what the site is, how posters are chosen, that showing a poster is not an endorsement of its message, and that misanthropic content is left out. It SHALL name the project that inspired the site, with a link. The owner SHALL edit the text in the private area. Wherever a text of the settings says `{email}`, the pages SHALL show the contact address; saving the settings SHALL put `{email}` where that address was written out.
 
 #### Scenario: Read about the site
 - **WHEN** a visitor on `/de/ueber` switches to English
 - **THEN** they see the English text at `/en/about`
+
+#### Scenario: Contact address changes
+- **WHEN** the owner changes the contact address in the settings
+- **THEN** About, imprint and privacy show the new address wherever they showed the old one
 
 #### Scenario: Text missing
 - **WHEN** the About text in the settings is empty in one language

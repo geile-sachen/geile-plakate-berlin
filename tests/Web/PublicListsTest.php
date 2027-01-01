@@ -66,7 +66,7 @@ final class PublicListsTest extends WebTestCase
         self::assertStringContainsString("href=\"/en/tag/$tag\"", $page->body, 'the other language');
         self::assertStringContainsString("href=\"/de/tag/$tag?view=list\"", $page->body, 'the views stay in the list');
         self::assertStringContainsString('class="liste"', $this->get("/de/tag/$tag?view=list")->body);
-        self::assertStringContainsString("<a href=\"/de/tag/$tag\">", $this->get('/de/1')->body, 'the poster page links the tag');
+        self::assertStringContainsString("<a href=\"/de/tag/$tag\" class=\"marke\">", $this->get('/de/1')->body, 'the poster page links the tag');
     }
 
     #[TestDox('Browse by tag: a series is one entry and leads to its first matching motif')]
