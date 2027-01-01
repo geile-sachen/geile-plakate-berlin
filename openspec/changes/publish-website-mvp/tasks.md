@@ -47,6 +47,10 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 
 - [x] 5.7 Web and browser tests first for "Open About", "Imprint from the About page", "Short imprint", "Note and disclaimer in both places", "Greetings" and "Imprint missing"; then About as a full page with the short imprint beside it, and the fields for operator, note, disclaimer and greetings; verify that they pass
 
+- [x] 5.8 Web tests first for "Where the visitor is" and "Frame of every public page"; then the menu Posters, About, view icon, languages; verify that they pass
+
+- [x] 5.9 Web and browser tests first for "Start page without a chosen view", "Grid on a phone", "Choose dark" and "Nothing stored in the browser"; then the feed as default on phones, the light and dark choice and the menu order; verify that they pass
+
 ## 6. Series
 
 - [x] 6.1 Tests first for "Link two posters", "Link two series", "Change the order", "Remove a motif", "Last motif left" and "Poster deleted"; then the migration and the page to link motifs, reached from the review page; verify that they pass

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Comfort for the public pages (spec: public-website). Every page works without
-// this script; it stores nothing in the browser.
+// this script. It stores one thing, and only for the tab: a chosen light or dark.
 (() => {
   const $ = (s, root = document) => root.querySelector(s);
 
@@ -18,6 +18,43 @@
   const menu = $('.anzeige');
   if (menu) {
     document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  }
+
+  // Light or dark: follows the device until one is picked; the underlined one is what shows now.
+  const modes = document.querySelector('.modus');
+  if (modes) {
+    const mark = () => {
+      const now = document.documentElement.dataset.modus || 'system';
+      modes.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modus === now)));
+    };
+    modes.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-modus]');
+      if (!b) return;
+      // "System" takes the choice back: the page follows the device again and nothing stays stored.
+      const chosen = b.dataset.modus === 'system' ? '' : b.dataset.modus;
+      if (chosen) document.documentElement.dataset.modus = chosen;
+      else delete document.documentElement.dataset.modus;
+      try {
+        if (chosen) sessionStorage.setItem('gp-modus', chosen);
+        else sessionStorage.removeItem('gp-modus');
+      } catch (err) {
+        // Without storage the choice holds for this page only.
+      }
+      mark();
+    });
+    // A page brought back by the Back button reads the choice again.
+    addEventListener('pageshow', () => {
+      try {
+        const kept = sessionStorage.getItem('gp-modus');
+        if (kept) document.documentElement.dataset.modus = kept;
+        else delete document.documentElement.dataset.modus;
+      } catch (err) {
+        // See above.
+      }
+      mark();
+    });
+    mark();
+    modes.hidden = false;
   }
 
   // Beta, imprint and privacy open as a window over the page; the page behind stays where it was. About is a full page.

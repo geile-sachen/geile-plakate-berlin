@@ -208,16 +208,20 @@ final class PublicPrivacyTest extends WebTestCase
         }
     }
 
-    #[TestDox('Nothing stored in the browser: the scripts of the public pages use no cookies or browser storage')]
+    #[TestDox('Nothing stored in the browser: no cookies or lasting storage, session storage only for the chosen light or dark')]
     public function testNothingStoredInTheBrowser(): void
     {
         $page = $this->get('/');
         self::assertSame('', $page->header('Set-Cookie'));
-        foreach (glob(dirname(__DIR__, 2) . '/public/assets/site*.js') ?: [] as $script) {
-            self::assertDoesNotMatchRegularExpression('~localStorage|sessionStorage|indexedDB|document\.cookie|caches\.open~',
-                (string)file_get_contents($script), basename($script));
+        $scripts = glob(dirname(__DIR__, 2) . '/public/assets/{site,theme}*.js', GLOB_BRACE) ?: [];
+        self::assertCount(2, $scripts);
+        foreach ($scripts as $script) {
+            $code = (string)file_get_contents($script);
+            self::assertDoesNotMatchRegularExpression('~localStorage|indexedDB|document\.cookie|caches\.open~', $code, basename($script));
+            preg_match_all('~sessionStorage\.\w+\(([^,)]*)~', $code, $keys);
+            self::assertSame(substr_count($code, 'sessionStorage'), count($keys[1]), basename($script));
+            self::assertSame(["'gp-modus'"], array_values(array_unique($keys[1])), basename($script));
         }
-        self::assertFileExists(dirname(__DIR__, 2) . '/public/assets/site.js');
     }
 
     #[TestDox('Request for another host name: the tip email names the site\'s own address')]
