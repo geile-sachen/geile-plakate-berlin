@@ -34,7 +34,7 @@ final class SiteTextsTest extends WebTestCase
 
         $about = ['de' => site_text('ueber', 'de'), 'en' => site_text('ueber', 'en')];
 
-        self::assertSame('<h1>Über &lt;uns&gt;</h1><p>Text mit <a target="_blank" rel="noopener" href="https://example.org/a?b=1&amp;c=2">Link</a>.<br>'
+        self::assertStringStartsWith('<h1>Über &lt;uns&gt;</h1><p>Text mit <a target="_blank" rel="noopener" href="https://example.org/a?b=1&amp;c=2">Link</a>.<br>'
             . 'Schreib an <a href="mailto:a@example.org">a@example.org</a>.</p><p>[böse](javascript:alert(1))</p>'
             . '<p>Angeregt von <a target="_blank" rel="noopener" href="https://example.org/x/">https://example.org/x/</a>.</p>', $about['de']);
         self::assertStringStartsWith('<h1>About geileplakate.berlin', $about['en'], 'an empty field uses the approved text');
@@ -73,42 +73,34 @@ final class SiteTextsTest extends WebTestCase
         self::assertSame('<h1>Datenschutz</h1><p><strong>Wer verantwortlich ist</strong><br>Max, siehe Impressum.</p><p>Keine Cookies.</p>', $texts['datenschutz']['de']);
     }
 
-    #[TestDox('Note in both places: the imprint and the About text at its marker show the note of the settings')]
-    public function testNoteInBothPlaces(): void
+    #[TestDox('Note and disclaimer in both places, greetings only on About: four fields, shown in this order')]
+    public function testAboutInParts(): void
     {
         self::site('beta');
-        save_setting('contact_email', 'hinweis@example.org');
-        save_setting('note_de', 'Neuer Hinweis an a@example.org.');
-        save_setting('about_de', "Anfang\n\n{hinweis}\n\nEnde");
-        save_setting('about_en', "Start\n\n{note}\n\nEnd");
+        save_setting('about_de', "Anfang\n\nText");
+        save_setting('note_de', 'Hinweis an a@example.org.');
+        save_setting('disclaimer_de', 'Privat.');
+        save_setting('greetings_de', 'Grüße.');
 
-        $link = '<a href="mailto:a@example.org">a@example.org</a>';
-        self::assertSame("<h1>Anfang</h1><p>Neuer Hinweis an $link.</p><p>Ende</p>", site_text('ueber', 'de'));
-        self::assertStringContainsString("<p>Neuer Hinweis an $link.</p>", site_text('impressum', 'de'));
-        self::assertStringContainsString('<p>Designers are credited where known.', site_text('ueber', 'en'), 'an empty field uses the approved note');
-        self::assertStringContainsString('<p>Designers are credited where known.', site_text('impressum', 'en'));
-        self::assertStringNotContainsString('{note}', site_text('ueber', 'en'));
+        $note = '<p>Hinweis an <a href="mailto:a@example.org">a@example.org</a>.</p><p>Privat.</p>';
+        self::assertSame("<h1>Anfang</h1><p>Text</p>$note<p>Grüße.</p>", site_text('ueber', 'de'));
+        self::assertStringContainsString($note, site_text('impressum', 'de'));
+        self::assertStringNotContainsString('Grüße.', site_text('impressum', 'de'));
+        foreach (['Designers are credited where known.', 'private project', 'Shout-out to'] as $approved) {
+            self::assertStringContainsString($approved, site_text('ueber', 'en'), 'an empty field uses the approved text');
+        }
     }
 
-    #[TestDox('About text without the marker: shown as it is, without the note')]
-    public function testAboutWithoutTheMarker(): void
-    {
-        self::site('beta');
-        save_setting('note_de', 'Hinweis');
-        save_setting('about_de', "Anfang\n\nEnde");
-
-        self::assertSame('<h1>Anfang</h1><p>Ende</p>', site_text('ueber', 'de'));
-    }
-
-    #[TestDox('Imprint: operator, other text, note and credits, in this order; no operator line turns into a subheading')]
+    #[TestDox('Imprint: operator, other text, note, disclaimer and credits, in this order; no operator line turns into a subheading')]
     public function testImprintOrder(): void
     {
         self::site('beta');
         save_setting('operator', "Max <Muster>\nStraße 1\nm@example.org");
         save_setting('note_de', 'Hinweis');
+        save_setting('disclaimer_de', 'Privat');
         save_setting('imprint_de', 'Sonstiges');
 
         self::assertStringStartsWith('<h1>Impressum</h1><h2 class="rubrik">Betreiber</h2><p>Max &lt;Muster&gt;<br>Straße 1<br>'
-            . '<a href="mailto:m@example.org">m@example.org</a></p><p>Sonstiges</p><p>Hinweis</p><h2 class="rubrik">Schriften</h2>', site_text('impressum', 'de'));
+            . '<a href="mailto:m@example.org">m@example.org</a></p><p>Sonstiges</p><p>Hinweis</p><p>Privat</p><h2 class="rubrik">Schriften</h2>', site_text('impressum', 'de'));
     }
 }

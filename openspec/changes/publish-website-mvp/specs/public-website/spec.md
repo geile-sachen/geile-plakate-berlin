@@ -241,16 +241,16 @@ The About page SHALL show the About text and beside it, below it on a phone, a s
 - **WHEN** the owner has entered the operator and a visitor opens `/de/ueber`
 - **THEN** the page shows operator, typefaces, data and code, and not the other imprint text
 
-### Requirement: One note on corrections and removal
-The owner SHALL edit the note on corrections and removal in one field for each language. The imprint SHALL show it, and the About text SHALL show it where it has the marker `{hinweis}` or `{note}` on a paragraph of its own.
+### Requirement: About text in parts
+The owner SHALL edit the About text in four fields for each language: About, note on corrections and removal, disclaimer, and greetings. The About page SHALL show them in this order. The imprint SHALL show the note and the disclaimer from the same fields. A field left empty SHALL show the approved text.
 
-#### Scenario: Note in both places
-- **WHEN** the owner changes the note and the About text has the marker
-- **THEN** the imprint and the About page both show the new note
+#### Scenario: Note and disclaimer in both places
+- **WHEN** the owner changes the note or the disclaimer
+- **THEN** the imprint and the About page both show the new text
 
-#### Scenario: About text without the marker
-- **WHEN** the About text in the settings has no marker
-- **THEN** the About page shows the text as it is, without the note
+#### Scenario: Greetings
+- **WHEN** the owner changes the greetings
+- **THEN** the About page shows them last, and the imprint does not show them
 
 ### Requirement: Imprint and privacy page
 The site SHALL have an imprint and a privacy page in both languages, linked from every public page. The owner SHALL edit the texts in the private area. The owner's details SHALL NOT be stored in the public code.

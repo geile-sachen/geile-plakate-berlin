@@ -8,52 +8,43 @@ declare(strict_types=1);
 const LEGAL_TEXTS = ['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'];
 const LEGAL_TEXT_MAX = 15000;
 const ABOUT_TEXTS = ['about_de', 'about_en'];
-/** The note on corrections and removal, shown in the imprint and in the About text. */
-const NOTE_TEXTS = ['note_de', 'note_en'];
+/** The further parts of the About page, each a field of its own. The imprint shows note and disclaimer too. */
+const ABOUT_PARTS = ['note', 'disclaimer', 'greetings'];
 
 /**
- * The About text as approved by etarak-36 (2026-12-30), as plain text for the settings field.
- * The first paragraph is the heading; [text](address) is a link; {hinweis} and {note} stand for the note.
+ * The About text as approved by etarak-36 (2026-12-30), as plain text for the settings fields:
+ * 'about' is the start (its first paragraph is the heading), then note, disclaimer and greetings.
+ * [text](address) is a link.
  */
-function about_default(string $lang): string
-{
-    $link = '[@geile tiefgaragen einfahrten](https://www.instagram.com/geile_tiefgaragen_einfahrten/)';
-    return $lang === 'de'
-        ? "Über geileplakate.berlin – Plakate, die positiv auffallen.\n\n"
-            . "Plakate leben gefährlich: an Hauswänden, Litfaßsäulen, Stromkästen, Bauzäunen und in Bartoiletten. Sie können überklebt, abgerissen, mitgenommen oder sonstwie verändert werden.\n\n"
-            . "Hier bleiben sie für alle Interessierten zur Ansicht erhalten.\n\n"
-            . "{hinweis}\n\n"
-            . "geileplakate.berlin ist ein privates Projekt, nicht kommerziell und ohne Werbung. Die Inhalte der Plakate mache ich mir nicht zu eigen.\n\n"
-            . "Grüße gehen raus an $link. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen."
-        : "About geileplakate.berlin – posters that stand out, in a good way.\n\n"
-            . "Posters live dangerously: on house walls, advertising pillars, utility boxes, construction fences and in bar toilets. They get pasted over, torn down, taken home or changed in some other way.\n\n"
-            . "Here they stay on view for anyone interested.\n\n"
-            . "{note}\n\n"
-            . "geileplakate.berlin is a private project, non-commercial and ad-free. Showing a poster does not mean I endorse what it says.\n\n"
-            . "Shout-out to $link. Thanks for the geile underground car park entrances and a splendid name.";
-}
-
-/** The note on corrections and removal as approved by etarak-36 (2026-12-30). */
-function note_default(string $lang): string
+function about_default(string $part, string $lang): string
 {
     $contact = trim(setting('contact_email'));
-    return $lang === 'de'
-        ? 'Wenn bekannt, werden Gestalter*innen genannt. Fehlt ein Name, stimmt etwas nicht oder willst du dein Plakat hier nicht sehen? '
-            . ($contact === '' ? 'Schreib mir' : "Schreib an $contact") . ', dann ergänze, korrigiere oder entferne ich es.'
-        : 'Designers are credited where known. Is a name missing, is something wrong, or would you rather not see your poster here? '
-            . ($contact === '' ? 'Write to me' : "Write to $contact") . ' and I will add, fix or remove it.';
+    $link = '[@geile tiefgaragen einfahrten](https://www.instagram.com/geile_tiefgaragen_einfahrten/)';
+    $texts = $lang === 'de' ? [
+        'about' => "Über geileplakate.berlin – Plakate, die positiv auffallen.\n\n"
+            . "Plakate leben gefährlich: an Hauswänden, Litfaßsäulen, Stromkästen, Bauzäunen und in Bartoiletten. Sie können überklebt, abgerissen, mitgenommen oder sonstwie verändert werden.\n\n"
+            . "Hier bleiben sie für alle Interessierten zur Ansicht erhalten.",
+        'note' => 'Wenn bekannt, werden Gestalter*innen genannt. Fehlt ein Name, stimmt etwas nicht oder willst du dein Plakat hier nicht sehen? '
+            . ($contact === '' ? 'Schreib mir' : "Schreib an $contact") . ', dann ergänze, korrigiere oder entferne ich es.',
+        'disclaimer' => 'geileplakate.berlin ist ein privates Projekt, nicht kommerziell und ohne Werbung. Die Inhalte der Plakate mache ich mir nicht zu eigen.',
+        'greetings' => "Grüße gehen raus an $link. Danke für die geilen Tiefgarageneinfahrten und einen vortrefflichen Namen.",
+    ] : [
+        'about' => "About geileplakate.berlin – posters that stand out, in a good way.\n\n"
+            . "Posters live dangerously: on house walls, advertising pillars, utility boxes, construction fences and in bar toilets. They get pasted over, torn down, taken home or changed in some other way.\n\n"
+            . "Here they stay on view for anyone interested.",
+        'note' => 'Designers are credited where known. Is a name missing, is something wrong, or would you rather not see your poster here? '
+            . ($contact === '' ? 'Write to me' : "Write to $contact") . ' and I will add, fix or remove it.',
+        'disclaimer' => 'geileplakate.berlin is a private project, non-commercial and ad-free. Showing a poster does not mean I endorse what it says.',
+        'greetings' => "Shout-out to $link. Thanks for the geile underground car park entrances and a splendid name.",
+    ];
+    return $texts[$part];
 }
 
-/** The note for the site: the owner's, or the approved one while the field is empty. */
-function note_text(string $lang): string
+/** One part of the About page: the owner's text, or the approved one while the field is empty. */
+function about_part(string $part, string $lang): string
 {
-    return setting('note_' . $lang) !== '' ? setting('note_' . $lang) : note_default($lang);
-}
-
-/** The About text for the site: the owner's text, or the approved one while the field is empty. */
-function about_text(string $lang): string
-{
-    return setting('about_' . $lang) !== '' ? setting('about_' . $lang) : about_default($lang);
+    $own = setting($part . '_' . $lang);
+    return $own !== '' ? $own : about_default($part, $lang);
 }
 
 function page_site_settings(): void
@@ -63,7 +54,11 @@ function page_site_settings(): void
     $state = site_state();
     if (is_post()) {
         require_csrf();
-        foreach ([...ABOUT_TEXTS, ...NOTE_TEXTS, 'operator', ...LEGAL_TEXTS] as $name) {
+        $parts = [];
+        foreach (ABOUT_PARTS as $part) {
+            array_push($parts, $part . '_de', $part . '_en');
+        }
+        foreach ([...ABOUT_TEXTS, ...$parts, 'operator', ...LEGAL_TEXTS] as $name) {
             if (is_string($_POST[$name] ?? null)) {
                 save_setting($name, mb_substr(trim(str_replace("\r\n", "\n", $_POST[$name])), 0, LEGAL_TEXT_MAX));
             }
@@ -96,11 +91,13 @@ function page_site_settings(): void
     $o .= '</fieldset><label>' . e(t('contact_email')) . '<input type="email" name="contact_email" value="' . e(setting('contact_email')) . '">'
         . '<small class="meta">' . e(t('contact_email_hint')) . '</small></label><h2>' . e(t('about_texts')) . '</h2><p class="meta">' . e(t('about_texts_hint')) . '</p>';
     foreach (['de', 'en'] as $lang) {
-        $o .= site_field('about_' . $lang, 14, about_text($lang));
+        $o .= site_field('about_' . $lang, 10, about_part('about', $lang));
     }
-    $o .= '<h2>' . e(t('note_texts')) . '</h2><p class="meta">' . e(t('note_texts_hint')) . '</p>';
-    foreach (['de', 'en'] as $lang) {
-        $o .= site_field('note_' . $lang, 4, note_text($lang));
+    foreach (ABOUT_PARTS as $part) {
+        $o .= '<h2>' . e(t($part . '_texts')) . '</h2><p class="meta">' . e(t($part . '_texts_hint')) . '</p>';
+        foreach (['de', 'en'] as $lang) {
+            $o .= site_field($part . '_' . $lang, 4, about_part($part, $lang));
+        }
     }
     $o .= '<h2>' . e(t('operator')) . '</h2><p class="meta">' . e(t('operator_hint')) . '</p>' . site_field('operator', 5, setting('operator'));
     $o .= '<h2>' . e(t('legal_texts')) . '</h2><p class="meta">' . e(t('legal_texts_hint')) . '</p>';

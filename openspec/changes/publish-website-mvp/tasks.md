@@ -45,7 +45,7 @@ The repairs from the project check come first. Groups 1 to 3 have no public desi
 - [x] 5.5 Leak test over all public pages for a poster with known GPS, original key, unconfirmed tag, AI text and model name: web tests first for "Image download", "Nothing private on any public page", "Private copies", "Owner looks at the site", "Security headers", "Nothing stored in the browser" and "Request for another host name"; then public answers that never renew the session, images for the owner kept private, the tip address from the configured site address; verify that it fails when a leak is put in on purpose and passes without it
 - [x] 5.6 Scripted browser check for "Phone", keyboard use, contrast, no JavaScript and no outside requests; verify that the script reports no finding
 
-- [x] 5.7 Web and browser tests first for "Open About", "Imprint from the About page", "Short imprint", "Note in both places", "About text without the marker" and "Imprint missing"; then About as a full page with the short imprint beside it, and the fields for operator and note; verify that they pass
+- [x] 5.7 Web and browser tests first for "Open About", "Imprint from the About page", "Short imprint", "Note and disclaimer in both places", "Greetings" and "Imprint missing"; then About as a full page with the short imprint beside it, and the fields for operator, note, disclaimer and greetings; verify that they pass
 
 ## 6. Series
 

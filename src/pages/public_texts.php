@@ -17,7 +17,7 @@ const SITE_TEXT_PAGES = [
 /**
  * One text page as HTML. About and Beta as approved by etarak-36 (2026-12-30), imprint and
  * privacy from the settings. The imprint is the operator, the owner's other text, the note on
- * corrections and removal, and the credits for typefaces, place data and code.
+ * corrections and removal, the disclaimer, and the credits for typefaces, place data and code.
  * Leaves the page language at $lang.
  */
 function site_text(string $key, string $lang): string
@@ -39,7 +39,7 @@ function site_text(string $key, string $lang): string
     $title = t('site_' . $setting);
     $own = site_paragraphs(setting($setting . '_' . $lang), $title);
     return '<h1>' . e($title) . '</h1>' . ($key === 'impressum'
-        ? site_operator() . $own . site_paragraphs(note_text($lang), '') . site_credits($lang)
+        ? site_operator() . $own . site_part('note', $lang) . site_part('disclaimer', $lang) . site_credits($lang)
         : $own);
 }
 
@@ -104,15 +104,21 @@ function site_paragraphs(string $text, string $title): string
 }
 
 /**
- * About from the settings (or the approved text): the first paragraph is the heading, and a line
- * with only {hinweis} or {note} becomes the note on corrections and removal.
+ * About from the settings (or the approved text): the first paragraph is the heading, then the
+ * note on corrections and removal, the disclaimer and the greetings, each from its own field.
  */
 function site_about(string $lang): string
 {
-    $text = (string)preg_replace_callback('~^\h*\{(?:hinweis|note)\}\h*$~mu', static fn() => note_text($lang), trim(about_text($lang)));
-    $parts = preg_split('~\R\s*\R~u', $text, 2) ?: [''];
+    $parts = preg_split('~\R\s*\R~u', trim(about_part('about', $lang)), 2) ?: [''];
     $heading = trim((string)preg_replace('~\s+~u', ' ', $parts[0]));
-    return '<h1>' . site_links(e($heading)) . '</h1>' . site_paragraphs($parts[1] ?? '', '');
+    return '<h1>' . site_links(e($heading)) . '</h1>' . site_paragraphs($parts[1] ?? '', '')
+        . implode('', array_map(static fn($part) => site_part($part, $lang), ABOUT_PARTS));
+}
+
+/** One further part of the About page as paragraphs. */
+function site_part(string $part, string $lang): string
+{
+    return site_paragraphs(about_part($part, $lang), '');
 }
 
 /** Escaped text with [text](https://address), bare web addresses and email addresses turned into links. */
