@@ -15,9 +15,9 @@ const SITE_TEXT_PAGES = [
 ];
 
 /**
- * One text page as HTML. About and Beta as approved by etarak-36 (2026-12-30), imprint and
- * privacy from the settings. The imprint is the operator, the owner's other text, the note on
- * corrections and removal, the disclaimer, and the credits for typefaces, place data and code.
+ * One text page as HTML. About and Beta as approved by etarak-36 (2026-12-30), privacy from the
+ * settings. The imprint is put together from the operator, the note on corrections and removal, the
+ * disclaimer, and the credits for typefaces, place data and code.
  * Leaves the page language at $lang.
  */
 function site_text(string $key, string $lang): string
@@ -35,12 +35,11 @@ function site_text(string $key, string $lang): string
             : '<h1>Beta</h1><p>geileplakate.berlin is still being built.</p><p>Something broken or odd? '
                 . ($mail === null ? 'Write to me.' : 'Write to ' . $mail . '.') . '</p>';
     }
-    $setting = $key === 'impressum' ? 'imprint' : 'privacy';
-    $title = t('site_' . $setting);
-    $own = site_paragraphs(setting($setting . '_' . $lang), $title);
-    return '<h1>' . e($title) . '</h1>' . ($key === 'impressum'
-        ? site_operator() . $own . site_part('note', $lang) . site_part('disclaimer', $lang) . site_credits($lang)
-        : $own);
+    if ($key === 'impressum') {
+        return '<h1>' . e(t('site_imprint')) . '</h1>' . site_operator() . site_part('note', $lang) . site_part('disclaimer', $lang) . site_credits($lang);
+    }
+    $title = t('site_privacy');
+    return '<h1>' . e($title) . '</h1>' . site_paragraphs(setting('privacy_' . $lang), $title);
 }
 
 /** The short imprint beside the About text: operator and credits. */

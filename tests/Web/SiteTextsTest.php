@@ -20,7 +20,7 @@ final class SiteTextsTest extends WebTestCase
 
     private static function site(string $state): void
     {
-        foreach (['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'] as $name) {
+        foreach (['operator', 'privacy_de', 'privacy_en'] as $name) {
             save_setting($name, 'Text');
         }
         save_setting('site_state', $state);
@@ -45,7 +45,7 @@ final class SiteTextsTest extends WebTestCase
     {
         self::site('beta');
         save_setting('contact_email', 'hinweis@example.org');
-        save_setting('imprint_de', "Impressum\n\nMax <Muster>\nStraße 1\n\nE-Mail: hinweis@example.org");
+        save_setting('operator', "Max <Muster>\nStraße 1\n\nE-Mail: hinweis@example.org");
         save_setting('privacy_de', "Datenschutz\n\nWer verantwortlich ist\nMax, siehe Impressum.\n\nKeine Cookies.");
 
         $texts = [];
@@ -60,7 +60,7 @@ final class SiteTextsTest extends WebTestCase
         self::assertStringContainsString('geileplakate.berlin ist noch im Aufbau.', $texts['beta']['de']);
         self::assertStringNotContainsString('zweimal', $texts['beta']['de']);
 
-        self::assertStringStartsWith('<h1>Impressum</h1><p><strong>Max &lt;Muster&gt;</strong><br>Straße 1</p><p>E-Mail: <a href="mailto:hinweis@example.org">hinweis@example.org</a></p>', $texts['impressum']['de']);
+        self::assertStringStartsWith('<h1>Impressum</h1><h2 class="rubrik">Betreiber</h2><p>Max &lt;Muster&gt;<br>Straße 1</p><p>E-Mail: <a href="mailto:hinweis@example.org">hinweis@example.org</a></p>', $texts['impressum']['de']);
         self::assertSame(1, substr_count($texts['impressum']['de'], '<h1>'));
         foreach (['Schriften', 'Daten', 'Code'] as $heading) {
             self::assertStringContainsString("<h2 class=\"rubrik\">$heading</h2><p>", $texts['impressum']['de']);
@@ -91,16 +91,15 @@ final class SiteTextsTest extends WebTestCase
         }
     }
 
-    #[TestDox('Imprint: operator, other text, note, disclaimer and credits, in this order; no operator line turns into a subheading')]
+    #[TestDox('Imprint: operator, note, disclaimer and credits, in this order; no operator line turns into a subheading')]
     public function testImprintOrder(): void
     {
         self::site('beta');
         save_setting('operator', "Max <Muster>\nStraße 1\nm@example.org");
         save_setting('note_de', 'Hinweis');
         save_setting('disclaimer_de', 'Privat');
-        save_setting('imprint_de', 'Sonstiges');
 
         self::assertStringStartsWith('<h1>Impressum</h1><h2 class="rubrik">Betreiber</h2><p>Max &lt;Muster&gt;<br>Straße 1<br>'
-            . '<a href="mailto:m@example.org">m@example.org</a></p><p>Sonstiges</p><p>Hinweis</p><p>Privat</p><h2 class="rubrik">Schriften</h2>', site_text('impressum', 'de'));
+            . '<a href="mailto:m@example.org">m@example.org</a></p><p>Hinweis</p><p>Privat</p><h2 class="rubrik">Schriften</h2>', site_text('impressum', 'de'));
     }
 }

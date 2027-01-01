@@ -24,7 +24,7 @@ final class PublicPrivacyTest extends WebTestCase
 
     private static function site(string $state): void
     {
-        foreach (['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'] as $name) {
+        foreach (['operator', 'privacy_de', 'privacy_en'] as $name) {
             save_setting($name, 'Text');
         }
         save_setting('site_state', $state);

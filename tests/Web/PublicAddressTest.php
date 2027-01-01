@@ -13,7 +13,7 @@ final class PublicAddressTest extends WebTestCase
 {
     private static function site(): void
     {
-        foreach (['imprint_de', 'imprint_en', 'privacy_de', 'privacy_en'] as $name) {
+        foreach (['operator', 'privacy_de', 'privacy_en'] as $name) {
             save_setting($name, 'Text');
         }
         save_setting('site_state', 'beta');
@@ -111,7 +111,7 @@ final class PublicAddressTest extends WebTestCase
     public function testImprint(): void
     {
         self::site();
-        save_setting('imprint_de', "Neue Straße 2");
+        save_setting('operator', "Neue Straße 2");
 
         $page = $this->get('/de/impressum')->body;
 
